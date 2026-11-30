@@ -24699,6 +24699,145 @@
       "linhas_sql": 21
     },
     {
+      "nome": "bronze_quilombos_certificados",
+      "dominio": "palmares",
+      "camada": "bronze",
+      "meta": null,
+      "caminho": "dbt/minc/models/palmares/bronze_quilombos_certificados.sql",
+      "descricao": "Camada Bronze — cópia fiel de seeds.palmares_quilombos_certificados, sem cast, filtro nem join (ADR 0010). Uma linha por certidão em cada versão da planilha; toda coluna chega como texto.",
+      "colunas": [],
+      "colunas_descritas": 0,
+      "testes": 0,
+      "materializacao": "",
+      "depende_de": [],
+      "sources": [
+        "palmares.quilombos_certificados"
+      ],
+      "linhas_sql": 8
+    },
+    {
+      "nome": "silver_quilombos_certificados",
+      "dominio": "palmares",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/palmares/silver_quilombos_certificados.sql",
+      "descricao": "Camada Silver — as certidões de autodefinição de comunidades quilombolas emitidas pela Fundação Cultural Palmares, tipadas, na versão mais recente da planilha. Uma linha por certidão, e não por comunidade: uma certidão cobre no_de_crq comunidades, e contar linhas conta certidões. Uma certidão pode ser de mais de um município, e os códigos IBGE vêm separados em cods_municipio_ibge. Lida de bronze_quilombos_certificados.",
+      "colunas": [
+        {
+          "nome": "linha",
+          "descricao": "Número da linha na planilha (o cabeçalho é a 1). Identifica a certidão dentro da versão; o número do registro não, porque se repete."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Grande região, como a Palmares escreve (NORDESTE, CENTRO-OESTE...)."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF da certidão."
+        },
+        {
+          "nome": "municipio",
+          "descricao": "Município ou municípios da certidão, como digitados: quando são vários, vêm separados de jeitos diferentes."
+        },
+        {
+          "nome": "codigo_do_ibge",
+          "descricao": "Código IBGE como a Palmares digitou: um código, vários separados por '|', ',', '/' ou quebra de linha, ou o código sem o dígito verificador. Fica para auditoria; para uso, cods_municipio_ibge."
+        },
+        {
+          "nome": "cod_municipio_ibge",
+          "descricao": "Código IBGE do município, com 7 dígitos, quando a certidão é de um município só. Nulo quando é de vários (ver cods_municipio_ibge) ou não tem código."
+        },
+        {
+          "nome": "cods_municipio_ibge",
+          "descricao": "Todos os códigos IBGE da certidão, com 7 dígitos, cada um uma vez, na ordem em que aparecem. O código de 6 dígitos ganha o verificador (macro codigo_municipio_ibge). Há códigos que não existem no cadastro do IBGE e códigos de outra UF: eles ficam aqui, e a conferência contra o cadastro é da intermediate. Nulo quando o texto não tem código."
+        },
+        {
+          "nome": "comunidade",
+          "descricao": "Nome da comunidade ou das comunidades certificadas."
+        },
+        {
+          "nome": "no_processo_na_fcp",
+          "descricao": "Número do processo na Fundação Cultural Palmares."
+        },
+        {
+          "nome": "data_da_abertura",
+          "descricao": "Data de abertura do processo. AAAA-MM-DD ou dd/mm/aaaa na origem; data com erro de digitação (barra faltando, mês inexistente) fica nula."
+        },
+        {
+          "nome": "no_do_livro_de_registro",
+          "descricao": "Número do livro de registro."
+        },
+        {
+          "nome": "no_do_registro",
+          "descricao": "Número do registro no livro. Se repete entre certidões, então não identifica a certidão."
+        },
+        {
+          "nome": "no_da_folha",
+          "descricao": "Número da folha no livro. Texto, porque há valores com zero à esquerda."
+        },
+        {
+          "nome": "no_da_portaria",
+          "descricao": "Número da portaria. Valores como 'nov./06' são datas que o Excel inventou e querem dizer Portaria 11/2006; desde 2025 a portaria vem sem o ano. Fica como a Palmares publica."
+        },
+        {
+          "nome": "data_da_portaria_no_dou",
+          "descricao": "Data de publicação da portaria de certificação no Diário Oficial."
+        },
+        {
+          "nome": "retificacao_no_dou",
+          "descricao": "Retificação no Diário Oficial, quando houve. Mistura datas e texto livre."
+        },
+        {
+          "nome": "no_processo_incra",
+          "descricao": "Número do processo de titulação no Incra, quando há."
+        },
+        {
+          "nome": "etapa_do_processo_de_titulacao",
+          "descricao": "Etapa do processo de titulação no Incra."
+        },
+        {
+          "nome": "no_de_crq",
+          "descricao": "Número de comunidades que a certidão cobre. É a soma desta coluna, e não a contagem de linhas, que conta comunidades."
+        },
+        {
+          "nome": "no_de_moradores",
+          "descricao": "Moradores, quase sempre vazio, misturando famílias e pessoas. Texto, porque nem todo valor é número."
+        },
+        {
+          "nome": "populacao_ibge",
+          "descricao": "Quase sempre vazia; os poucos valores trazem coordenadas, não população."
+        },
+        {
+          "nome": "ano_certificacao",
+          "descricao": "Ano da certificação."
+        },
+        {
+          "nome": "porta_de_entrada",
+          "descricao": "Porta de entrada do pedido de certificação."
+        },
+        {
+          "nome": "cont",
+          "descricao": "Coluna auxiliar de contagem da planilha; vale sempre 1."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão da planilha: a data de \"ÚLTIMA ATUALIZAÇÃO\" que a Palmares escreve na aba DADOS. A silver só tem a mais recente."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga pela palmares_quilombos_dag."
+        }
+      ],
+      "colunas_descritas": 26,
+      "testes": 11,
+      "materializacao": "",
+      "depende_de": [
+        "bronze_quilombos_certificados"
+      ],
+      "sources": [],
+      "linhas_sql": 97
+    },
+    {
       "nome": "silver_agentes_agentes",
       "dominio": "salic",
       "camada": "silver",
@@ -65110,6 +65249,14 @@
         "outros": 1
       }
     },
+    "palmares": {
+      "modelos": 2,
+      "testes": 11,
+      "camadas": {
+        "bronze": 1,
+        "silver": 1
+      }
+    },
     "salic": {
       "modelos": 595,
       "testes": 662,
@@ -68557,6 +68704,17 @@
       ]
     },
     {
+      "nome": "palmares",
+      "schema": "seeds",
+      "descricao": "Fundação Cultural Palmares: a lista de comunidades quilombolas certificadas que a Palmares mantém num Google Sheets público, gravada pela palmares_quilombos_dag (ADR 0012).",
+      "tabelas": [
+        {
+          "nome": "quilombos_certificados",
+          "descricao": "Aba CERTIFICADAS da planilha de certidões de autodefinição (TABELA_DE_CRQ_CERTIFICADAS.xlsx), uma linha por certidão, toda coluna em texto, mais o número da linha na planilha (linha) e a versão (versao, AAAA-MM-DD: o carimbo \"ÚLTIMA ATUALIZAÇÃO\" da aba DADOS). Cada versão fica ao lado das anteriores, e recarregar a mesma versão a substitui."
+        }
+      ]
+    },
+    {
       "nome": "tesouro_transparente",
       "schema": "seeds",
       "descricao": "CSVs do portal de dados abertos do Tesouro Transparente (tesourotransparente.gov.br/ckan), gravados pela tesouro_transparente_dag. Um recurso por tabela, listados em cliente_tesouro_transparente.RECURSOS.",
@@ -68569,9 +68727,9 @@
     }
   ],
   "totais": {
-    "modelos": 919,
-    "testes": 1385,
-    "com_descricao": 918,
-    "sources": 814
+    "modelos": 921,
+    "testes": 1396,
+    "com_descricao": 920,
+    "sources": 815
   }
 }
