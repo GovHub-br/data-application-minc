@@ -197,6 +197,7 @@ def test_dados_cultura_e_mensal_e_declara_a_tabela_do_snc(dags: dict[str, Any]) 
     assert dag.schedule == "@monthly"
     assert dag.params["recursos"] == []
     assert "dados_cultura_snc_entes" in " ".join(_outlets(dag))
+    assert "dados_cultura_snbp_bibliotecas" in " ".join(_outlets(dag))
 
 
 class _BancoQueGrava:
