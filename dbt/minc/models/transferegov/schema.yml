@@ -1524,6 +1524,9 @@ models:
         description: >
           Tipagem: 100% dos 27847 valores casam com inteiro.
         data_type: bigint
+        tests:
+          - not_null
+          - unique
       - name: id_agencia_conta
         description: >
           Tipagem: valores heterogeneos.
@@ -1684,6 +1687,9 @@ models:
         description: >
           Tipagem: 100% dos 23625 valores casam com inteiro.
         data_type: bigint
+        tests:
+          - not_null
+          - unique
       - name: codigo_plano_acao
         description: >
           Tipagem: valores heterogeneos.
@@ -1708,6 +1714,17 @@ models:
         description: >
           Tipagem: valores heterogeneos.
         data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: [
+                  'AUTORIZADO', 'ADITIVACAO_SOLICITADA', 'EM_ELABORACAO', 
+                  'EM_REPLANEJAMENTO', 'REPLANEJAMENTO_ENVIADO_PARA_ANALISE', 
+                  'REPLANEJAMENTO_ENVIADO_PARA_CONSELHO_LOCAL', 'REJEITADO', 
+                  'EM_COMPLEMENTACAO', 'ENVIADO_ANALISE', 'ENVIADO_ANALISE_CONSELHO'
+                ]
+              config:
+                severity: warn
       - name: valor_repasse_emenda_plano_acao
         description: >
           Tipagem: coluna constante.
@@ -1932,6 +1949,12 @@ models:
         description: >
           Tipagem: 100% dos 23625 valores casam com inteiro.
         data_type: bigint
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                  to: ref('silver_programa_minc')
+                  field: id_programa
       - name: tipo_ente
         description: >
           Tipagem: valores heterogeneos.
@@ -1979,6 +2002,9 @@ models:
         description: >
           Tipagem: 100% dos 11 valores casam com inteiro.
         data_type: bigint
+        tests:
+          - unique
+          - not_null
       - name: ano_programa
         description: >
           Tipagem: 100% dos 11 valores casam com inteiro.
