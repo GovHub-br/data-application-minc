@@ -12,9 +12,11 @@ a forma dela. Sem a variável, é pulado.
 import io
 import os
 from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 import cliente_palmares as palmares
 
@@ -226,6 +228,30 @@ def test_baixar_404_falha(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(palmares.requests, "get", lambda url, **kw: _Resposta(b"", 404))
     with pytest.raises(RuntimeError, match="HTTP 404"):
         palmares.baixar()
+
+
+# ── a tabela do seeds e o dbt andam juntos ───────────────────────────────
+
+_MODELOS = Path(__file__).resolve().parents[1] / "dbt" / "minc" / "models"
+
+
+def test_tabela_tem_source_bronze_e_silver() -> None:
+    """Se a entidade ou a tabela mudar de nome, o dbt para de ler a carga."""
+    dados = yaml.safe_load((_MODELOS / "sources.yml").read_text(encoding="utf-8"))
+    source = {s["name"]: s for s in dados["sources"]}["palmares"]
+    assert source["schema"] == "seeds"
+    tabelas = {t["name"]: t for t in source["tables"]}
+    assert tabelas[palmares.ENTIDADE]["identifier"] == palmares.tabela_seeds()
+
+    pasta = _MODELOS / "palmares"
+    modelos = {p.stem for p in pasta.glob("*.sql")}
+    entidade = palmares.ENTIDADE
+    assert modelos == {f"bronze_{entidade}", f"silver_{entidade}"}
+    bronze = (pasta / f"bronze_{entidade}.sql").read_text(encoding="utf-8")
+    assert f'source("palmares", "{entidade}")' in bronze
+
+    documentados = yaml.safe_load((pasta / "schema.yml").read_text(encoding="utf-8"))
+    assert {m["name"] for m in documentados["models"]} == modelos
 
 
 @pytest.mark.skipif(not os.environ.get("PALMARES_REDE"), reason="sem rede")
