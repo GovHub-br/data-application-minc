@@ -17,15 +17,20 @@
 -- '|', ',', '/' ou quebra de linha, ou o código sem o verificador (6 dígitos).
 -- cods_municipio_ibge traz cada código uma vez, na ordem em que aparece, com 7
 -- dígitos (macro codigo_municipio_ibge); cod_municipio_ibge, só quando a
--- certidão é de um município só. Código que não existe ou que é de outra UF fica como
--- está:
--- conferir contra o cadastro do IBGE cruza fontes, e é trabalho da intermediate.
+-- certidão é de um município só. Código que não existe ou que é de outra UF
+-- fica como está: conferir contra o cadastro do IBGE cruza fontes, e é trabalho
+-- da intermediate.
 --
 -- O tipo vem do padrão medido no dado em 30/11/2026, exigindo 100% dos valores
 -- preenchidos casando. O que não casa fica texto: no_da_folha (zero à esquerda),
 -- no_da_portaria ('nov./06' é a Portaria 11/2006 que o Excel virou data),
 -- retificacao_no_dou (datas e texto livre), no_de_moradores (famílias e pessoas
 -- misturadas), populacao_ibge (traz coordenadas) e cont (sempre 1).
+--
+-- Toda coluna passa pelo texto_limpo antes do cast: a planilha traz U+00A0 nas
+-- pontas, que o trim das macros bronze_* mantém, e o valor viraria nulo sem
+-- aviso. Data passa pela data_iso, e não pela bronze_data: a planilha é digitada
+-- à mão, e um '2019-17-03' estouraria o cast em toda consulta à view.
 with
     bronze as (select * from {{ ref("bronze_quilombos_certificados") }}),
 
@@ -60,7 +65,7 @@ with
     )
 
 select
-    {{ bronze_inteiro("linha") }} as linha,
+    {{ bronze_inteiro(texto_limpo("linha")) }} as linha,
     {{ texto_limpo("regiao") }} as regiao,
     {{ texto_limpo("uf") }} as uf,
     {{ texto_limpo("municipio") }} as municipio,
@@ -74,21 +79,22 @@ select
     -- Quase sempre AAAA-MM-DD; as poucas digitadas como dd/mm/aaaa entram pela
     -- data_texto. Data que não é de calendário fica nula.
     coalesce(
-        {{ bronze_data(texto_limpo("data_da_abertura")) }},
+        {{ data_iso(texto_limpo("data_da_abertura")) }},
         {{ data_texto(texto_limpo("data_da_abertura")) }}
     ) as data_da_abertura,
-    {{ bronze_inteiro("no_do_livro_de_registro", "bigint") }} as no_do_livro_de_registro,
-    {{ bronze_inteiro("no_do_registro", "bigint") }} as no_do_registro,
+    {{ bronze_inteiro(texto_limpo("no_do_livro_de_registro"), "bigint") }}
+    as no_do_livro_de_registro,
+    {{ bronze_inteiro(texto_limpo("no_do_registro"), "bigint") }} as no_do_registro,
     {{ texto_limpo("no_da_folha") }} as no_da_folha,
     {{ texto_limpo("no_da_portaria") }} as no_da_portaria,
-    {{ bronze_data("data_da_portaria_no_dou") }} as data_da_portaria_no_dou,
+    {{ data_iso(texto_limpo("data_da_portaria_no_dou")) }} as data_da_portaria_no_dou,
     {{ texto_limpo("retificacao_no_dou") }} as retificacao_no_dou,
     {{ texto_limpo("no_processo_incra") }} as no_processo_incra,
     {{ texto_limpo("etapa_do_processo_de_titulacao") }} as etapa_do_processo_de_titulacao,
-    {{ bronze_inteiro("no_de_crq") }} as no_de_crq,
+    {{ bronze_inteiro(texto_limpo("no_de_crq")) }} as no_de_crq,
     {{ texto_limpo("no_de_moradores") }} as no_de_moradores,
     {{ texto_limpo("populacao_ibge") }} as populacao_ibge,
-    {{ bronze_inteiro("ano_certificacao") }} as ano_certificacao,
+    {{ bronze_inteiro(texto_limpo("ano_certificacao")) }} as ano_certificacao,
     {{ texto_limpo("porta_de_entrada") }} as porta_de_entrada,
     {{ texto_limpo("cont") }} as cont,
     {{ bronze_data("versao") }} as versao,

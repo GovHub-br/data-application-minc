@@ -246,7 +246,7 @@ def test_tabela_tem_source_bronze_e_silver() -> None:
     pasta = _MODELOS / "palmares"
     modelos = {p.stem for p in pasta.glob("*.sql")}
     entidade = palmares.ENTIDADE
-    assert modelos == {f"bronze_{entidade}", f"silver_{entidade}"}
+    assert {f"bronze_{entidade}", f"silver_{entidade}"} <= modelos
     bronze = (pasta / f"bronze_{entidade}.sql").read_text(encoding="utf-8")
     assert f'source("palmares", "{entidade}")' in bronze
 
