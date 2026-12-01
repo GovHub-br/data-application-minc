@@ -81,3 +81,86 @@ models:
       - name: ordens_bancarias
         description: Quantos lançamentos de ordem bancária entraram na soma.
         data_type: bigint
+  - name: eixo1_proprios_plano_pnab
+    description: >
+      Camada Gold / Eixo 1, painel de recursos próprios. Gold-base: o plano de
+      ação da PNAB de cada ente, por ciclo, com a adesão e o valor do plano
+      (int_siconfi_transferegov).
+
+
+      GRÃO: uma linha por (cod_ibge, ciclo) do ente que tem algum plano num
+      programa da PNAB, tenha aderido ou não.
+
+
+      PROGRAMAS: Ciclo 1 = 60, 61 e 62; Ciclo 2 = 111 e 112 (id_programa do
+      TransfereGov). O DF recebe a cota estadual e a municipal com o código 53.
+
+
+      ADESÃO: plano AUTORIZADO, ADITIVACAO_SOLICITADA ou em replanejamento.
+      Reproduz a Tabela de Adesão do Painel PNAB SEFIC (27 UFs e 5.398
+      municípios no Ciclo 1; 27 UFs e 5.568 municípios no Ciclo 2, em
+      30/11/2026). Limite: o Painel exige também o Termo de Adesão assinado,
+      que não está no lakehouse.
+
+
+      CICLO 2: o plano é plurianual e entra com o valor inteiro; levá-lo à
+      base anual é escolha do painel.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo1
+    tests:
+      - unique:
+          arguments:
+            column_name: "cod_ibge || '|' || ciclo"
+    columns:
+      - name: cod_ibge
+        description: Código IBGE do ente, 2 dígitos no estado e no DF, 7 no município.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: ente
+        description: Nome do ente em silver_entes.
+        data_type: text
+      - name: uf
+        description: Sigla da UF do ente.
+        data_type: text
+        tests:
+          - not_null
+      - name: esfera
+        description: Esfera do ente em silver_entes ('E' estado, 'D' Distrito Federal, 'M' município).
+        data_type: text
+      - name: regiao
+        description: Sigla da região ('NO', 'NE', 'CO', 'SE', 'SU').
+        data_type: text
+      - name: ciclo
+        description: Ciclo da PNAB (1 ou 2).
+        data_type: integer
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2]
+                quote: false
+      - name: aderiu
+        description: >
+          Verdadeiro se o ente tem ao menos um plano do ciclo em situação que
+          conta como adesão.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: planos
+        description: Quantos planos o ente tem nos programas do ciclo, em qualquer situação.
+        data_type: bigint
+      - name: planos_aderidos
+        description: >
+          Quantos planos do ente contam como adesão no ciclo. Esperado: 0 ou 1;
+          o DF tem 2 (cota estadual e municipal).
+        data_type: bigint
+      - name: valor_plano
+        description: >
+          Soma de valor_total_plano_acao dos planos que contam como adesão, em
+          reais nominais. Nulo se o ente não aderiu. É o "Valor do Plano" do
+          Painel PNAB SEFIC.
+        data_type: numeric
