@@ -75,7 +75,11 @@ e ``FERNANDO DE NORONHA``/PE.
 
 **Não há identificador.** Nenhuma coluna é única: o nome da biblioteca se
 repete em 372 linhas. A chave é ``uf``, ``nome_municipio`` e
-``nome_da_biblioteca``, única nessa versão. Se uma versão futura repetir a
+``nome_da_biblioteca``, única nessa versão. A unicidade é conferida sem
+espaço sobrando e sem diferença de caixa (``_comparavel``), para que a mesma
+biblioteca escrita duas vezes com um espaço a mais não passe como duas; o
+valor gravado continua como veio, e 126 nomes da versão de 03/07/2026 têm
+espaço sobrando, a tirar na silver. Se uma versão futura repetir a
 combinação, a carga falha e a chave precisa ser revista.
 
 **Endereço.** Biblioteca comunitária pode funcionar na casa de quem a mantém,
@@ -223,6 +227,12 @@ def linhas_da_planilha(conteudo: bytes) -> list[list[Any]]:
     return linhas
 
 
+def _comparavel(valor: str | None) -> str:
+    """O valor sem espaço nas pontas ou repetido e sem diferença de caixa, só
+    para comparar chaves: "Biblioteca X " e "BIBLIOTECA X" são a mesma."""
+    return " ".join((valor or "").split()).casefold()
+
+
 def registros(
     recurso: Recurso, linhas: list[list[Any]], versao: str
 ) -> list[dict[str, str | None]]:
@@ -230,8 +240,10 @@ def registros(
 
     Falha se faltar uma coluna da chave, se uma delas vier vazia, se a
     combinação se repetir, ou se vier menos linha que o esperado: em qualquer
-    desses casos o arquivo publicado não é mais o que a carga conhece. O erro
-    não mostra o valor da chave, que pode ser nome ou endereço.
+    desses casos o arquivo publicado não é mais o que a carga conhece. A
+    repetição é conferida sem espaço sobrando e sem diferença de caixa; os
+    valores dos registros não mudam. O erro não mostra o valor da chave, que
+    pode ser nome ou endereço.
     """
     if not linhas:
         raise ValueError("planilha vazia")
@@ -250,7 +262,8 @@ def registros(
     chaves = [tuple(r[c] for c in recurso.chave) for r in saida]
     if any(None in c for c in chaves):
         raise ValueError(f"{nome_chave} vazio em alguma linha")
-    if len(set(chaves)) != len(chaves):
+    comparaveis = {tuple(_comparavel(v) for v in c) for c in chaves}
+    if len(comparaveis) != len(chaves):
         raise ValueError(f"{nome_chave} repetido na planilha")
     if len(saida) < recurso.minimo_de_linhas:
         raise ValueError(

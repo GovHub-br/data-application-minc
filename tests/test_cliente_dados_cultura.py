@@ -101,6 +101,17 @@ def test_chave_composta_aceita_nome_repetido_em_outro_municipio() -> None:
         _COMPOSTA, portal.linhas_da_planilha(_xlsx(linhas)), "2026-07-03"
     )
     assert [r["nome_municipio"] for r in registros] == ["RIO BRANCO", "XAPURI"]
+    # A comparação da chave não muda o valor gravado.
+    sobrando = portal.registros(
+        _COMPOSTA,
+        portal.linhas_da_planilha(
+            _xlsx(
+                [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B "], ["N", "AC", "X", "M", "C"]]
+            )
+        ),
+        "v",
+    )
+    assert sobrando[0]["nome_da_biblioteca"] == "B "
     assert registros[0]["regiao"] == "Norte"
     assert registros[0]["versao"] == "2026-07-03"
 
@@ -111,6 +122,15 @@ def test_chave_composta_aceita_nome_repetido_em_outro_municipio() -> None:
         (
             [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B"], ["N", "AC", "X", "E", "B"]],
             "uf \\+ nome_municipio \\+ nome_da_biblioteca repetido",
+        ),
+        (
+            # A mesma biblioteca com espaço a mais e em outra caixa.
+            [
+                _CABECALHO_SNBP,
+                ["N", "AC", "X", "M", "BIBLIOTECA  B"],
+                ["N", "AC", "X", "M", "Biblioteca B "],
+            ],
+            "repetido",
         ),
         (
             [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B"], ["N", "AC", None, "M", "C"]],

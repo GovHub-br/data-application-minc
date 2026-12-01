@@ -76,11 +76,12 @@ def _run_id() -> str:
             description="Recursos a carregar. Vazio carrega todos do catálogo.",
         )
     },
-    tags=["minc", "dados_cultura", "snc", "ckan", "datalakehouse", "seeds"],
+    tags=["minc", "dados_cultura", "snc", "snbp", "ckan", "datalakehouse", "seeds"],
 )
 def dados_cultura_dag() -> None:
-    """Carrega planilhas do portal de dados abertos do MinC no schema seeds,
-    como a lista de entes do Sistema Nacional de Cultura."""
+    """Carrega planilhas do portal de dados abertos do MinC no schema seeds: a
+    lista de entes do Sistema Nacional de Cultura e o cadastro de bibliotecas
+    do Sistema Nacional de Bibliotecas Públicas."""
 
     @task
     def listar_recursos() -> list[str]:
