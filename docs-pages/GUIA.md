@@ -86,7 +86,9 @@ coletor ou no código que ele lê. Se uma **explicação** está errada, é no
 |---|---|
 | `acervo vazio` | falta rodar `make docs-collect` |
 | `falta a curadoria` | `src/dominios.yml` ausente ou movido |
-| `domínio 'x' não casou nenhum modelo` | o `slug` não bate com a pasta em `models/`. Quase sempre erro de digitação — ou declare `sem_modelos: true` |
+| `domínio 'x' não casou nenhum modelo` | o `slug` não bate com a pasta em `models/`, nenhuma gold tem a `meta:` dele e ele não declara `tags:`. Quase sempre erro de digitação. Se os modelos dividem a pasta com outro domínio, declare a tag dbt deles em `tags:`; se ainda não há modelo, declare `sem_modelos: true` |
+| `domínio 'x' declara a tag 'y', que nenhum modelo tem` | a tag em `tags:` no `dominios.yml` não aparece em nenhum `schema*.yml`. Confira a grafia dos dois lados. O coletor só lê os `schema*.yml`: tag posta no `+tags` do `dbt_project.yml` ou no `{{ config(tags=...) }}` do SQL não conta |
+| `domínio 'x' declara a tag 'y', que marca camada, eixo ou meta` | tags como `silver`, `gold`, `eixo1` ou `meta5` cobrem modelos de muitas pastas e não servem para separar um domínio. Declare uma tag específica dos modelos dele |
 | `link quebrado` | um `href` aponta para página que não existe |
 | `'x' is undefined` | o template usa variável que `dados.py` não fornece |
 | `domínios sem curadoria` | aviso, não erro: existe pasta em `models/` sem entrada no `dominios.yml`, e ela fica fora do site |

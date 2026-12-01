@@ -216,8 +216,9 @@ dominios:
       combinação não se repete, sem contar espaço sobrando nem maiúscula,
       mas grava o nome como veio, e há nomes com espaço sobrando: compare
       depois de tirar o espaço. Duas grafias que diferem em mais que isso
-      (um acento, uma abreviação) ainda passam como duas bibliotecas. O dicionário de dados publicado no portal descreve outro
-      arquivo, com outra quantidade de campos e de registros, e não serve
+      (um acento, uma abreviação) ainda passam como duas bibliotecas. O
+      dicionário de dados publicado no portal descreve outro arquivo, com
+      outra quantidade de campos e de registros, e não serve
       para conferir a planilha. Biblioteca comunitária pode funcionar na
       casa de quem a mantém, então endereço, bairro e CEP estão marcados
       como dado pessoal no catálogo.
@@ -262,7 +263,6 @@ dominios:
   - slug: palmares
     rotulo: Comunidades quilombolas certificadas
     subtitulo: As certidões de autodefinição que a Fundação Cultural Palmares emitiu
-    sem_modelos: true
     contexto: |
       O Eixo 3 do Cultura em Números conta as comunidades quilombolas
       reconhecidas no país e onde elas estão. O reconhecimento começa pela
@@ -275,9 +275,10 @@ dominios:
       Sheets e guarda cada versão que encontra ao lado das anteriores. A
       versão é a data de "última atualização" que a própria Palmares escreve
       na planilha. Uma versão nova só aparece quando a Palmares atualiza a
-      planilha; buscar de novo a mesma versão a substitui. Ainda não há
-      tabela de uso final: a lista está carregada no schema seeds e espera o
-      modelo que vai tratá-la.
+      planilha; buscar de novo a mesma versão a substitui. A tabela tratada,
+      silver_quilombos_certificados no schema palmares, fica só com a versão
+      mais recente, com datas e números já tipados e os códigos IBGE de cada
+      certidão separados e com 7 dígitos.
     perguntas:
       - Quantas comunidades quilombolas foram certificadas, em cada ano e em cada estado?
       - Em que municípios estão as comunidades certificadas?
@@ -288,22 +289,24 @@ dominios:
       certidão, não uma comunidade: uma certidão pode cobrir várias, e o
       número delas está na coluna no_de_crq. Na versão de 11/11/2026 eram
       3.578 certidões e 4.783 comunidades. Contar linhas conta certidões.
-      As versões ficam lado a lado, então a mesma certidão aparece uma vez em
-      cada versão: para o retrato atual, filtre a maior versao. O número do
+      No seeds as versões ficam lado a lado, então a mesma certidão aparece uma
+      vez em cada versão; a silver já traz só a mais recente. O número do
       registro não identifica a certidão, porque se repete (6 números em 14
       linhas); dentro de uma versão, quem identifica é a coluna linha, o
       número da linha na planilha. Uma certidão pode cobrir mais de um
       município: municipio e codigo_do_ibge trazem vários, separados de
-      jeitos diferentes, e há códigos IBGE inexistentes ou de outro estado.
-      Somar por município exige separar os códigos antes, ou as certidões de
-      vários municípios ficam de fora ou contam em dobro. No número da
-      portaria, valores como "nov./06" são datas que o Excel inventou: querem
-      dizer Portaria 11/2006. Desde 2025 a portaria vem sem o ano. A coluna
-      de moradores mistura famílias e pessoas e está quase toda vazia, a de
-      população do IBGE traz coordenadas, e cont vale sempre 1. Acre,
-      Roraima e Distrito Federal não têm certidão na lista. Célula vazia,
-      inclusive a que a planilha preenche com um espaço invisível, chega
-      como nula.
+      jeitos diferentes. Na silver, a coluna cods_municipio_ibge já traz esses
+      códigos separados, e cod_municipio_ibge só é preenchida quando a
+      certidão é de um município só: somar por esta última deixa de fora as
+      certidões de vários municípios. Os códigos IBGE inexistentes ou de outro
+      estado continuam lá, porque conferi-los exige cruzar com o cadastro do
+      IBGE. No número da portaria, valores como "nov./06" são datas que o
+      Excel inventou: querem dizer Portaria 11/2006. Desde 2025 a portaria
+      vem sem o ano. A coluna de moradores mistura famílias e pessoas e está
+      quase toda vazia, a de população do IBGE traz coordenadas, e cont vale
+      sempre 1. Acre, Roraima e Distrito Federal não têm certidão na lista.
+      Célula vazia, inclusive a que a planilha preenche com um espaço
+      invisível, chega como nula.
 
   - slug: ancine_salas
     rotulo: Salas de cinema
@@ -485,7 +488,9 @@ dominios:
   - slug: ibge_territorial
     rotulo: Áreas, rede urbana e regiões metropolitanas
     subtitulo: O tamanho de cada município, o lugar dele na rede de cidades e a região metropolitana de que faz parte
-    sem_modelos: true
+    # Os modelos moram em models/ibge/, ao lado da MUNIC e da ESTADIC: a pasta
+    # não os separa, e a tag dbt separa.
+    tags: [ibge_territorial]
     contexto: |
       O Eixo 3 do Cultura em Números descreve o território de cada município
       antes de olhar para patrimônio e memória: qual a área dele, se é uma
@@ -504,9 +509,11 @@ dominios:
       municípios de cada região metropolitana e de cada aglomeração urbana
       (2025). Confere, em cada aba, se o número de linhas é o esperado e se é
       o mesmo na planilha, no staging e no banco. Roda só quando alguém a
-      dispara, porque essas publicações saem uma vez por versão. Ainda não há
-      tabela de uso final: os derivados, como densidade e porte do município,
-      ficam para a etapa seguinte.
+      dispara, porque essas publicações saem uma vez por versão. Cada aba tem
+      uma tabela tratada no schema ibge (silver_areas_territoriais_mun,
+      silver_regic_hierarquia e as demais), já tipada e só com a versão mais
+      recente. Os derivados, como densidade e porte do município, ficam para a
+      etapa seguinte.
     perguntas:
       - Qual a área de cada município e de cada UF?
       - Que lugar cada município ocupa na rede urbana (metrópole, capital regional, centro local) e de que cidade ele depende?
@@ -524,16 +531,18 @@ dominios:
       a REGIC a define, e ela pode ser um arranjo populacional inteiro, e não
       um município: o código, nesse caso, é o do município principal do
       arranjo. As variáveis dessa base se chamam VAR01, VAR02 e assim por
-      diante; o que cada uma mede está no dicionário, que fica só no arquivo
-      original. Na tabela de hierarquia, a coluna hierarquia junta o nível
+      diante; o que cada uma mede, com a fonte, o ano e a unidade, está no
+      dicionário do IBGE, copiado para a descrição de cada coluna da tabela
+      tratada. Na tabela de hierarquia, a coluna hierarquia junta o nível
       com uma observação ("Capital Regional A (2A) - Município integrante do
       Arranjo Populacional de Aracaju/SE"), então agrupar por ela separa
       municípios do mesmo nível. Na composição das regiões metropolitanas, um
       município aparece uma vez em cada recorte de que faz parte, e São
       Paulo, por exemplo, aparece em mais de uma linha: contar linhas não
-      conta municípios. Todo valor chega como texto. A área usa ponto
-      decimal, e códigos com zero à esquerda, como o do recorte
-      metropolitano, perdem o zero se forem convertidos em número. As áreas
+      conta municípios. No schema seeds todo valor chega como texto; nas
+      tabelas tratadas, áreas, códigos de município e variáveis numéricas já
+      vêm como número, e os códigos com zero à esquerda, como o do recorte
+      metropolitano, continuam texto para não perder o zero. As áreas
       das regiões intermediárias e imediatas, das grandes regiões e do país
       ficam só no arquivo original guardado no datalakehouse.
 
