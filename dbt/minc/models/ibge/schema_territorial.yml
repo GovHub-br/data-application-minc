@@ -1,0 +1,1279 @@
+version: 2
+
+# ibge, planilhas territoriais (#216): a ibge_territorial_dag carrega cada aba de
+# dados das áreas territoriais 2025, da REGIC 2018 e da composição dos recortes
+# metropolitanos 2025 em seeds.ibge_<entidade> (ADR 0012), toda coluna em texto.
+# Cada uma vira um par aqui: bronze_<entidade>, cópia fiel, e silver_<entidade>,
+# tipada e só com a versão mais recente. Fica num arquivo próprio para não se
+# misturar com a MUNIC e a ESTADIC do schema.yml; a tag ibge_territorial seleciona
+# os 14 modelos. As descrições das colunas vêm dos dicionários das planilhas, que
+# ficam só no raw. Nenhuma coluna é dado pessoal.
+models:
+  - name: bronze_areas_territoriais_mun
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_areas_territoriais_mun, sem cast, filtro
+      nem join (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_areas_territoriais_mun
+    description: >
+      Camada Silver — as áreas territoriais 2025 dos municípios, tipadas. Uma linha por
+      município, mais as duas áreas operacionais das lagoas do RS, que ficam: tirá-las é
+      decisão de quem conta municípios. Lida de bronze_areas_territoriais_mun.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: cd_uf
+        description: >
+          Código da Unidade da Federação (estado).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: nm_uf
+        description: >
+          Nome da Unidade da Federação (estado).
+        data_type: text
+      - name: nm_uf_sigla
+        description: >
+          Sigla da Unidade da Federação (estado).
+        data_type: text
+        tests:
+          - not_null
+      - name: cd_mun
+        description: >
+          Código do município, com 7 dígitos. 4300001 e 4300002 são as áreas
+          operacionais da Lagoa Mirim e da Lagoa dos Patos (RS), que não são município:
+          quem conta municípios precisa tirá-las.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: nm_mun
+        description: >
+          Nome do Município.
+        data_type: text
+      - name: area_km2
+        description: >
+          Área do município em km², na publicação de versao (na planilha de 2025, a
+          coluna AR_MUN_2025). A soma das áreas dos municípios pode diferir
+          ligeiramente da área da UF por arredondamento, como o IBGE avisa na nota da
+          planilha.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_areas_territoriais_uf
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_areas_territoriais_uf, sem cast, filtro
+      nem join (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_areas_territoriais_uf
+    description: >
+      Camada Silver — as áreas territoriais 2025 das UFs, tipadas. Uma linha por UF.
+      Lida de bronze_areas_territoriais_uf.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: cd_uf
+        description: >
+          Código da Unidade da Federação (estado).
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: nm_uf
+        description: >
+          Nome da Unidade da Federação (estado).
+        data_type: text
+      - name: nm_uf_sigla
+        description: >
+          Sigla da Unidade da Federação (estado).
+        data_type: text
+        tests:
+          - not_null
+          - unique
+      - name: area_km2
+        description: >
+          Área da UF em km², na publicação de versao (na planilha de 2025, a coluna
+          AR_UF_2025). A soma das áreas dos municípios pode diferir
+          ligeiramente da área da UF por arredondamento, como o IBGE avisa na nota da
+          planilha.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_composicao_au
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_composicao_au, sem cast, filtro nem join
+      (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_composicao_au
+    description: >
+      Camada Silver — a composição das aglomerações urbanas 2025, tipada. Uma linha por
+      município em cada subcategoria de aglomeração urbana. Lida de
+      bronze_composicao_au.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "cod_subcatau || '|' || cod_mun"
+    columns:
+      - name: grande_regiao
+        description: >
+          Grande Região.
+        data_type: text
+      - name: cod_uf
+        description: >
+          Código da UF.
+        data_type: bigint
+      - name: sigla_uf
+        description: >
+          Sigla da UF.
+        data_type: text
+      - name: cod_recau
+        description: >
+          Código do recorte (aglomeração urbana), com zero à esquerda: texto.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_recau
+        description: >
+          Nome do recorte (aglomeração urbana).
+        data_type: text
+      - name: label_recau
+        description: >
+          Nome curto do recorte (aglomeração urbana).
+        data_type: text
+      - name: cod_catau
+        description: >
+          Código da categoria do recorte, com zero à esquerda: texto.
+        data_type: text
+      - name: nome_catau
+        description: >
+          Nome da categoria do recorte.
+        data_type: text
+      - name: label_catau
+        description: >
+          Nome curto da categoria do recorte.
+        data_type: text
+      - name: cod_subcatau
+        description: >
+          Código da subcategoria do recorte, com zero à esquerda: texto. Com cod_mun,
+          identifica a linha.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_subcatau
+        description: >
+          Nome da subcategoria do recorte.
+        data_type: text
+      - name: label_subcatau
+        description: >
+          Nome curto da subcategoria do recorte.
+        data_type: text
+      - name: cod_mun
+        description: >
+          Código do município, com 7 dígitos.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: nome_mun
+        description: >
+          Nome do município.
+        data_type: text
+      - name: legislacao
+        description: >
+          Legislação que criou ou alterou o recorte (coluna leg da planilha).
+        data_type: text
+      - name: data_legislacao
+        description: >
+          Data da legislação (coluna data da planilha, em dd.mm.aaaa na origem).
+        data_type: date
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_composicao_rm
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_composicao_rm, sem cast, filtro nem join
+      (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_composicao_rm
+    description: >
+      Camada Silver — a composição dos recortes metropolitanos 2025, tipada. Uma linha
+      por município em cada subcategoria de recorte: um município aparece em mais de um
+      recorte, e às vezes duas vezes no mesmo, então contar linhas não conta municípios.
+      Lida de bronze_composicao_rm.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "cod_subcatmetropol || '|' || cod_mun"
+    columns:
+      - name: grande_regiao
+        description: >
+          Grande Região.
+        data_type: text
+      - name: cod_uf
+        description: >
+          Código da UF.
+        data_type: bigint
+      - name: sigla_uf
+        description: >
+          Sigla da UF.
+        data_type: text
+      - name: cod_recmetropol
+        description: >
+          Código do recorte (recorte metropolitano), com zero à esquerda: texto.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_recmetropol
+        description: >
+          Nome do recorte (recorte metropolitano).
+        data_type: text
+      - name: label_recmetropol
+        description: >
+          Nome curto do recorte (recorte metropolitano).
+        data_type: text
+      - name: cod_catmetropol
+        description: >
+          Código da categoria do recorte, com zero à esquerda: texto.
+        data_type: text
+      - name: nome_catmetropol
+        description: >
+          Nome da categoria do recorte.
+        data_type: text
+      - name: label_catmetropol
+        description: >
+          Nome curto da categoria do recorte.
+        data_type: text
+      - name: cod_subcatmetropol
+        description: >
+          Código da subcategoria do recorte, com zero à esquerda: texto. Com cod_mun,
+          identifica a linha.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_subcatmetropol
+        description: >
+          Nome da subcategoria do recorte.
+        data_type: text
+      - name: label_subcatmetropol
+        description: >
+          Nome curto da subcategoria do recorte.
+        data_type: text
+      - name: cod_mun
+        description: >
+          Código do município, com 7 dígitos.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: nome_mun
+        description: >
+          Nome do município.
+        data_type: text
+      - name: legislacao
+        description: >
+          Legislação que criou ou alterou o recorte (coluna leg da planilha).
+        data_type: text
+      - name: data_legislacao
+        description: >
+          Data da legislação (coluna data da planilha, em dd.mm.aaaa na origem).
+        data_type: date
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_regic_arranjos_populacionais
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_regic_arranjos_populacionais, sem cast,
+      filtro nem join (ADR 0010). Toda coluna chega como texto, com cada versão da
+      planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_regic_arranjos_populacionais
+    description: >
+      Camada Silver — os arranjos populacionais da REGIC 2018, tipados. Uma linha por
+      município integrante de arranjo, e não por arranjo: o arranjo se repete em cada
+      município. Lida de bronze_regic_arranjos_populacionais.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: codmun
+        description: >
+          Código do Município integrante de Arranjo Populacional.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: nome_do_municipio
+        description: >
+          Nome do Município integrantes de Arranjo Populacional.
+        data_type: text
+      - name: codigo_do_ap
+        description: >
+          Código do Arranjo Populacional, referente ao Município núcleo do Arranjo para
+          fins operacionais.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: nome_do_arranjo_populacional
+        description: >
+          Nome do Arranjo Populacional.
+        data_type: text
+      - name: tipo_de_arranjo_populacional
+        description: >
+          Tipos de Arranjo Populacional, considerando as categorias Arranjo
+          Populacional, Média Concentração Urbana, Grande Concentração Urbana, Primeiras
+          e Segundas Integrações de Arranjos Populacionais.
+        data_type: text
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_regic_cidades
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_regic_cidades, sem cast, filtro nem join
+      (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_regic_cidades
+    description: >
+      Camada Silver — a base de dados por cidade da REGIC 2018, tipada. Uma linha por
+      cidade da REGIC, que é um município isolado ou um arranjo populacional inteiro,
+      identificado pelo município núcleo. As variáveis mantêm os nomes do IBGE (var01 a
+      var102); a descrição de cada uma vem do dicionário da planilha. Lida de
+      bronze_regic_cidades.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: cod_uf
+        description: >
+          Código da Unidade da Federação da Cidade (Município isolado ou Município
+          núcleo do Arranjo Populacional). (ano 2018) Fonte: IBGE. Regiões de Influência
+          das Cidades 2018.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: uf
+        description: >
+          Sigla da Unidade da Federação da Cidade (Município isolado ou Município núcleo
+          do Arranjo Populacional). (ano 2018) Fonte: IBGE. Regiões de Influência das
+          Cidades 2018.
+        data_type: text
+      - name: cod_cidade
+        description: >
+          Código da Cidade (Município isolado ou Município núcleo do Arranjo
+          Populacional). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: nome_cidade
+        description: >
+          Nome da Cidade (Município isolado ou Município núcleo do Arranjo
+          Populacional). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: text
+      - name: var01
+        description: >
+          Estimativa de população residente em 2018. (unidade: pessoas; ano 2018) Fonte:
+          IBGE. Estimativas da população residente no Brasil e para as unidades da
+          federação.
+        data_type: bigint
+      - name: var02
+        description: >
+          Área. (unidade: km²; ano 2018) Fonte: IBGE. Área dos municípios 2018.
+        data_type: numeric
+      - name: var03
+        description: >
+          Produto Interno Bruto (PIB). (unidade: Mil R$; ano 2016) Fonte: IBGE. Produto
+          Interno Bruto dos municípios.
+        data_type: bigint
+      - name: var04
+        description: >
+          Valor adicionado Agropecuária. (unidade: Mil R$; ano 2016) Fonte: IBGE.
+          Produto Interno Bruto dos municípios.
+        data_type: bigint
+      - name: var05
+        description: >
+          Valor adicionado Indústria. (unidade: Mil R$; ano 2016) Fonte: IBGE. Produto
+          Interno Bruto dos municípios.
+        data_type: bigint
+      - name: var06
+        description: >
+          Valor adicionado serviços. (unidade: Mil R$; ano 2016) Fonte: IBGE. Produto
+          Interno Bruto dos municípios.
+        data_type: bigint
+      - name: var07
+        description: >
+          Valor adicionado administração pública. (unidade: Mil R$; ano 2016) Fonte:
+          IBGE. Produto Interno Bruto dos municípios.
+        data_type: bigint
+      - name: var08
+        description: >
+          Imposto PIB. (unidade: Mil R$; ano 2016) Fonte: IBGE. Produto Interno Bruto
+          dos municípios.
+        data_type: bigint
+      - name: var09
+        description: >
+          Nível da Hierarquia em 2018. (ano 2018) Fonte: IBGE. Regiões de Influência das
+          Cidades 2018.
+        data_type: text
+      - name: var10
+        description: >
+          Denominação da Hierarquia em 2018. (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: text
+      - name: var11
+        description: >
+          Nível da Hierarquia em 2007. (ano 2007) Fonte: IBGE. Regiões de Influência das
+          Cidades 2007.
+        data_type: text
+      - name: var12
+        description: >
+          Denominação da Hierarquia em 2007. (ano 2007) Fonte: IBGE. Regiões de
+          Influência das Cidades 2007.
+        data_type: text
+      - name: var13
+        description: >
+          Níveis de centralidade 1993. (ano 2000) Fonte: IBGE. Regiões de influência das
+          cidades 1993.
+        data_type: bigint
+      - name: var14
+        description: >
+          Denominação dos níveis de centralidade 1993. (ano 2000) Fonte: IBGE. Regiões
+          de influência das cidades 1993.
+        data_type: text
+      - name: var15
+        description: >
+          Denominação dos níveis hierarquicos 1978. (ano 1987) Fonte: IBGE. Regiões de
+          influência das cidades 1978.
+        data_type: text
+      - name: var16
+        description: >
+          Nível de centralidade em 1966. (ano 1972) Fonte: IBGE. Divisão do Brasil em
+          regiões funcionais urbanas 1966.
+        data_type: text
+      - name: var17
+        description: >
+          Denominação do nível de centralidade em 1966. (ano 1972) Fonte: IBGE. Divisão
+          do Brasil em regiões funcionais urbanas 1966.
+        data_type: text
+      - name: var18
+        description: >
+          Classe de centralidade de Gestão do Território. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: bigint
+      - name: var19
+        description: >
+          Centralidade de Gestão do Território (CGT). (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: numeric
+      - name: var20
+        description: >
+          Valor da função logarítmica de base 10 da Coeficiente de Intensidade da Gestão
+          Empresarial (CI). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades
+          2018.
+        data_type: numeric
+      - name: var21
+        description: >
+          Valor da função logarítmica de base 10 da Centralidade da Gestão Pública
+          (CGP). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var22
+        description: >
+          Classe de centralidade de Gestão Empresarial. (ano 2018) Fonte: IBGE. Regiões
+          de Influência das Cidades 2018.
+        data_type: text
+      - name: var23
+        description: >
+          Coeficiente de Intensidade da Gestão Empresarial (CI). (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: bigint
+      - name: var24
+        description: >
+          Total de empresas-sede na cidade. (unidade: Unidade Local (UL); ano 2016)
+          Fonte: IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var25
+        description: >
+          Total de filiais controladas por empresas-sede da cidade. (unidade: Unidade
+          Local (UL); ano 2016) Fonte: IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var26
+        description: >
+          Total de filiais na cidade. (unidade: Unidade Local (UL); ano 2016) Fonte:
+          IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var27
+        description: >
+          Total de empresas-sede que controlam filiais na Cidade. (unidade: Unidade
+          Local (UL); ano 2016) Fonte: IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var28
+        description: >
+          Classe de centralidade de Gestão Pública. (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: text
+      - name: var29
+        description: >
+          Centralidade de Gestão Pública (CGP). (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: bigint
+      - name: var30
+        description: >
+          Presença do INSS - Nível 1. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: INSS.
+          Meu INSS.
+        data_type: bigint
+      - name: var31
+        description: >
+          Presença do INSS - Nível 2. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: INSS.
+          Meu INSS.
+        data_type: bigint
+      - name: var32
+        description: >
+          Presença do INSS - Nível 4. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: INSS.
+          Meu INSS.
+        data_type: bigint
+      - name: var33
+        description: >
+          Presença do INSS - Nível 5. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: INSS.
+          Meu INSS.
+        data_type: bigint
+      - name: var34
+        description: >
+          Presença da Secretaria do Trabalho - Nível 1. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: BRASIL. Secretaria Especial de Previdência e Trabalho. Portaria
+          n. 415, de 23 de abril de 2019.
+        data_type: bigint
+      - name: var35
+        description: >
+          Presença da Secretaria do Trabalho - Nível 2. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: BRASIL. Secretaria Especial de Previdência e Trabalho. Portaria
+          n. 415, de 23 de abril de 2019.
+        data_type: bigint
+      - name: var36
+        description: >
+          Presença da Secretaria do Trabalho - Nível 3. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: BRASIL. Secretaria Especial de Previdência e Trabalho. Portaria
+          n. 415, de 23 de abril de 2019.
+        data_type: bigint
+      - name: var37
+        description: >
+          Presença da Secretaria do Trabalho - Nível 5. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: BRASIL. Secretaria Especial de Previdência e Trabalho. Portaria
+          n. 415, de 23 de abril de 2019.
+        data_type: bigint
+      - name: var38
+        description: >
+          Presença da Receita Federal - Nivel 1. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Secretaria de Receita Federal do Brasil. Portaria n. 2466, de
+          28 de dezembro de 2010.
+        data_type: bigint
+      - name: var39
+        description: >
+          Presença da Receita Federal - Nivel 2. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Secretaria de Receita Federal do Brasil. Portaria n. 2466, de
+          28 de dezembro de 2010.
+        data_type: bigint
+      - name: var40
+        description: >
+          Presença da Receita Federal - Nivel 4. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Secretaria de Receita Federal do Brasil. Portaria n. 2466, de
+          28 de dezembro de 2010.
+        data_type: bigint
+      - name: var41
+        description: >
+          Presença da Receita Federal - Nivel 5. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Secretaria de Receita Federal do Brasil. Portaria n. 2466, de
+          28 de dezembro de 2010.
+        data_type: bigint
+      - name: var42
+        description: >
+          Presença do IBGE - Nível 1. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: IBGE.
+          Relatório de jurisdição das agências.
+        data_type: bigint
+      - name: var43
+        description: >
+          Presença do IBGE - Nível 3. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: IBGE.
+          Relatório de jurisdição das agências.
+        data_type: bigint
+      - name: var44
+        description: >
+          Presença do IBGE - Nível 5. (unidade: 0. Não / 1. Sim; ano 2019) Fonte: IBGE.
+          Relatório de jurisdição das agências.
+        data_type: bigint
+      - name: var45
+        description: >
+          Presença da Justiça Federal - Nível 2. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Tribunal Regional Federal (1ª Região).BRASIL. Tribunal Regional
+          Federal (2ª Região). BRASIL. Tribunal Regional Federal (3ª Região). BRASIL.
+          Tribunal Regional Federal (4ª Região). BRASIL. Tribunal Regional Federal (5ª
+          Região).
+        data_type: bigint
+      - name: var46
+        description: >
+          Presença da Justiça Federal - Nível 3. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Tribunal Regional Federal (1ª Região).BRASIL. Tribunal Regional
+          Federal (2ª Região). BRASIL. Tribunal Regional Federal (3ª Região). BRASIL.
+          Tribunal Regional Federal (4ª Região). BRASIL. Tribunal Regional Federal (5ª
+          Região).
+        data_type: bigint
+      - name: var47
+        description: >
+          Presença da Justiça Federal - Nível 4. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Tribunal Regional Federal (1ª Região).BRASIL. Tribunal Regional
+          Federal (2ª Região). BRASIL. Tribunal Regional Federal (3ª Região). BRASIL.
+          Tribunal Regional Federal (4ª Região). BRASIL. Tribunal Regional Federal (5ª
+          Região).
+        data_type: bigint
+      - name: var48
+        description: >
+          Presença da Justiça Federal - Nível 5. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: BRASIL. Tribunal Regional Federal (1ª Região).BRASIL. Tribunal Regional
+          Federal (2ª Região). BRASIL. Tribunal Regional Federal (3ª Região). BRASIL.
+          Tribunal Regional Federal (4ª Região). BRASIL. Tribunal Regional Federal (5ª
+          Região).
+        data_type: bigint
+      - name: var49
+        description: >
+          Presença da Justiça Eleitoral - Nível 1. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: Brasil. Tribunal Superior Eleitoral.
+        data_type: bigint
+      - name: var50
+        description: >
+          Presença da Justiça Eleitoral - Nível 3. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: Brasil. Tribunal Superior Eleitoral.
+        data_type: bigint
+      - name: var51
+        description: >
+          Presença da Justiça Eleitoral - Nível 5. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: Brasil. Tribunal Superior Eleitoral.
+        data_type: bigint
+      - name: var52
+        description: >
+          Presença da Justiça do Trabalho - Nível 1. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: Brasil. Tribunal Superior do Trabalho.
+        data_type: bigint
+      - name: var53
+        description: >
+          Presença da Justiça do Trabalho - Nível 3. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: Brasil. Tribunal Superior do Trabalho.
+        data_type: bigint
+      - name: var54
+        description: >
+          Presença da Justiça do Trabalho - Nível 5. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: Brasil. Tribunal Superior do Trabalho.
+        data_type: bigint
+      - name: var55
+        description: >
+          Cidade como Centro de Gestão do Território. (unidade: NÃO / SIM; ano 2018)
+          Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: text
+      - name: var56
+        description: >
+          Índice de Atração Geral. (ano 2018) Fonte: IBGE. Regiões de Influência das
+          Cidades 2018.
+        data_type: numeric
+      - name: var57
+        description: >
+          Índice de atração temática para compra de vestuário e calçados. (ano 2018)
+          Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var58
+        description: >
+          Índice de atração temática para compra de móveis e eletroeletrônicos. (ano
+          2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var59
+        description: >
+          Índice de atração temática para saúde de baixa e média complexidades. (ano
+          2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var60
+        description: >
+          Índice de atração temática para saúde de alta complexidade. (ano 2018) Fonte:
+          IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var61
+        description: >
+          Índice de atração temática para ensino superior. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var62
+        description: >
+          Índice de atração temática para atividades culturais. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var63
+        description: >
+          Índice de atração temática para atividades esportivas. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var64
+        description: >
+          Índice de atração temática para aeroporto. (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: numeric
+      - name: var65
+        description: >
+          Índice de atração temática para jornais. (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: numeric
+      - name: var66
+        description: >
+          Índice de atração temática para transporte público. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var67
+        description: >
+          Índice de destaque da atração para compra de vestuário e calçados em relação à
+          atração geral do centro urbano (Índice de Atração Temática - Índice de Atração
+          Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var68
+        description: >
+          Índice de destaque da atração para temática de móveis e eletroeletrônicos em
+          relação à atração geral do centro urbano (Índice de Atração Temática - Índice
+          de Atração Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades
+          2018.
+        data_type: numeric
+      - name: var69
+        description: >
+          Índice de destaque da atração para temática de saúde de baixa e média
+          complexidades em relação à atração geral do centro urbano (Índice de Atração
+          Temática - Índice de Atração Geral). (ano 2018) Fonte: IBGE. Regiões de
+          Influência das Cidades 2018.
+        data_type: numeric
+      - name: var70
+        description: >
+          Índice de destaque da atração para temática de saúde de alta complexidade em
+          relação à atração geral do centro urbano (Índice de Atração Temática - Índice
+          de Atração Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades
+          2018.
+        data_type: numeric
+      - name: var71
+        description: >
+          Índice de destaque da atração para temática de ensino superior em relação à
+          atração geral do centro urbano (Índice de Atração Temática - Índice de Atração
+          Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var72
+        description: >
+          Índice de destaque da atração para temática de atividades culturais em relação
+          à atração geral do centro urbano (Índice de Atração Temática - Índice de
+          Atração Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades
+          2018.
+        data_type: numeric
+      - name: var73
+        description: >
+          Índice de destaque da atração para temática de atividades esportivas em
+          relação à atração geral do centro urbano (Índice de Atração Temática - Índice
+          de Atração Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades
+          2018.
+        data_type: numeric
+      - name: var74
+        description: >
+          Índice de destaque da atração para temática de aeroporto em relação à atração
+          geral do centro urbano (Índice de Atração Temática - Índice de Atração Geral).
+          (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var75
+        description: >
+          Índice de destaque da atração para temática de jornais em relação à atração
+          geral do centro urbano (Índice de Atração Temática - Índice de Atração Geral).
+          (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var76
+        description: >
+          Índice de destaque da atração para temática de transporte público em relação à
+          atração geral do centro urbano (Índice de Atração Temática - Índice de Atração
+          Geral). (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var77
+        description: >
+          Opção "não circula jornal" como resposta principal (1), secundária (2) ou de
+          terceira ordem (3) da Cidade. (unidade: Ordens 1,2 e 3 e 0 (não possui
+          ligação); ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: bigint
+      - name: var78
+        description: >
+          Presença de ligações em temas do módulo internacional. (unidade: NÃO / SIM;
+          ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: text
+      - name: var79
+        description: >
+          Quantidades de tipologias de comércio (classes de comércio da CNAE). (unidade:
+          Classes CNAE; ano 2016) Fonte: IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var80
+        description: >
+          Percentual da quantidade de tipologias de comércio na cidade em questão, em
+          relação ao total de tipologias de comércio (CNAE). (unidade: Percentual; ano
+          2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var81
+        description: >
+          Quantidade de tipologias de serviço (classes de serviço da CNAE). (unidade:
+          Classes CNAE; ano 2016) Fonte: IBGE. Cadastro Central de Empresas (CEMPRE).
+        data_type: bigint
+      - name: var82
+        description: >
+          Percentual da quantidade de tipologias de serviços na cidade em questão, em
+          relação ao total de tipologias de serviços (CNAE). (unidade: Percentual; ano
+          2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var83
+        description: >
+          Índice relacionado à soma dos percentuais das tipologias de comércio e
+          serviços na cidade em questão. (ano 2018) Fonte: IBGE. Regiões de Influência
+          das Cidades 2018.
+        data_type: numeric
+      - name: var84
+        description: >
+          Classe de centralidade de atividades financeiras. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018.
+        data_type: bigint
+      - name: var85
+        description: >
+          Presença de agências bancárias do Banco do Brasil. (unidade: 0. Não / 1. Sim;
+          ano 2019) Fonte: Banco Central do Brasil. Estatística Bancária Mensal por
+          município - Estban.
+        data_type: bigint
+      - name: var86
+        description: >
+          Presença de agências bancárias do Bradesco. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: Banco Central do Brasil. Estatística Bancária Mensal por
+          município - Estban.
+        data_type: bigint
+      - name: var87
+        description: >
+          Presença de agências bancárias do Itaú. (unidade: 0. Não / 1. Sim; ano 2019)
+          Fonte: Banco Central do Brasil. Estatística Bancária Mensal por município -
+          Estban.
+        data_type: bigint
+      - name: var88
+        description: >
+          Presença de agências bancárias do Santander. (unidade: 0. Não / 1. Sim; ano
+          2019) Fonte: Banco Central do Brasil. Estatística Bancária Mensal por
+          município - Estban.
+        data_type: bigint
+      - name: var89
+        description: >
+          Presença de agências bancárias da Caixa Econômica Federal. (unidade: 0. Não /
+          1. Sim; ano 2019) Fonte: Banco Central do Brasil. Estatística Bancária Mensal
+          por município - Estban.
+        data_type: bigint
+      - name: var90
+        description: >
+          Classe de centralidade no ensino de graduação. (ano 2018) Fonte: IBGE. Regiões
+          de Influência das Cidades 2018. Censo da educação superior 2015. Brasília, DF:
+          INEP, 2016.
+        data_type: bigint
+      - name: var91
+        description: >
+          Classe de centralidade no ensino de pós-graduação. (ano 2018) Fonte: IBGE.
+          Regiões de Influência das Cidades 2018. Censo da educação superior 2015.
+          Brasília, DF: INEP, 2016.
+        data_type: bigint
+      - name: var92
+        description: >
+          Classe de centralidade no ensino à distância. (ano 2018) Fonte: IBGE. Regiões
+          de Influência das Cidades 2018. Censo da educação superior 2015. Brasília, DF:
+          INEP, 2016.
+        data_type: bigint
+      - name: var93
+        description: >
+          Classe de centralidade de serviços de saúde. (ano 2018) Fonte: IBGE. Regiões
+          de Influência das Cidades, 2018; Ministério da Saúde - Cadastro Nacional dos
+          Estabelecimentos de Saúde do Brasil - CNES, 2018.
+        data_type: bigint
+      - name: var94
+        description: >
+          Classe de complexidade de serviços de saúde. (ano 2018) Fonte: IBGE. Regiões
+          de Influência das Cidades, 2018; Ministério da Saúde - Cadastro Nacional dos
+          Estabelecimentos de Saúde do Brasil - CNES, 2018.
+        data_type: bigint
+      - name: var95
+        description: >
+          Quantidade de leitos hospitalares por mil habitantes. (unidade:
+          leitos/habitantes; ano 2018) Fonte: IBGE. Regiões de Influência das Cidades,
+          2018; Ministério da Saúde - Cadastro Nacional dos Estabelecimentos de Saúde do
+          Brasil - CNES, 2018.
+        data_type: numeric
+      - name: var96
+        description: >
+          Quantidade de domínios de internet. (unidade: Domínio de internet; ano 2019)
+          Fonte: IBGE. Regiões de Influência das Cidades, 2018; Registro de Domínios
+          para a Internet no Brasil - Registro.br, 2019.
+        data_type: bigint
+      - name: var97
+        description: >
+          Quantidade de domínios de internet por mil habitantes. (unidade: Domínio de
+          internet / habitantes; ano 2019) Fonte: IBGE. Regiões de Influência das
+          Cidades, 2018; Registro de Domínios para a Internet no Brasil - Registro.br,
+          2019.
+        data_type: numeric
+      - name: var98
+        description: >
+          Classe de centralidade para redes de televisão. (ano 2019) Fonte: Comercial
+          Record TV, 2019; Fundação Padre Anchieta, 2019; Negócios Globo, 2019; SBT,
+          2019.
+        data_type: bigint
+      - name: var99
+        description: >
+          Índice de atração agropecuária para aquisição de insumos para a produção
+          agropecuária. (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var100
+        description: >
+          Índice de atração agropecuária para aquisição de maquinários e implementos
+          para a produção agropecuária. (ano 2018) Fonte: IBGE. Regiões de Influência
+          das Cidades 2018.
+        data_type: numeric
+      - name: var101
+        description: >
+          Índice de atração agropecuária para assistência técnica para a produção
+          agropecuária. (ano 2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: var102
+        description: >
+          Índice de atração agropecuária para destino da produção agropecuária. (ano
+          2018) Fonte: IBGE. Regiões de Influência das Cidades 2018.
+        data_type: numeric
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
+
+  - name: bronze_regic_hierarquia
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_regic_hierarquia, sem cast, filtro nem
+      join (ADR 0010). Toda coluna chega como texto, com cada versão da planilha.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_regic_hierarquia
+    description: >
+      Camada Silver — a hierarquia urbana e a região de influência de cada município na
+      REGIC 2018, tipadas. Uma linha por município instalado até 2018: município criado
+      depois, como Boa Esperança do Norte (MT), está nas áreas e não está aqui. Lida de
+      bronze_regic_hierarquia.
+    config:
+      tags:
+        - silver
+        - ibge
+        - ibge_territorial
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: coduf
+        description: >
+          Código da Unidade da Federação.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: siguf
+        description: >
+          Sigla da Unidade da Federação.
+        data_type: text
+      - name: uf
+        description: >
+          Nome da Unidade da Federação.
+        data_type: text
+      - name: grande_regiao
+        description: >
+          Grande Região.
+        data_type: text
+      - name: codmun
+        description: >
+          Código do Município.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: municipio
+        description: >
+          Nome do Município.
+        data_type: text
+      - name: categoria
+        description: >
+          Indica a categoria de Cidade em que o Município é classificado segundo a
+          pesquisa REGIC 2018: Município isolado ou Arranjo Populacional.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Município isolado', 'Arranjo Populacional']
+      - name: codap
+        description: >
+          Código do Arranjo Populacional que o Município integra, caso seja integrante
+          de Arranjo.
+        data_type: bigint
+        tests:
+          - relationships:
+              arguments:
+                to: ref('silver_regic_arranjos_populacionais')
+                field: codigo_do_ap
+      - name: arranjo_populacional
+        description: >
+          Nome do Arranjo Populacional que o Município integra, caso seja integrante de
+          Arranjo.
+        data_type: text
+      - name: codcid
+        description: >
+          Código da Cidade: se o Município é isolado, o código é o do Município; se o
+          Município participa de Arranjo Populacional, o código é o do Arranjo
+          Populacional.
+        data_type: bigint
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_regic_cidades')
+                field: cod_cidade
+      - name: hierarquia
+        description: >
+          Hierarquia urbana no formato Hierarquia (código); exemplo: Centro Local (5).
+          Junta o nível com uma observação em parte dos municípios, então agrupar por
+          ela separa municípios do mesmo nível: use hierarquia_2 ou hierarquia_3.
+        data_type: text
+      - name: hierarquia_2
+        description: >
+          Hierarquia urbana.
+        data_type: text
+      - name: hierarquia_3
+        description: >
+          Hierarquia urbana (código). Texto: mistura códigos ('2A', '5') com
+          observações.
+        data_type: text
+      - name: hierarquia_grupo
+        description: >
+          Hierarquia urbana por grupos: 1 - Metrópole; 2 - Capital Regional; 3 - Centro
+          Sub-Regional; 4 - Centro de Zona; 5 - Centro Local.
+        data_type: text
+      - name: multiplas_subordinacoes
+        description: >
+          Indica a presença de múltiplas subordinações do Município à região de
+          influência: se o Município se encontra diretamente vinculado à região de
+          influência de apenas uma Cidade (ou seja, não há múltiplas subordinações), o
+          campo indica "1", em caso de múltiplas subordinações o número indica o número
+          de Cidades vinculadas (o máximo é 4).
+        data_type: integer
+      - name: regiao_de_influencia_vinculacao_imediata_consolidada
+        description: >
+          Indica a região de influência à qual o Município se subordina ou vincula
+          diretamente. Exemplo: o Município Alta Floresta D'Oeste (RO) se vincula
+          diretamente à região de influência de "Cacoal (RO) - Capital Regional C (2C)".
+          Em caso de múltiplas subordinações, as outras regiões de influência que o
+          Município se subordina aparecerão separadas por ponto e vírgula.
+        data_type: text
+      - name: regiao_de_influencia_1
+        description: >
+          Indica a região de influência à qual o Município se subordina ou vincula
+          diretamente, sem descrição da hierarquia da Cidade que realiza a polarização.
+          Exemplo: o Município Alta Floresta D'Oeste (RO) se vincula diretamente à
+          região de influência de "Cacoal (RO)".
+        data_type: text
+      - name: regiao_de_influencia_2
+        description: >
+          Indica a região de influência à qual o Município se subordina ou vincula
+          diretamente, sem descrição da hierarquia da Cidade que realiza a polarização.
+          Exemplo: o Município Alta Floresta D'Oeste (RO) se vincula diretamente à
+          região de influência de "Cacoal (RO)". Este campo só estará preenchido se o
+          Município estiver em pelo menos duas regiões de influência distintas, segundo
+          o campo "Múltiplas subordinações".
+        data_type: text
+      - name: regiao_de_influencia_3
+        description: >
+          Indica a região de influência à qual o Município se subordina ou vincula
+          diretamente, sem descrição da hierarquia da Cidade que realiza a polarização.
+          Exemplo: o Município Alta Floresta D'Oeste (RO) se vincula diretamente à
+          região de influência de "Cacoal (RO)". Este campo só estará preenchido se o
+          Município estiver em pelo menos três regiões de influência distintas, segundo
+          o campo "Múltiplas subordinações".
+        data_type: text
+      - name: regiao_de_influencia_4
+        description: >
+          Indica a região de influência à qual o Município se subordina ou vincula
+          diretamente, sem descrição da hierarquia da Cidade que realiza a polarização.
+          Exemplo: o Município Alta Floresta D'Oeste (RO) se vincula diretamente à
+          região de influência de "Cacoal (RO)". Este campo só estará preenchido se o
+          Município estiver em pelo menos quatro regiões de influência distintas,
+          segundo o campo "Múltiplas subordinações".
+        data_type: text
+      - name: versao
+        description: >
+          Versão da planilha: o ano da publicação. A silver só tem a mais recente.
+        data_type: integer
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela ibge_territorial_dag.
+        data_type: timestamptz
