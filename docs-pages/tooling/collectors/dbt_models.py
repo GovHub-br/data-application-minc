@@ -62,8 +62,23 @@ def _yaml_da_pasta(pasta: Path) -> dict[str, Any]:
     return {"models": modelos}
 
 
+def _tags(modelo: dict[str, Any]) -> list[str]:
+    """As tags do modelo, em `tags:` ou em `config: tags:`.
+
+    O dbt aceita lista ou texto solto nos dois lugares. A tag de pasta, a do
+    `+tags` do dbt_project.yml, fica de fora: este coletor não lê o projeto.
+    """
+    tags: set[str] = set()
+    for valor in (modelo.get("tags"), (modelo.get("config") or {}).get("tags")):
+        if isinstance(valor, str):
+            tags.add(valor)
+        elif isinstance(valor, list):
+            tags.update(t for t in valor if isinstance(t, str))
+    return sorted(tags)
+
+
 def _metadados(pasta: Path) -> dict[str, dict[str, Any]]:
-    """Extrai descrição, colunas descritas e contagem de testes por modelo."""
+    """Extrai descrição, colunas descritas, testes e tags por modelo."""
     dados = _yaml_da_pasta(pasta)
     saida: dict[str, dict[str, Any]] = {}
     for modelo in dados.get("models") or []:
@@ -84,6 +99,7 @@ def _metadados(pasta: Path) -> dict[str, dict[str, Any]]:
                 if isinstance(c, dict)
             ],
             "testes": testes,
+            "tags": _tags(modelo),
         }
     return saida
 
@@ -150,6 +166,7 @@ def coletar() -> dict[str, Any]:
                     1 for c in meta.get("colunas", []) if c["descricao"]
                 ),
                 "testes": meta.get("testes", 0),
+                "tags": meta.get("tags", []),
                 "materializacao": materializacao.group(1) if materializacao else "",
                 "depende_de": sorted(set(RE_REF.findall(sql))),
                 "sources": sorted({f"{a}.{b}" for a, b in RE_SOURCE.findall(sql)}),
