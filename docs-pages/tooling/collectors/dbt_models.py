@@ -65,8 +65,10 @@ def _yaml_da_pasta(pasta: Path) -> dict[str, Any]:
 def _tags(modelo: dict[str, Any]) -> list[str]:
     """As tags do modelo, em `tags:` ou em `config: tags:`.
 
-    O dbt aceita lista ou texto solto nos dois lugares. A tag de pasta, a do
-    `+tags` do dbt_project.yml, fica de fora: este coletor não lê o projeto.
+    O dbt aceita lista ou texto solto nos dois lugares. Ficam de fora a tag de
+    pasta, do `+tags` no dbt_project.yml, e a do `{{ config(tags=...) }}` no
+    SQL: este coletor só lê os schema*.yml. Tag posta só num desses dois lugares
+    não chega ao site, e o build acusa "nenhum modelo tem".
     """
     tags: set[str] = set()
     for valor in (modelo.get("tags"), (modelo.get("config") or {}).get("tags")):

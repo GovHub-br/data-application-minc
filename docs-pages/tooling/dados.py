@@ -12,11 +12,39 @@ consome. Número escrito à mão mente na primeira mudança do repositório.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import yaml
 
 from tooling.common import CURADORIA, log, read_json
+
+
+# Tags que marcam camada, eixo ou meta, não domínio: cada uma cobre dezenas ou
+# centenas de modelos de pastas diferentes, e declarar uma delas num domínio
+# despejaria tudo isso no card sem nenhum aviso.
+_TAG_GENERICA = re.compile(r"(bronze|silver|gold|intermediate|eixo\d+|meta\d+)")
+
+
+def _tags_declaradas(item: dict[str, Any]) -> list[str]:
+    """As `tags:` de um domínio do dominios.yml, como lista.
+
+    Aceita texto solto, como o dbt aceita no schema*.yml: sem isso,
+    `tags: ibge_territorial` seria percorrido letra por letra.
+    """
+    slug = item["slug"]
+    tags = item.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tags]
+    if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+        raise SystemExit(f"domínio '{slug}': `tags:` tem de ser texto ou lista de textos")
+    for tag in tags:
+        if _TAG_GENERICA.fullmatch(tag):
+            raise SystemExit(
+                f"domínio '{slug}' declara a tag '{tag}', que marca camada, eixo "
+                f"ou meta, não domínio. Use uma tag específica dos modelos dele."
+            )
+    return tags
 
 
 def _curadoria() -> dict[str, Any]:
@@ -89,7 +117,7 @@ def montar() -> dict[str, Any]:
         # diferentes (`agentes` é o domínio da Meta 5 e também um banco do
         # SALIC), e casar por coincidência moveria tabela de card sem aviso.
         seus = por_dominio.get(slug, []) + por_meta.get(item.get("meta"), [])
-        for tag in item.get("tags") or []:
+        for tag in _tags_declaradas(item):
             if tag not in por_tag:
                 raise SystemExit(
                     f"domínio '{slug}' declara a tag '{tag}', que nenhum modelo "
