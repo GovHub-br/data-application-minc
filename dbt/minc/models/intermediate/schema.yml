@@ -508,7 +508,10 @@ models:
           Painel PNAB soma como "Valor do Plano".
         data_type: numeric
       - name: cod_ibge
-        description: Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município.
+        description: >
+          Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município.
+          O relationships com silver_entes é warn, e não error: o left join
+          mantém o plano sem ente, e o teste só avisa quando isso acontece.
         data_type: bigint
         tests:
           - not_null
@@ -516,6 +519,8 @@ models:
               arguments:
                 to: ref('silver_entes')
                 field: cod_ibge
+              config:
+                severity: warn
       - name: tipo_ente
         description: Tipo do ente recebedor no TransfereGov ('ESTADO' ou 'MUNICIPIO').
         data_type: text

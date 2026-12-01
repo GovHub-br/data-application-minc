@@ -3343,6 +3343,102 @@
       "linhas_sql": 63
     },
     {
+      "nome": "eixo1_proprios_plano_pnab",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt\\minc\\models\\data_products\\cultura_em_numeros\\eixo1_proprios_plano_pnab.sql",
+      "descricao": "Camada Gold / Eixo 1, painel de recursos próprios. Gold-base: o plano de ação da PNAB de cada ente, por ciclo, com a adesão e o valor do plano (int_siconfi_transferegov).\n\nGRÃO: uma linha por (cod_ibge, ciclo) do ente que tem algum plano num programa da PNAB, tenha aderido ou não.\n\nPROGRAMAS: Ciclo 1 = 60, 61 e 62; Ciclo 2 = 111 e 112 (id_programa do TransfereGov). O DF recebe a cota estadual e a municipal com o código 53.\n\nADESÃO: plano AUTORIZADO, ADITIVACAO_SOLICITADA ou em replanejamento. Reproduz a Tabela de Adesão do Painel PNAB SEFIC (27 UFs e 5.398 municípios no Ciclo 1; 27 UFs e 5.568 municípios no Ciclo 2, em 30/11/2026). Limite: o Painel exige também o Termo de Adesão assinado, que não está no lakehouse.\n\nCICLO 2: o plano é plurianual e entra com o valor inteiro; levá-lo à base anual é escolha do painel.",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente, 2 dígitos no estado e no DF, 7 no município."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente em silver_entes."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF do ente."
+        },
+        {
+          "nome": "esfera",
+          "descricao": "Esfera do ente em silver_entes ('E' estado, 'D' Distrito Federal, 'M' município)."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Sigla da região ('NO', 'NE', 'CO', 'SE', 'SU')."
+        },
+        {
+          "nome": "ciclo",
+          "descricao": "Ciclo da PNAB (1 ou 2)."
+        },
+        {
+          "nome": "aderiu",
+          "descricao": "Verdadeiro se o ente tem ao menos um plano do ciclo em situação que conta como adesão."
+        },
+        {
+          "nome": "planos",
+          "descricao": "Quantos planos o ente tem nos programas do ciclo, em qualquer situação."
+        },
+        {
+          "nome": "planos_aderidos",
+          "descricao": "Quantos planos do ente contam como adesão no ciclo. Esperado: 0 ou 1; o DF tem 2 (cota estadual e municipal)."
+        },
+        {
+          "nome": "valor_plano",
+          "descricao": "Soma de valor_total_plano_acao dos planos que contam como adesão, em reais nominais. Nulo se o ente não aderiu. É o \"Valor do Plano\" do Painel PNAB SEFIC."
+        }
+      ],
+      "colunas_descritas": 10,
+      "testes": 6,
+      "materializacao": "",
+      "depende_de": [
+        "int_siconfi_transferegov"
+      ],
+      "sources": [],
+      "linhas_sql": 93
+    },
+    {
+      "nome": "eixo1_proprios_recebido_uniao",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt\\minc\\models\\data_products\\cultura_em_numeros\\eixo1_proprios_recebido_uniao.sql",
+      "descricao": "Camada Gold / Eixo 1, painel de recursos próprios. Gold-base: o que cada ente recebeu da União por ordem bancária nas contas de LAB 1, LPG e PNAB, por ano (extrato do BB Ágil, silver_extrato_bbagil).\n\nGRÃO: uma linha por (cod_ibge, ano, politica) com recebido, de 2023 a 2026.\n\nRECEBIDO: crédito (C), descriptioncode 632 (\"Ordem Bancária\") e contraparte = Fundo Nacional de Cultura (CNPJ 37.930.861/0001-89). As três condições juntas: há OB de crédito de outra origem nas contas, e há débito com o FNC como contraparte. Ficam fora aplicação e resgate, OB cancelada, TED devolvida e \"Transferência recebida\" (870), que no Ciclo 2 é, em boa parte, dinheiro da conta do Ciclo 1 do mesmo ente. O ano é o da data do lançamento.\n\nCONFERÊNCIA (Painel PNAB, Execução Financeira, export de 23/11/2026): o Ciclo 1 dos estados soma R$ 1.510.126.263,02 aqui e no Painel. EM ABERTO: no Ciclo 2, as UFs somam R$ 915 mi aqui e R$ 1,163 bi no Painel; a hipótese é que o Painel some a transferência da conta do Ciclo 1 (870).",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente dono da conta, 2 dígitos no estado e no DF, 7 no município."
+        },
+        {
+          "nome": "ano",
+          "descricao": "Ano da data do lançamento (bookingdate)."
+        },
+        {
+          "nome": "politica",
+          "descricao": "Política da conta, pelo codigo_programa: 'lab1', 'lpg', 'pnab_ciclo_1' ou 'pnab_ciclo_2_repasse_1'. O Ciclo 2 da PNAB é contado por repasse."
+        },
+        {
+          "nome": "valor_recebido",
+          "descricao": "Soma das ordens bancárias recebidas no ano, em reais nominais."
+        },
+        {
+          "nome": "ordens_bancarias",
+          "descricao": "Quantos lançamentos de ordem bancária entraram na soma."
+        }
+      ],
+      "colunas_descritas": 5,
+      "testes": 7,
+      "materializacao": "",
+      "depende_de": [
+        "silver_extrato_bbagil"
+      ],
+      "sources": [],
+      "linhas_sql": 87
+    },
+    {
       "nome": "eixo1_snc_adesao_idh",
       "dominio": "cultura_em_numeros",
       "camada": "gold",
@@ -16679,7 +16775,7 @@
         },
         {
           "nome": "cod_ibge",
-          "descricao": "Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município."
+          "descricao": "Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município. O relationships com silver_entes é warn, e não error: o left join mantém o plano sem ente, e o teste só avisa quando isso acontece."
         },
         {
           "nome": "tipo_ente",
@@ -65118,10 +65214,10 @@
       }
     },
     "cultura_em_numeros": {
-      "modelos": 74,
-      "testes": 392,
+      "modelos": 76,
+      "testes": 405,
       "camadas": {
-        "gold": 74
+        "gold": 76
       }
     },
     "ibge": {
@@ -68641,9 +68737,9 @@
     }
   ],
   "totais": {
-    "modelos": 920,
-    "testes": 1390,
-    "com_descricao": 919,
+    "modelos": 922,
+    "testes": 1403,
+    "com_descricao": 921,
     "sources": 814
   }
 }
