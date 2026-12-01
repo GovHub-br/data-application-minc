@@ -8,9 +8,11 @@
 -- texto. leg vira legislacao e data vira data_legislacao, que vem como
 -- dd.mm.aaaa.
 --
--- Fica só a versão mais recente da planilha: a mesma publicação carregada de
--- novo é repetição da extração (ADR 0015, decisão 3). A versão é o ano da
--- publicação (AAAA), então o max do texto é a mais recente. O tipo vem do
+-- Fica só a publicação mais recente: a silver descreve o recorte vigente, e as
+-- publicações anteriores continuam na bronze, com versao. Não é deduplicação:
+-- recarregar a mesma versão já substitui as linhas no seeds (DELETE e COPY na
+-- mesma transação, ADR 0012). A versão é o ano da publicação (AAAA), então o
+-- max do texto é a mais recente. O tipo vem do
 -- padrão medido no dado em 30/11/2026, exigindo 100% dos valores preenchidos
 -- casando.
 --
@@ -37,7 +39,7 @@ select
     {{ bronze_inteiro(texto_limpo("cod_mun"), "bigint") }} as cod_mun,
     {{ texto_limpo("nome_mun") }} as nome_mun,
     {{ texto_limpo("leg") }} as legislacao,
-    {{ data_texto(texto_limpo("replace(data, '.', '/')")) }} as data_legislacao,
+    {{ data_texto("replace(" ~ texto_limpo("data") ~ ", '.', '/')") }} as data_legislacao,
     {{ bronze_inteiro("versao") }} as versao,
     {{ bronze_timestamptz("dt_ingest") }} as dt_ingest
 from bronze
