@@ -1,4 +1,4 @@
-"""Gera conjuntos.html do mock: três formas de apresentar os conjuntos de dados.
+"""Gera conjuntos.html: três formas de apresentar os conjuntos de dados.
 Lê a curadoria em src/dominios.yml e o inventário em src/_data/dbt.json."""
 import html, json, math
 from pathlib import Path
@@ -14,9 +14,9 @@ topo = topo.replace('<a class="ativo" href="diagnostico.html">', '<a href="diagn
 rodape = base[base.index('<footer class="rodape">') : base.index("<script>")]
 e = html.escape
 
-# eixo de cada conjunto (curadoria do mock; o dominios.yml ainda não declara eixo)
+# eixo de cada conjunto (o dominios.yml ainda não declara eixo)
 EIXO = {"cotas": "2", "agentes": "2", "snc": "1", "senado": "3", "palmares": "3", "ancine_salas": "5",
-        "iphan": "3", "ibram": "3", "cnefe": "5", "ibge_territorial": "T"}
+        "iphan": "3", "ibram": "3", "cnefe": "5", "snbp": "5", "ibge_territorial": "T"}
 NOME_EIXO = {"1": "Eixo 1", "2": "Eixo 2", "3": "Eixo 3", "5": "Eixo 5", "T": "Transversal"}
 def estado(d):
     if d.get("meta"): return ("ok", "Com resultado")

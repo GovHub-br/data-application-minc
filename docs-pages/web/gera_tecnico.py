@@ -1,4 +1,4 @@
-"""Gera tecnico.html do mock a partir do acervo (src/_data) e do cabeçalho/rodapé de diagnostico.html."""
+"""Gera tecnico.html a partir do acervo (src/_data) e do cabeçalho/rodapé de diagnostico.html."""
 import html, json, re
 from pathlib import Path
 

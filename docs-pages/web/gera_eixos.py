@@ -1,4 +1,4 @@
-"""Gera eixos.html do mock. Texto dos eixos: página "Plano Nacional de Cultura" do Notion (MinC);
+"""Gera eixos.html. Texto dos eixos: página "Plano Nacional de Cultura" do Notion (MinC);
 situação dos dados: página "Atualizações" do GT Cultura em Números, de 24/11/2026."""
 import html
 from pathlib import Path

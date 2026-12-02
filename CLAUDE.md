@@ -30,7 +30,7 @@ As DAGs de API do TransfereGov gravam no datalakehouse (MinIO, `raw/` e
 | `helpers/` | utilidades importadas pelas DAGs — Postgres, retry, requisição segura | Sim |
 | `infra/` | Docker, Compose, configuração do Airflow e do Superset | Sim |
 | `infra/trino/etc/` | config do Trino e um catálogo por banco. Credenciais só por variável de ambiente — ver [GUIA](infra/trino/GUIA.md) | Sim |
-| `docs-pages/` | o site de documentação publicado no GitHub Pages | Sim — mas só o `src/dominios.yml`. Ver abaixo |
+| `docs-pages/` | o site de documentação publicado no GitHub Pages | Sim — `src/dominios.yml` e as páginas à mão em `web/`. Ver abaixo |
 | `docs/adr/` | registro das decisões de arquitetura | Sim, uma por decisão que custou discussão |
 | `data/` | extrações brutas geradas por quem roda as DAGs | **Não.** Ignorada pelo git, só a estrutura de pastas é versionada |
 | `tests/` | pytest | Sim |
@@ -77,16 +77,18 @@ A caixa em branco está desligada de propósito.
 
 ## Site de documentação
 
-O site publicado em [`docs-pages/`](docs-pages/) lê os fatos do próprio
-repositório a cada coleta — modelos dbt, DAGs, clientes, entregas. **O único
-arquivo que se edita à mão é [`docs-pages/src/dominios.yml`](docs-pages/src/dominios.yml)**,
-onde mora a narrativa: o que cada conjunto de dados significa e o que é preciso
-saber antes de citar seus números.
+O site publicado em [`docs-pages/`](docs-pages/) mora em `docs-pages/web/`, com
+a identidade Lab Livre. As páginas Técnico, Eixos e Conjuntos são geradas do
+acervo coletado do próprio repositório — modelos dbt, DAGs, entregas — e da
+curadoria em [`docs-pages/src/dominios.yml`](docs-pages/src/dominios.yml), onde
+mora o que cada conjunto de dados significa e o que é preciso saber antes de
+citar seus números. Início, Diagnóstico e Documentos são escritas à mão.
 
 Se um **número** está errado no site, a correção é no coletor, nunca no texto.
-Se uma **explicação** está errada, é no `dominios.yml`.
+Se uma **explicação** está errada, é no `dominios.yml` ou na página.
 
-A publicação é automática; a coleta **não**. Quem altera um modelo ou uma DAG
+A publicação é automática, e as últimas entregas (PRs aceitos) se atualizam
+sozinhas a cada merge e uma vez por dia; a coleta **não**. Quem altera um modelo ou uma DAG
 roda `make docs-collect` e commita o acervo no mesmo pull request — senão o site
 continua descrevendo o estado anterior, sem nenhum sinal de que está velho. O
 detalhe está em [`docs-pages/GUIA.md`](docs-pages/GUIA.md).

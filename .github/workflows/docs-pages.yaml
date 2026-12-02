@@ -1,24 +1,25 @@
 # Publica o site de documentação no GitHub Pages.
 #
-# O build roda OFFLINE, a partir do acervo versionado em docs-pages/src/_data/.
-# Não precisa de VPN, de banco nem de credencial — é por isso que este workflow
-# funciona e o antigo `dbt_docs` nunca funcionou.
+# O site mora em docs-pages/web/. O build (docs-pages/web/build.py) regenera as
+# páginas que saem do acervo versionado em docs-pages/src/_data/ e busca no
+# GitHub os PRs aceitos mais recentes para "Últimas entregas". Não precisa de
+# VPN, de banco nem de credencial além do token do próprio workflow.
 #
-# PRÉ-REQUISITO, uma vez: em Settings → Pages, mudar a origem de "Deploy from a
-# branch" para "GitHub Actions". Enquanto o Pages estiver servindo a branch
-# gh-pages, o deploy por artefato não tem para onde ir.
+# As últimas entregas se atualizam sozinhas: o site é republicado a cada push
+# na main (todo merge) e uma vez por dia.
+#
+# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions".
 name: Site de documentação
 
 on:
   push:
     branches: [main]
-    paths:
-      - "docs-pages/**"
-      - ".github/workflows/docs-pages.yaml"
   pull_request:
     paths:
       - "docs-pages/**"
       - ".github/workflows/docs-pages.yaml"
+  schedule:
+    - cron: "0 9 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -27,6 +28,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
@@ -42,12 +44,12 @@ jobs:
       - name: Instalar dependências do site
         run: pip install -r docs-pages/requirements.txt
 
-      # Só o build. A coleta roda na máquina de quem edita, e o acervo é
-      # versionado — assim o CI nunca precisa de rede nem de banco.
+      # A coleta do acervo roda na máquina de quem edita (make docs-collect).
+      # Aqui só se buscam os PRs aceitos, com o token do workflow.
       - name: Construir
-        run: |
-          cd docs-pages
-          PYTHONPATH=. python -m tooling.build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python docs-pages/web/build.py
 
       - uses: actions/upload-pages-artifact@v5
         with:
