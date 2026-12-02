@@ -16,7 +16,14 @@ t = dbt["totais"]
 
 modelos = [[m["nome"], m["dominio"], m["camada"], m["materializacao"] or "", len(m["depende_de"]), m["testes"], (m["descricao"] or "")[:220]] for m in dbt["modelos"]]
 dags = "".join(f'<tr><td><code>{e(d["dag_id"])}</code><small>{e(d.get("descricao") or "")}</small></td><td>{e(d["fonte"])}</td><td>{e(d["schedule"] or "—")}</td></tr>' for d in air["dags"])
-entregas = "".join(f'<tr><td class="nowrap">{e(x["data"])}</td><td><span class="pill">{e(x["tipo"])}</span></td><td>{e(x["texto"])}</td></tr>' for x in ent["entregas"][:25])
+# prs.json: `gh pr list --state merged -L 20 --json number,title,mergedAt,author > prs.json` (precisa de rede)
+prs = json.loads((aqui / "prs.json").read_text())
+REPO = "https://github.com/GovHub-br/data-application-minc/pull/"
+entregas = "".join(
+    f'<tr><td class="nowrap">{p["mergedAt"][8:10]}/{p["mergedAt"][5:7]}/{p["mergedAt"][:4]}</td>'
+    f'<td><a href="{REPO}{p["number"]}">#{p["number"]}</a></td><td>{e(p["title"])}</td>'
+    f'<td>{e(p["author"].get("name") or p["author"]["login"])}</td></tr>'
+    for p in sorted(prs, key=lambda p: p["mergedAt"], reverse=True))
 
 corpo = f'''<section class="hero" data-enter>
 <div class="wrap" style="grid-template-columns:1.4fr 1fr;padding:56px 24px 64px">
@@ -47,8 +54,8 @@ corpo = f'''<section class="hero" data-enter>
 <div class="tabela"><table><thead><tr><th>Rotina</th><th>Fonte</th><th>Periodicidade</th></tr></thead><tbody>{dags}</tbody></table></div></div>
 
 <div class="quadro"><header><span class="num">04</span><h2 class="titulo">Últimas entregas</h2></header>
-<p>Lidas do histórico do repositório, de {ent["totais"]["primeiro_commit"]} a {ent["totais"]["ultimo_commit"]}.</p>
-<div class="tabela"><table><thead><tr><th>Data</th><th>Tipo</th><th>Entrega</th></tr></thead><tbody>{entregas}</tbody></table></div></div>
+<p>Os {len(prs)} pull requests aceitos mais recentes, do mais novo para o mais antigo.</p>
+<div class="tabela"><table><thead><tr><th>Data</th><th>PR</th><th>Entrega</th><th>Autoria</th></tr></thead><tbody>{entregas}</tbody></table></div></div>
 </div></section>
 '''
 
