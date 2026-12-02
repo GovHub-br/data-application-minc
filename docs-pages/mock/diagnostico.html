@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dados da Cultura · MinC</title>
-<link rel="stylesheet" href="mock.css?v=11">
+<link rel="stylesheet" href="mock.css?v=12">
 </head>
 <body>
 <div class="mockbar">MOCK para aprovação · números lidos do coletor em 30/11/2026 · nada aqui está publicado</div>
@@ -330,6 +330,44 @@
   r.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => vai(i + +b.dataset.d)));
   r.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight') vai(i + 1); if (ev.key === 'ArrowLeft') vai(i - 1); });
   vai(0);
+})();
+</script>
+<script>
+// jornada: cada tabela dos quadros 01 a 04 vira um percurso passo a passo (a tabela continua a um clique)
+(() => {
+  ['q1', 'q2', 'q3', 'q4'].forEach(id => {
+    const q = document.getElementById(id), tab = q && q.querySelector('.tabela'), t = tab && tab.querySelector('table');
+    if (!t) return;
+    const head = [...t.tHead.rows[0].cells], rows = [...t.tBodies[0].rows];
+    const porColuna = head[0].textContent.trim() === 'Raia';
+    const rot = c => c.childNodes[0].textContent.trim();
+    const passos = porColuna
+      ? head.slice(1).map((h, k) => ({ titulo: h.textContent.trim(), campos: rows.map(r => [rot(r.cells[0]), r.cells[k + 1]]) }))
+      : rows.map(r => ({ titulo: r.cells[0].textContent.trim(), campos: head.slice(1).map((h, k) => [h.textContent.trim(), r.cells[k + 1]]) }));
+    const j = document.createElement('div');
+    j.className = 'jornada';
+    j.innerHTML = `<div class="j-modo"><button aria-pressed="true" data-m="j">Jornada</button><button aria-pressed="false" data-m="t">Tabela</button></div>
+      <ol class="j-trilha">${passos.map((p, k) => `<li><button data-k="${k}"><b>${k + 1}</b><span>${p.titulo.replace(/^\d+ · /, '')}</span>${p.campos.some(c => c[1] && c[1].querySelector('.lac')) ? '<i class="j-lac" title="tem lacuna"></i>' : ''}</button></li>`).join('')}</ol>
+      <div class="j-card" tabindex="0"></div>
+      <div class="pe-nav"><button data-d="-1">← Anterior</button><div class="pe-prog"><span></span></div><button data-d="1">Próximo →</button></div>`;
+    tab.before(j); tab.hidden = true;
+    const card = j.querySelector('.j-card'), dots = [...j.querySelectorAll('.j-trilha button')], bar = j.querySelector('.pe-prog span');
+    let i = 0;
+    const vai = n => { i = (n + passos.length) % passos.length; const p = passos[i];
+      card.innerHTML = `<span class="pe-n">Passo ${i + 1} de ${passos.length}</span><h4>${p.titulo}</h4><div class="j-campos">${p.campos.map(([l, c]) =>
+        `<div class="j-campo${c && c.querySelector('.lac') ? ' j-tem-lac' : ''}${c && c.querySelector('.r4') ? ' j-tem-r4' : ''}"><span>${l}</span><div>${c ? c.innerHTML : '—'}</div></div>`).join('')}</div>`;
+      card.classList.remove('j-entra'); void card.offsetWidth; card.classList.add('j-entra');
+      dots.forEach((d, k) => { d.classList.toggle('atual', k === i); d.classList.toggle('feito', k < i); });
+      bar.style.width = ((i + 1) / passos.length * 100) + '%'; };
+    dots.forEach(d => d.addEventListener('click', () => vai(+d.dataset.k)));
+    j.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => vai(i + +b.dataset.d)));
+    card.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight') vai(i + 1); if (ev.key === 'ArrowLeft') vai(i - 1); });
+    j.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+      const tabela = b.dataset.m === 't';
+      j.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      tab.hidden = !tabela; j.querySelectorAll('.j-trilha, .j-card, .pe-nav').forEach(x => x.hidden = tabela); }));
+    vai(0);
+  });
 })();
 </script>
 </body>
