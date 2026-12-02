@@ -164,3 +164,271 @@ models:
           reais nominais. Nulo se o ente não aderiu. É o "Valor do Plano" do
           Painel PNAB SEFIC.
         data_type: numeric
+  - name: eixo1_proprios_ente_exercicio
+    description: >
+      Camada Gold / Eixo 1, painel de recursos próprios. Gold de consumo: a
+      despesa em cultura (função 13) de cada ente por ano, em peças, com o
+      recebido da União e o esforço próprio, em reais nominais e de 2024.
+      Insumo para simular a contrapartida da PNAB (Lei 14.399/2022, art. 6º,
+      § 4º).
+
+
+      GRÃO: uma linha por (cod_ibge, exercicio), de 2023 a 2025. UNIVERSO:
+      todos os estados, o DF e os municípios de silver_entes, com despesa ou
+      não. Sem despesa ou sem recebido, o valor é 0. O DF é um ente só (53);
+      Brasília (5300108) não tem linha.
+
+
+      ESFORÇO PRÓPRIO, em quatro versões: pelo gasto (despesa menos o gasto
+      com LAB 1, LPG e PNAB) ou pelo recebido (despesa menos o recebido da
+      União no ano), cada uma com e sem emendas. As peças da despesa
+      (proprio_fonte, emenda, lab1_gasto, lpg_gasto, pnab_gasto) somam
+      despesa_total; o teste eixo1_proprios_pecas_somam_despesa confere.
+
+
+      ATENÇÃO NO RECEBIDO: em 01/12/2026, cinco estados (RN, PE, MG, SC e MS)
+      receberam o Ciclo 2 da PNAB em out/2025, segundo o Painel PNAB SEFIC,
+      mas o repasse não está no extrato do BB Ágil; aparecem com 0 até a
+      extração ser corrigida. Ao comparar com o recebido, condicionar aos entes
+      que receberam.
+
+
+      VALOR REAL: reais de 2024 (IPCA, var eixo1_orcamento_ano_base_ipca),
+      pelo fator da gold-base do empenho, aplicado também ao recebido.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo1
+    tests:
+      - unique:
+          arguments:
+            column_name: "cod_ibge || '|' || exercicio"
+    columns:
+      - name: cod_ibge
+        description: >
+          Código IBGE do ente, 2 dígitos no estado e no DF, 7 no município.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: exercicio
+        description: >
+          Ano (exercício orçamentário), de 2023 a 2025.
+        data_type: integer
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [2023, 2024, 2025]
+                quote: false
+      - name: ente
+        description: >
+          Nome do ente em silver_entes.
+        data_type: text
+      - name: uf
+        description: >
+          Sigla da UF do ente.
+        data_type: text
+        tests:
+          - not_null
+      - name: regiao
+        description: >
+          Grande região por extenso (Norte, Nordeste, Centro-Oeste, Sudeste, Sul).
+        data_type: text
+      - name: esfera
+        description: >
+          'E' estado, 'D' Distrito Federal, 'M' município.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['E', 'D', 'M']
+      - name: populacao_censo_2022
+        description: >
+          População residente do Censo 2022. No estado e no DF, a soma dos seus municípios. Nula no município sem linha no Censo.
+        data_type: numeric
+      - name: porte
+        description: >
+          Porte do município pelas faixas da PNAS (macro eixo1_porte_pnas). Nulo nos estados e no DF.
+        data_type: text
+      - name: tem_despesa
+        description: >
+          Verdadeiro se despesa_total_nominal > 0 no ano. Para contar quantos entes têm despesa em cultura por ano.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: entregou_rreo
+        description: >
+          Verdadeiro se o ente tem a RCL no Anexo 03 do RREO do 6º bimestre do ano: prestou contas no ano. Ajuda a ler o ano sem despesa (não lançou nada em cultura × não enviou os dados).
+        data_type: boolean
+        tests:
+          - not_null
+      - name: despesa_total_nominal
+        description: >
+          Despesa em cultura (empenho na função 13, todas as fontes; nos estados, a LAB em qualquer função), pela gold-base eixo1_orcamento_empenho_cultura. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: proprio_fonte_nominal
+        description: >
+          Parte da despesa paga com fonte do próprio ente (origem 'proprio'). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: emenda_nominal
+        description: >
+          Parte da despesa paga com emenda parlamentar (origem 'emenda'). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: lab1_gasto_nominal
+        description: >
+          Parte da despesa paga com a LAB 1 (origem 'lab'). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: lpg_gasto_nominal
+        description: >
+          Parte da despesa paga com a LPG (origem 'lpg'). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: pnab_gasto_nominal
+        description: >
+          Parte da despesa paga com a PNAB (origem 'pnab'). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_total_nominal
+        description: >
+          Recebido da União no ano (LAB 1 + LPG + PNAB), pela gold-base eixo1_proprios_recebido_uniao. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_lab1_nominal
+        description: >
+          Recebido da União no ano nas contas da LAB 1. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_lpg_nominal
+        description: >
+          Recebido da União no ano nas contas da LPG. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_pnab_nominal
+        description: >
+          Recebido da União no ano nas contas da PNAB (Ciclo 1 e Ciclo 2, repasse 1). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_gasto_nominal
+        description: >
+          Esforço próprio pelo gasto: despesa_total − lab1_gasto − lpg_gasto − pnab_gasto. Inclui as emendas. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_gasto_sem_emenda_nominal
+        description: >
+          Esforço próprio pelo gasto, sem emendas: esforco_gasto − emenda (= proprio_fonte). Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_recebido_nominal
+        description: >
+          Esforço próprio pelo recebido: despesa_total − recebido_total. Inclui as emendas. Pode ser negativo, porque o dinheiro entra num ano e é gasto em outro. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_recebido_sem_emenda_nominal
+        description: >
+          Esforço próprio pelo recebido, sem emendas: esforco_recebido − emenda. Em reais nominais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: despesa_total_real
+        description: >
+          Despesa em cultura (empenho na função 13, todas as fontes; nos estados, a LAB em qualquer função), pela gold-base eixo1_orcamento_empenho_cultura. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: proprio_fonte_real
+        description: >
+          Parte da despesa paga com fonte do próprio ente (origem 'proprio'). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: emenda_real
+        description: >
+          Parte da despesa paga com emenda parlamentar (origem 'emenda'). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: lab1_gasto_real
+        description: >
+          Parte da despesa paga com a LAB 1 (origem 'lab'). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: lpg_gasto_real
+        description: >
+          Parte da despesa paga com a LPG (origem 'lpg'). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: pnab_gasto_real
+        description: >
+          Parte da despesa paga com a PNAB (origem 'pnab'). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_total_real
+        description: >
+          Recebido da União no ano (LAB 1 + LPG + PNAB), pela gold-base eixo1_proprios_recebido_uniao. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_lab1_real
+        description: >
+          Recebido da União no ano nas contas da LAB 1. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_lpg_real
+        description: >
+          Recebido da União no ano nas contas da LPG. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: recebido_pnab_real
+        description: >
+          Recebido da União no ano nas contas da PNAB (Ciclo 1 e Ciclo 2, repasse 1). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_gasto_real
+        description: >
+          Esforço próprio pelo gasto: despesa_total − lab1_gasto − lpg_gasto − pnab_gasto. Inclui as emendas. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_gasto_sem_emenda_real
+        description: >
+          Esforço próprio pelo gasto, sem emendas: esforco_gasto − emenda (= proprio_fonte). Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_recebido_real
+        description: >
+          Esforço próprio pelo recebido: despesa_total − recebido_total. Inclui as emendas. Pode ser negativo, porque o dinheiro entra num ano e é gasto em outro. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
+      - name: esforco_recebido_sem_emenda_real
+        description: >
+          Esforço próprio pelo recebido, sem emendas: esforco_recebido − emenda. Em reais de 2024 (IPCA).
+        data_type: numeric
+        tests:
+          - not_null
