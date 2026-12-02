@@ -108,6 +108,49 @@ def metas_html(n):
         itens.append(f'<details class="meta-d"><summary><span class="meta-k">Meta {k}</span>{e(m["texto"])}</summary><div class="meta-c">{"".join(partes)}</div></details>')
     return f'<h3>Metas mapeadas ({len(ms)})</h3>' + ''.join(itens)
 
+
+# Storytelling por eixo: pergunta, onde o dado está, o que trava, próximo capítulo.
+# Fontes: Mapeamentos - PNC (perguntas e fontes), Anexo III do 4º relatório (lacunas e direcionamentos)
+# e acompanhamento do GT de 24/11/2026 (o que já está no Data Lakehouse).
+HIST = {
+1: ["Quantos gestores, servidores e conselheiros de cultura passaram por formação continuada? E em quantos estados e municípios o Sistema Nacional de Cultura existe de verdade, com conselho, plano e fundo funcionando?",
+    "A adesão e os componentes moram na Plataforma SNC; a formação, na ESCULT; a série histórica, na MUNIC e na ESTADIC do IBGE. No Data Lakehouse, MUNIC, ESTADIC, adesão ao SNC e Siconfi já viraram 60 tabelas prontas para consumo.",
+    "Ninguém sabe ainda o tamanho do universo: quantos gestores e conselheiros existem em cada ente. E ter um conselho no papel não é o mesmo que ele se reunir. Falta o critério que separa o institucionalizado do que está em funcionamento.",
+    "Trazer a Plataforma SNC, harmonizar o painel de 2026 com a série da MUNIC e usar o Siconfi como régua do financiamento da cultura."],
+2: ["O dinheiro do fomento chegou a quem precisava? Quanto da PNAB, da Lei Paulo Gustavo e da Rouanet foi pago a pessoas negras, indígenas, com deficiência e de territórios vulnerabilizados, e quantas pessoas receberam pela primeira vez?",
+    "A PNAB passa pelo TransfereGov, pelo CultBR e pelas contas do BB Gestão Ágil; a Rouanet, pelo SALIC. É o eixo mais avançado: 14 tabelas prontas, com resultados das Metas 3 e 5.",
+    "Repasse não é pagamento. Território vulnerabilizado e primeiro acesso ainda não têm definição oficial, e o perfil de quem recebeu pela Lei Paulo Gustavo ficou nos sistemas de cada estado e município.",
+    "Medir o primeiro acesso cruzando CPF e CNPJ entre as bases oficiais, como combinado com a SGE, e concluir a Meta 2, sobre o valor da PNAB."],
+3: ["Quantos mestres e mestras da cultura recebem fomento, e onde vivem? Culturas indígenas, de matriz africana e tradicionais estão nos instrumentos que protegem o patrimônio?",
+    "Nas bases do IPHAN, da Fundação Palmares, do Ibram e do Arquivo Nacional, e na MUNIC e na ESTADIC. No Data Lakehouse já chegaram Senado, Palmares, Tainacan e as bases territoriais do IBGE.",
+    "Não existe um cadastro do universo de mestres e mestras, nem uma classificação dos bens ligados a povos tradicionais. Sem isso, qualquer percentual fica sem denominador.",
+    "Concluir o pedido ao IPHAN e definir com o Ministério os critérios de classificação antes de calcular qualquer indicador."],
+4: ["Quantas escolas oferecem Artes de verdade, com carga horária e professor da área? E quantos mestres e mestras da cultura têm o notório saber reconhecido para ensinar?",
+    "No Censo Escolar e no Censo da Educação Superior do Inep, já no Data Lakehouse de 1995 a 2025, e nos cadastros da SCDC e da ESCULT.",
+    "Carga horária e formação dos docentes de Artes não aparecem nas bases abertas, e o dado individual só pode ser cruzado em sala segura.",
+    "Testar a consulta automatizada ao SEDAP+ e trazer a base da ESCULT."],
+5: ["Quantos teatros, museus, bibliotecas, cinemas e centros culturais estão abertos em cada faixa de município? Eles são acessíveis? E quem os frequenta, especialmente nas classes D e E?",
+    "Em muitos cadastros: Ibram, SEFLI, Ancine, CNEFE, SEEC, Funarte e Cultura Viva. Salas da Ancine, CNEFE, Ibram e SIDRA já estão no Data Lakehouse.",
+    "O que é um equipamento em funcionamento? Sem esse critério, um museu fechado conta igual a um aberto, e o mesmo espaço aparece em vários cadastros.",
+    "Começar pela BiblioBR e caminhar para um cadastro único e georreferenciado, como proposto no Datathon."],
+6: ["Quanto a economia criativa pesa no PIB, e quanto ganha quem trabalha com cultura, com ou sem carteira assinada?",
+    "Na RAIS e no Caged para o emprego formal, no CNPJ para os microempreendedores, e na PNAD Contínua e no Sistema de Informações e Indicadores Culturais do IBGE para a informalidade e o valor adicionado. A hierarquia urbana do IBGE (REGIC) já está disponível.",
+    "A RAIS está retida desde setembro por questões de proteção de dados, e a informalidade não tem escala municipal.",
+    "Avaliar com o Ministério do Trabalho o envio da RAIS já tratada e fechar as metas do eixo."],
+7: ["O fomento chega aos territórios de povos e comunidades tradicionais e às áreas de maior risco climático? Quanto o setor cultural emite, e quantos espaços estão preparados para eventos extremos?",
+    "Em bases que raramente conversam com a cultura: FUNAI, ICMBio, MJSP, AdaptaBrasil, CEMADEN, MapBiomas e SIRENE, além do cadastro de Pontos de Cultura.",
+    "Não há dado de emissões do setor cultural, nem registro de protocolos de risco climático nos estados e municípios. O escopo do eixo ainda está em definição.",
+    "Começar pelo diagnóstico de vulnerabilidade cultural e climática proposto no Datathon, cruzando fomento, territórios tradicionais e risco."],
+8: ["Quanto da cultura brasileira está acessível em plataformas livres? Quantos acervos públicos já podem ser vistos online? E quantos autores recebem pelo uso digital de suas obras?",
+    "No Mapas Culturais, no Tela Brasil, no Tainacan, na BN Digital e na pesquisa TIC Cultura. Para direitos autorais, no ECAD e nos relatórios das plataformas.",
+    "Acervo digitalizado não é acervo disponível. E os dados de acesso e de remuneração estão em plataformas privadas.",
+    "Integrar o Mapas Culturais, prioridade 1 do data lake, e levantar o que já existe sobre cultura digital antes de calcular indicadores."],
+}
+CAPS = ["A pergunta", "Onde o dado está", "O que trava", "O próximo capítulo"]
+def historia(i, objs):
+    caps = [("A promessa", "".join(f"<p>{e(o)}</p>" for o in objs))] + [(c, f"<p>{e(t)}</p>") for c, t in zip(CAPS, HIST[i])]
+    return '<ol class="historia">' + "".join(f'<li class="cap cap-{k}"><span class="cap-k">{k + 1:02d} · {c}</span>{t}</li>' for k, (c, t) in enumerate(caps)) + '</ol>'
+
 TRANSV = ["Território", "Acessibilidade", "Interseccionalidade", "Intersetorialidade", "Culturas indígenas e afro-brasileiras", "Intergeracionalidade"]
 
 indice = "".join(f'<a href="#e{i}"><b>{i:02d}</b><strong>{e(n)}</strong><span class="est est-{s}">{e(r)}</span></a>' for i, (n, _, s, r, _, _) in enumerate(EIXOS, 1))
@@ -115,7 +158,7 @@ blocos = "".join(f'''<article class="eixo-bloco" id="e{i}">
 <div class="eixo-num">{i:02d}</div>
 <div><h2 class="titulo">{e(n)}</h2>
 <span class="est est-{s}">{e(r)}</span>
-<h3>O que o PNC propõe</h3>{"".join(f"<p>{e(o)}</p>" for o in objs)}</div>
+{historia(i, objs)}</div>
 <aside class="card"><h3>No Data Lakehouse</h3><p><b>Foco</b> {e(f)}</p><p><b>Dados</b> {e(d)}</p></aside>
 <div class="metas-eixo">{metas_html(i) or ('<h3>Metas mapeadas</h3><p class="fonte-dado">O mapeamento por meta do Eixo 2 está no <a class="sublinha" href="documentos.html#mapeamento">Mapeamento de Dados do Eixo 2</a>, anexo do 3º relatório, e no <a class="sublinha" href="diagnostico.html">Diagnóstico</a>.</p>' if i == 2 else '')}</div>
 </article>''' for i, (n, objs, s, r, f, d) in enumerate(EIXOS, 1))
@@ -135,5 +178,14 @@ corpo = f'''<section class="hero" data-enter>
 <p class="fonte-dado" style="margin-top:24px">Texto dos eixos: novo Plano Nacional de Cultura. Metas: mapeamento por meta do PNC (versões de trabalho). Situação dos dados: acompanhamento do GT Cultura em Números em 24/11/2026.</p>
 </div></section>
 '''
-(aqui / "eixos.html").write_text(topo + corpo + rodape + "</body>\n</html>\n")
+JS = """<script>
+(() => {
+  const caps = document.querySelectorAll('.cap');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { caps.forEach(c => c.classList.add('visivel')); return; }
+  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('visivel'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -12% 0px' });
+  caps.forEach(c => io.observe(c));
+})();
+</script>
+"""
+(aqui / "eixos.html").write_text(topo + corpo + rodape + JS + "</body>\n</html>\n")
 print("eixos.html")
