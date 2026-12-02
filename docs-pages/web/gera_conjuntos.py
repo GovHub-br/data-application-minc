@@ -66,8 +66,8 @@ corpo = f'''<section class="hero" data-enter>
 <section style="padding-top:32px"><div class="wrap">
 <div class="visoes" role="tablist">
 <button role="tab" aria-selected="true" data-v="fichas"><b>Fichas</b><span>um cartão por conjunto, filtrável por eixo</span></button>
-<button role="tab" aria-selected="false" data-v="fluxo"><b>Da fonte à pergunta</b><span>clique num sistema ou num conjunto</span></button>
-<button role="tab" aria-selected="false" data-v="bolhas"><b>O tamanho de cada fonte</b><span>tabelas por sistema de origem</span></button>
+<button role="tab" aria-selected="false" data-v="fluxo"><b>Da fonte à pergunta</b><span>clique num sistema e veja o que ele responde</span></button>
+<button role="tab" aria-selected="false" data-v="bolhas"><b>O tamanho de cada fonte</b><span>a área de cada círculo é o número de tabelas</span></button>
 </div>
 
 <div class="visao" id="v-fichas">
@@ -76,12 +76,10 @@ corpo = f'''<section class="hero" data-enter>
 </div>
 
 <div class="visao" id="v-fluxo" hidden>
-<p class="fonte-dado">Passe o mouse ou clique num sistema para ver que conjuntos ele alimenta e que perguntas eles respondem.</p>
 <div class="fluxo"><div><h4>Sistemas</h4><ul class="col-s">{col_s}</ul></div><div><h4>Conjuntos</h4><ul class="col-c">{col_c}</ul></div><div><h4>Perguntas</h4><ul class="col-p">{col_p}</ul></div></div>
 </div>
 
 <div class="visao" id="v-bolhas" hidden>
-<p class="fonte-dado">Cada círculo é um sistema de origem; a área é proporcional ao número de tabelas. Passe o mouse para ver as camadas.</p>
 <div class="bolhas">{bolhas}</div>
 <p class="dica-bolha" aria-live="polite">&nbsp;</p>
 </div>

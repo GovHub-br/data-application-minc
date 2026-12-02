@@ -27,13 +27,24 @@ O primeiro `make docs-*` cria um virtualenv em `docs-pages/.venv` só com
 
 ## Publicação e atualização automática
 
-O workflow `.github/workflows/docs-pages.yaml` roda `web/build.py` e publica
-`docs-pages/site/`. Ele roda a cada push na `main` (todo merge) e uma vez por
-dia, às 6h de Brasília. Por isso **"Últimas entregas", na página Técnico, se
-atualiza sozinha**: o build pede ao GitHub os 20 PRs aceitos mais recentes.
+**O site publicado é o da branch `site`.** Para mudar o site, faça commit e push
+direto nela, sem PR para a `main`:
 
-O acervo (`src/_data/`) não se atualiza sozinho: quem muda modelo ou DAG roda
-`make docs-collect` e commita o acervo no mesmo PR.
+```bash
+git switch site && git pull
+# edite docs-pages/web/ e rode make docs-serve para conferir
+git commit -am "docs(site): ..." && git push
+```
+
+O workflow `.github/workflows/docs-pages.yaml` sempre constrói a partir da
+`site` e publica `docs-pages/site/`. Ele roda a cada push na `site`, a cada push
+na `main` (todo merge) e uma vez por dia, às 6h de Brasília. Por isso **"Últimas
+entregas", na página Técnico, se atualiza sozinha**: o build pede ao GitHub os
+20 PRs aceitos mais recentes.
+
+O acervo (`src/_data/`) não se atualiza sozinho. Para levar ao site o estado
+novo dos modelos e DAGs, traga a `main` para a `site` (`git merge origin/main`)
+e rode `make docs-collect` nela.
 
 ## Estrutura
 

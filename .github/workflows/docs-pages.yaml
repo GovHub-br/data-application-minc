@@ -5,15 +5,17 @@
 # GitHub os PRs aceitos mais recentes para "Últimas entregas". Não precisa de
 # VPN, de banco nem de credencial além do token do próprio workflow.
 #
-# As últimas entregas se atualizam sozinhas: o site é republicado a cada push
-# na main (todo merge) e uma vez por dia.
+# O site publicado é sempre o da branch `site`: quem edita o site faz push
+# nela, sem PR para a main. As últimas entregas se atualizam sozinhas porque o
+# build roda também a cada push na main (todo merge) e uma vez por dia.
 #
-# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions".
+# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions"; e em
+# Settings → Environments → github-pages, a branch `site` liberada para deploy.
 name: Site de documentação
 
 on:
   push:
-    branches: [main]
+    branches: [main, site]
   pull_request:
     paths:
       - "docs-pages/**"
@@ -23,7 +25,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: docs-pages-${{ github.ref }}
+  group: docs-pages-${{ github.event_name == 'pull_request' && github.ref || 'site' }}
   cancel-in-progress: true
 
 permissions:
@@ -35,7 +37,10 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     steps:
+      # Fora de PR, o site vem sempre da branch `site`.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'site' }}
 
       - uses: actions/setup-python@v7
         with:
@@ -58,7 +63,7 @@ jobs:
   deploy:
     name: Publicar
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
