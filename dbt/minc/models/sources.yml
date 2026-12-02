@@ -3150,6 +3150,86 @@ sources:
               openmetadata:
                 tags:
                   - PII.Sensitive
+  # Pontos de Cultura da Rede Cultura Viva: a cultura_viva_dag lê os agentes
+  # com o selo 6 ("Ponto de Cultura") na API do Mapa da Cultura e grava em
+  # seeds.cultura_viva_pontos_de_cultura, toda coluna em texto (ADR 0012).
+  - name: cultura_viva
+    schema: seeds
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier4
+        owner: minc-data-engineering
+    tables:
+      - name: pontos_de_cultura
+        identifier: cultura_viva_pontos_de_cultura
+        description: >
+          Os Pontos de Cultura do Mapa da Cultura (mapa.cultura.gov.br): os
+          agentes com o selo 6, "Ponto de Cultura", um por linha, com os
+          campos públicos pedidos pelo cliente (cliente_cultura_viva.CAMPOS).
+          Cada carga substitui a tabela inteira. Cerca de um quarto dos
+          pontos, quase todos certificados em 2025 e 2026, vem sem
+          geo_municipio_cod; ver a docstring do cliente antes de contar por
+          município.
+        columns:
+          - name: id
+            description: Id do agente no Mapa da Cultura. Chave da linha.
+            data_type: text
+          - name: name
+            description: >
+              Nome do agente: o nome do ponto, ou o nome da pessoa quando o
+              tipo é Individual.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: type
+            description: Tipo do agente, como veio (JSON com id e name; Coletivo ou Individual).
+            data_type: text
+          - name: status
+            description: Status do agente no Mapa da Cultura.
+            data_type: text
+          - name: parent
+            description: >
+              Id do agente do responsável pelo ponto. Serve para aproximar o
+              município quando o ponto não tem nenhum.
+            data_type: text
+          - name: create_timestamp
+            description: Criação do agente, como veio (JSON com date e timezone).
+            data_type: text
+          - name: update_timestamp
+            description: Última atualização do agente, como veio (JSON com date e timezone).
+            data_type: text
+          - name: geo_municipio_cod
+            description: >
+              Código IBGE do município do agente, como o Mapa o registra. Nulo
+              em cerca de um quarto dos pontos. Costuma acompanhar a
+              localização no mapa, mas não só: em 01/12/2026, 1.167 pontos
+              tinham o código sem coordenada, e em 3,6% dos que têm os dois o
+              município difere do digitado no endereço (en_municipio).
+            data_type: text
+          - name: geo_municipio
+            description: Nome do município correspondente a geo_municipio_cod.
+            data_type: text
+          - name: geo_estado
+            description: Nome da UF correspondente à localização.
+            data_type: text
+          - name: en_municipio
+            description: Município digitado no endereço do agente.
+            data_type: text
+          - name: en_estado
+            description: Sigla da UF digitada no endereço do agente.
+            data_type: text
+          - name: _selo
+            description: O selo da carga (6). É o período que cada run substitui.
+            data_type: text
+          - name: _pagina
+            description: Página da API em que o agente veio.
+            data_type: text
+          - name: _posicao
+            description: Posição do agente na página, a partir de 1.
+            data_type: text
   # Cadastro do Ibram (cadastro.museus.gov.br, Tainacan): a tainacan_dag grava
   # as coleções Museus (208) e Pontos de Memória (179824) em
   # seeds.ibram_<entidade>, como no Iphan (ADR 0012).
