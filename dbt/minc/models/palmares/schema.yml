@@ -1,0 +1,176 @@
+version: 2
+
+# palmares, na estrutura do ADR 0010: a palmares_quilombos_dag grava a aba
+# CERTIFICADAS da planilha de comunidades quilombolas certificadas da Fundação
+# Palmares em seeds.palmares_quilombos_certificados (ADR 0012), toda coluna em
+# texto, cada versão ao lado das anteriores. bronze_quilombos_certificados é a
+# cópia fiel; silver_quilombos_certificados tipa e fica só com a versão mais
+# recente. Nenhuma coluna é dado pessoal: a planilha não traz nome nem documento
+# de pessoa.
+models:
+  - name: bronze_quilombos_certificados
+    description: >
+      Camada Bronze — cópia fiel de seeds.palmares_quilombos_certificados, sem
+      cast, filtro nem join (ADR 0010). Uma linha por certidão em cada versão da
+      planilha; toda coluna chega como texto.
+    config:
+      tags:
+        - bronze
+        - palmares
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_quilombos_certificados
+    description: >
+      Camada Silver — as certidões de autodefinição de comunidades quilombolas
+      emitidas pela Fundação Cultural Palmares, tipadas, na versão mais recente
+      da planilha. Uma linha por certidão, e não por comunidade: uma certidão
+      cobre no_de_crq comunidades, e contar linhas conta certidões. Uma certidão
+      pode ser de mais de um município, e os códigos IBGE vêm separados em
+      cods_municipio_ibge. Lida de bronze_quilombos_certificados.
+    config:
+      tags:
+        - silver
+        - palmares
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: linha
+        description: >
+          Número da linha na planilha (o cabeçalho é a 1). Identifica a certidão
+          dentro da versão; o número do registro não, porque se repete.
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: regiao
+        description: Grande região, como a Palmares escreve (NORDESTE, CENTRO-OESTE...).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [NORTE, NORDESTE, CENTRO-OESTE, SUDESTE, SUL]
+      - name: uf
+        description: Sigla da UF da certidão.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG, MS, MT, PA,
+                    PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO,
+                  ]
+      - name: municipio
+        description: >
+          Município ou municípios da certidão, como digitados: quando são vários,
+          vêm separados de jeitos diferentes.
+        data_type: text
+      - name: codigo_do_ibge
+        description: >
+          Código IBGE como a Palmares digitou: um código, vários separados por
+          '|', ',', '/' ou quebra de linha, ou o código sem o dígito verificador.
+          Fica para auditoria; para uso, cods_municipio_ibge.
+        data_type: text
+      - name: cod_municipio_ibge
+        description: >
+          Código IBGE do município, com 7 dígitos, quando a certidão é de um
+          município só. Nulo quando é de vários (ver cods_municipio_ibge) ou não
+          tem código.
+        data_type: bigint
+      - name: cods_municipio_ibge
+        description: >
+          Todos os códigos IBGE da certidão, com 7 dígitos, cada um uma vez, na
+          ordem em que aparecem. O código de 6 dígitos ganha o verificador (macro
+          codigo_municipio_ibge). Há códigos que não existem no cadastro do IBGE
+          e códigos de outra UF: eles ficam aqui, e a conferência contra o
+          cadastro é da intermediate. Nulo quando o texto não tem código.
+        data_type: bigint[]
+      - name: comunidade
+        description: Nome da comunidade ou das comunidades certificadas.
+        data_type: text
+        tests:
+          - not_null
+      - name: no_processo_na_fcp
+        description: Número do processo na Fundação Cultural Palmares.
+        data_type: text
+      - name: data_da_abertura
+        description: >
+          Data de abertura do processo. AAAA-MM-DD ou dd/mm/aaaa na origem; data
+          com erro de digitação (barra faltando, mês inexistente) fica nula.
+        data_type: date
+      - name: no_do_livro_de_registro
+        description: Número do livro de registro.
+        data_type: bigint
+      - name: no_do_registro
+        description: >
+          Número do registro no livro. Se repete entre certidões, então não
+          identifica a certidão.
+        data_type: bigint
+      - name: no_da_folha
+        description: Número da folha no livro. Texto, porque há valores com zero à esquerda.
+        data_type: text
+      - name: no_da_portaria
+        description: >
+          Número da portaria. Valores como 'nov./06' são datas que o Excel
+          inventou e querem dizer Portaria 11/2006; desde 2025 a portaria vem sem
+          o ano. Fica como a Palmares publica.
+        data_type: text
+      - name: data_da_portaria_no_dou
+        description: Data de publicação da portaria de certificação no Diário Oficial.
+        data_type: date
+        tests:
+          - not_null
+      - name: retificacao_no_dou
+        description: Retificação no Diário Oficial, quando houve. Mistura datas e texto livre.
+        data_type: text
+      - name: no_processo_incra
+        description: Número do processo de titulação no Incra, quando há.
+        data_type: text
+      - name: etapa_do_processo_de_titulacao
+        description: Etapa do processo de titulação no Incra.
+        data_type: text
+      - name: no_de_crq
+        description: >
+          Número de comunidades que a certidão cobre. É a soma desta coluna, e não
+          a contagem de linhas, que conta comunidades.
+        data_type: integer
+        tests:
+          - not_null
+      - name: no_de_moradores
+        description: >
+          Moradores, quase sempre vazio, misturando famílias e pessoas. Texto,
+          porque nem todo valor é número.
+        data_type: text
+      - name: populacao_ibge
+        description: Quase sempre vazia; os poucos valores trazem coordenadas, não população.
+        data_type: text
+      - name: ano_certificacao
+        description: Ano da certificação.
+        data_type: integer
+        tests:
+          - not_null
+      - name: porta_de_entrada
+        description: Porta de entrada do pedido de certificação.
+        data_type: text
+      - name: cont
+        description: Coluna auxiliar de contagem da planilha; vale sempre 1.
+        data_type: text
+      - name: versao
+        description: >
+          Versão da planilha: a data de "ÚLTIMA ATUALIZAÇÃO" que a Palmares
+          escreve na aba DADOS. A silver só tem a mais recente.
+        data_type: date
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: Momento da carga pela palmares_quilombos_dag.
+        data_type: timestamptz
