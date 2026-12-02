@@ -6,11 +6,10 @@
 # VPN, de banco nem de credencial além do token do próprio workflow.
 #
 # O site publicado é sempre o da branch `site`: quem edita o site faz push
-# nela, sem PR para a main. As últimas entregas se atualizam sozinhas porque o
+# nela, sem PR para a main, e o push pede uma publicação na main. As últimas entregas se atualizam sozinhas porque o
 # build roda também a cada push na main (todo merge) e uma vez por dia.
 #
-# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions"; e em
-# Settings → Environments → github-pages, a branch `site` liberada para deploy.
+# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions".
 name: Site de documentação
 
 on:
@@ -25,7 +24,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: docs-pages-${{ github.event_name == 'pull_request' && github.ref || 'site' }}
+  group: docs-pages-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -33,8 +32,22 @@ permissions:
   pull-requests: read
 
 jobs:
+  # O environment github-pages só aceita deploy da main. Um push na site, então,
+  # não publica sozinho: ele pede uma rodada na main, que constrói a partir da site.
+  disparar:
+    name: Pedir publicação
+    if: github.event_name == 'push' && github.ref == 'refs/heads/site'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs-pages.yaml --ref main -R ${{ github.repository }}
+
   build:
     name: Build
+    if: "!(github.event_name == 'push' && github.ref == 'refs/heads/site')"
     runs-on: ubuntu-latest
     steps:
       # Fora de PR, o site vem sempre da branch `site`.
