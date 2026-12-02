@@ -51,12 +51,15 @@ repete nem pula agente enquanto o cadastro não muda. O cadastro é vivo, então
 ``Coleta`` confere o total antes e depois de paginar.
 
 **Página incompleta.** Em 01/12/2026 três das 18 páginas vieram com 998, 999 e
-997 agentes, e a soma bateu com o ``@count``. A explicação provável, ainda não
-confirmada no banco do Mapas, é que a API pagina sobre todos os agentes com o
-selo e só depois tira os que não são públicos (o banco tinha 17 pontos a mais
-que a API). Por isso a paginação para na primeira página vazia, não na
-primeira incompleta. Uma página inteira escondida no meio pararia a paginação
-cedo; aí os ids não fecham com o total e ``Coleta`` falha.
+997 agentes, e a soma bateu com o ``@count``. A API aplica o ``@limit`` sobre as
+linhas da junção do agente com as relações de selo e só depois junta as
+repetidas: um ponto com o selo 6 mais de uma vez ocupa mais de uma vaga da
+página, e nenhum se perde. Conferido no banco do Mapas em 02/12/2026: entre os
+agentes públicos ordenados por id, as linhas a mais caem 2 na página 1, 1 na 6
+e 3 na 10 (um ponto com quatro relações), exatamente o que faltou. Por isso a
+paginação para na primeira página vazia, não na primeira incompleta. Uma página
+vazia no meio pararia a paginação cedo; aí os ids não fecham com o total e
+``Coleta`` falha.
 
 **Linha.** ``linha`` faz de cada agente uma linha de texto (ADR 0012), uma
 coluna por campo de ``CAMPOS``, com o nome em snake_case. Campo que o agente
