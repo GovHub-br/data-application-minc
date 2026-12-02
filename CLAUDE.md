@@ -87,8 +87,9 @@ citar seus números. Início, Diagnóstico e Documentos são escritas à mão.
 Se um **número** está errado no site, a correção é no coletor, nunca no texto.
 Se uma **explicação** está errada, é no `dominios.yml` ou na página.
 
-A publicação é automática, e as últimas entregas (PRs aceitos) se atualizam
-sozinhas a cada merge e uma vez por dia; a coleta **não**. Quem altera um modelo ou uma DAG
+O site publicado vem da branch `site`: mudança no site é push direto nela, sem
+PR para a `main`. A publicação é automática, e as últimas entregas (PRs
+aceitos) se atualizam sozinhas a cada merge e uma vez por dia; a coleta **não**. Quem altera um modelo ou uma DAG
 roda `make docs-collect` e commita o acervo no mesmo pull request — senão o site
 continua descrevendo o estado anterior, sem nenhum sinal de que está velho. O
 detalhe está em [`docs-pages/GUIA.md`](docs-pages/GUIA.md).
