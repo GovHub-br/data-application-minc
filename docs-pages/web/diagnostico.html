@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="pt-BR" data-type="service">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dados da Cultura · MinC</title>
+<link rel="stylesheet" href="site.css?v=13">
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="index.html"><img src="logo/lab-livre-white.svg" alt="Lab Livre"><span>Dados da Cultura</span></a>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="eixos.html">Eixos do PNC</a>
+      <a href="conjuntos.html">Conjuntos de dados</a>
+      <a class="ativo" href="diagnostico.html">Diagnóstico</a>
+      <a href="documentos.html">Documentos</a>
+      <a href="tecnico.html">Técnico</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" data-enter><div class="wrap" style="grid-template-columns:1.4fr 1fr;padding:56px 24px 64px">
+<div><span class="kicker" style="color:#fff;opacity:.85">Diagnóstico · Eixo 2 · Fomento: PNAB e Lei Paulo Gustavo</span>
+<h1 class="titulo">Da política ao dado</h1>
+<p>Os cinco quadros do guia "Da política ao dado", preenchidos com o que o repositório permite afirmar. O que ninguém soube responder está marcado como <span class="lac">LACUNA</span>: não é erro, é o que vai para a próxima rodada.</p></div>
+<div class="selo"><strong>Como ler</strong>
+<span class="lac">LACUNA</span> o repositório não responde.<br><span class="conf">A CONFERIR</span> escrito com base em fonte externa ou inferência, precisa de validação de quem executa a política.<br><br>Fonte de cada célula: modelos dbt, DAGs, <code>dominios.yml</code> e documentos do TED. ADRs ficam de fora até validação.</div>
+</div></section>
+
+<section class="peach" style="padding:36px 0"><div class="wrap">
+<div class="rota rota-6">
+<a href="#q0">
+<b>00</b>
+<strong>Ponto de partida</strong>
+<span>Como estava e o que trava?</span>
+</a>
+<a href="#q1"><b>01</b><strong>Política</strong><span>Como funciona no papel e quem participa?</span></a>
+<a href="#q2"><b>02</b><strong>Pessoas usuárias</strong><span>Quem percorre e onde trava?</span></a>
+<a href="#q3"><b>03</b><strong>Dados</strong><span>Onde está, quem cuida, como viaja?</span></a>
+<a href="#q4"><b>04</b><strong>Qualidade e vazios</strong><span>O que podemos e não podemos afirmar?</span></a>
+<a href="#q5"><b>05</b><strong>Do mapa ao fluxo</strong><span>O que mostrar, a quem, e o que perguntar de novo?</span></a>
+</div></div></section>
+
+<section style="padding-top:40px"><div class="wrap">
+
+<div class="quadro" style="margin-top:0">
+<header><span class="num">A</span><h2 class="titulo">Antes de começar</h2></header>
+<div class="antes">
+<div class="card"><h3>Política em uma frase</h3><p>Duas políticas de fomento à cultura que repassam recursos federais a estados e municípios, que por sua vez selecionam e pagam agentes culturais, com reserva de parte dos recursos para pessoas negras, indígenas, com deficiência e, na LPG, de territórios vulnerabilizados.</p></div>
+<div class="card"><h3>Objetivo do mapeamento</h3><p>Comprovar se o recurso chegou ao agente cultural, se a reserva legal foi cumprida e se a política alcançou gente nova (Eixo 2, Fomento à Cultura, do Plano Nacional de Cultura). Pedido pelo MinC no TED nº 01/2026/SGE/SE/MINC.</p></div>
+<div class="card"><h3>Mudança esperada</h3><p>Que o MinC responda com número e grau de confiança, e não por estimativa, quanto foi pago, a quem e com que diversidade. <span class="conf">A CONFERIR</span> qual decisão concreta o número vai apoiar (próximo ciclo da PNAB? prestação ao TCU?).</p></div>
+</div></div>
+
+<div class="quadro" id="q0">
+<header><span class="num">00</span><h2 class="titulo">Ponto de partida</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>Como os dados do PNC estavam organizados no Ministério quando o projeto começou, e o que limita o seu uso?</div>
+<p>Resumo do Diagnóstico Técnico e Institucional dos Dados do PNC, Anexo III do 4º Relatório Parcial (novembro de 2026). As células marcadas com <span class="r4">4º RELATÓRIO</span> nos quadros abaixo vêm deste diagnóstico.</p>
+
+<h3 class="sub-q">Arquitetura encontrada em março de 2026</h3>
+<div class="tabela"><table><thead><tr><th>Sistema</th><th>O que guarda</th><th>Acesso</th></tr></thead><tbody>
+<tr><th>SALIC</th><td>Projetos, proponentes, captação e execução da Lei Rouanet</td><td>Leitura direta no banco, liberada em 25/05/2026</td></tr>
+<tr><th>Mapas Culturais e Cultura Viva</th><td>Agentes, espaços, eventos; Pontos e Pontões de Cultura</td><td>Leitura direta no banco, via VPN</td></tr>
+<tr><th>TransfereGov</th><td>Planos de ação e relatórios de gestão da PNAB e da LPG</td><td>API pública, sem os anexos</td></tr>
+<tr><th>BB Gestão Ágil</th><td>Movimentação das contas da PNAB e da LPG</td><td>API; o extrato depende de rede privada</td></tr>
+<tr><th>CultBR</th><td>Planos de aplicação e perfil dos contemplados da PNAB</td><td>API em construção</td></tr>
+<tr><th>Plataforma SNC</th><td>Adesão dos entes e componentes do SNC</td><td>Acesso pedido à STII</td></tr>
+<tr><th>ESCULT</th><td>Cursos e egressos da formação em cultura</td><td>Cópia do banco, por pedido formal</td></tr>
+<tr><th>Tela Brasil</th><td>Acervo e conteúdos audiovisuais fomentados</td><td>Por ofício</td></tr>
+</tbody></table></div>
+<p class="fonte-dado">Sem ponto único de integração. Bancos em SQL Server, PostgreSQL e MySQL; análise em Power BI, Metabase, Scriptcase e planilhas; acesso concedido caso a caso.</p>
+
+<h3 class="sub-q">Gargalos</h3>
+<div class="antes">
+<div class="card"><h3>Técnicos</h3><ul class="lista-g">
+<li><b>Infraestrutura no limite.</b> Sem folga para novas máquinas; ampliação prevista para dez./jan.</li>
+<li><b>VPN.</b> Não funciona em Linux, cai após 8 horas e tem banda baixa: a carga completa de uma base levaria cinco dias.</li>
+<li><b>Sem usuário de serviço.</b> O acesso das rotinas automáticas fica vinculado a uma pessoa.</li>
+<li><b>Banco de produção.</b> A ingestão do SALIC gerou instabilidade; o motor de consulta passou para homologação.</li>
+<li><b>Documentação.</b> Só 12,6% das 5.064 colunas do SALIC têm definição de negócio.</li>
+<li><b>APIs incompletas.</b> O TransfereGov não expõe os anexos e mudou o schema sem aviso.</li>
+</ul></div>
+<div class="card"><h3>Institucionais</h3><ul class="lista-g">
+<li><b>LGPD.</b> Sem mascaramento, o Ministério não libera acesso; a RAIS está retida e os microdados do Inep só se cruzam em sala segura.</li>
+<li><b>Outros órgãos.</b> IBRAM, IPHAN, SEFLI, FUNAI e ICMBio dependem de ofício e resposta.</li>
+<li><b>Metas e conceitos em aberto.</b> Metas do PNC não publicadas; território vulnerabilizado e primeiro acesso sem definição operacional.</li>
+<li><b>Dados nos entes.</b> Planilhas autodeclaradas com baixa adesão e sistemas locais heterogêneos.</li>
+<li><b>Operação.</b> Equipe de dados pequena e sem responsável definido pela plataforma.</li>
+</ul></div>
+<div class="card"><h3>O que já mudou</h3><ol class="linha-v">
+<li><b>25/05</b> Leitura do SALIC, Mapas Culturais, Cultura Viva e barramento</li>
+<li><b>19/06</b> Trino e Apache Ranger no Kubernetes do Ministério</li>
+<li><b>03/07</b> Nuvem no Serpro para a plataforma</li>
+<li><b>31/07</b> Airflow de homologação</li>
+<li><b>04/08</b> Banco de homologação para ingerir sem pesar a produção</li>
+<li><b>22/09</b> Bucket dedicado no MinIO</li>
+<li><b>out.</b> 16 rotinas de ingestão ativas</li>
+</ol></div>
+</div>
+
+<h3 class="sub-q">Os oito eixos, um a um</h3>
+<div class="percurso"><div class="pe-abas" role="tablist"><button role="tab" aria-selected="true" data-i="0"><b>1</b> Gestão e Participação</button><button role="tab" aria-selected="false" data-i="1"><b>2</b> Fomento</button><button role="tab" aria-selected="false" data-i="2"><b>3</b> Patrimônio e Memória</button><button role="tab" aria-selected="false" data-i="3"><b>4</b> Formação</button><button role="tab" aria-selected="false" data-i="4"><b>5</b> Infraestrutura</button><button role="tab" aria-selected="false" data-i="5"><b>6</b> Economia Criativa</button><button role="tab" aria-selected="false" data-i="6"><b>7</b> Bem Viver e Clima</button><button role="tab" aria-selected="false" data-i="7"><b>8</b> Cultura Digital</button></div>
+<div class="pe-corpo"><div class="pe-painel" role="tabpanel">
+<span class="pe-n">Eixo 1 de 8</span><h4>Gestão e Participação Social</h4>
+<p class="pe-meta"><span class="pill">2 metas mapeadas</span> <span class="pill">No Data Lakehouse: Siconfi e Tesouro Gerencial, na camada bronze</span></p>
+<p>O eixo quer o Sistema Nacional de Cultura funcionando nos territórios. As duas metas de trabalho pedem gestores e conselheiros formados e adesão plena ao SNC até 2035, e as respostas estão na Plataforma SNC, na ESCULT e na série histórica da MUNIC e da ESTADIC.</p><p><b>O que falta.</b> Ainda não se sabe quantos gestores e conselheiros existem, nem como separar um componente institucionalizado de um componente que de fato funciona.</p><p><b>Próximo passo.</b> Incorporar a Plataforma SNC e a MUNIC e ESTADIC pela API do IBGE, e usar o Siconfi (Função 13) como referência do financiamento, lembrando que ele não separa o fomento direto.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 2 de 8</span><h4>Fomento à Cultura</h4>
+<p class="pe-meta"><span class="pill">6 metas mapeadas</span> <span class="pill">No Data Lakehouse: SALIC, TransfereGov e BB Gestão Ágil</span></p>
+<p>É o eixo mais avançado. Das seis metas, três já têm fontes no Data Lakehouse: o valor da PNAB, as reservas para territórios vulnerabilizados, pessoas negras, indígenas e com deficiência, e o primeiro acesso. A PNAB passa por TransfereGov, CultBR e BB Gestão Ágil; a Rouanet, pelo SALIC.</p><p><b>O que falta.</b> Território vulnerabilizado e primeiro acesso ainda não têm definição operacional, e o perfil dos contemplados da LPG fica nos sistemas locais dos entes.</p><p><b>Próximo passo.</b> Calcular o primeiro acesso cruzando CPF e CNPJ entre bases oficiais, como decidido com a SGE em 30/07, com as planilhas autodeclaradas como complemento.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 3 de 8</span><h4>Patrimônio e Memória</h4>
+<p class="pe-meta"><span class="pill">6 metas mapeadas</span> <span class="pill">No Data Lakehouse: nenhuma ainda; IPHAN e Palmares em teste</span></p>
+<p>As metas vão de mestres e mestras com fomento permanente à proteção de culturas tradicionais nos estados e municípios. As fontes estão no IPHAN, na Fundação Palmares, no Ibram, no Arquivo Nacional e na MUNIC e ESTADIC.</p><p><b>O que falta.</b> Não existe um cadastro do universo de mestres e mestras, nem uma classificação dos bens ligados a povos tradicionais.</p><p><b>Próximo passo.</b> Concluir o pedido formal ao IPHAN e a carga das certificações da Palmares, e combinar com o Ministério os critérios de classificação antes de calcular qualquer indicador.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 4 de 8</span><h4>Formação</h4>
+<p class="pe-meta"><span class="pill">4 metas mapeadas</span> <span class="pill">No Data Lakehouse: nenhuma ainda; Inep em teste</span></p>
+<p>O eixo mede a cultura na escola e a formação de quem trabalha com cultura: artes no currículo, matrículas em cursos de artes, mestres com notório saber e espaços culturais como lugares de aprendizado. O Censo Escolar e o Censo da Educação Superior do Inep sustentam a maior parte.</p><p><b>O que falta.</b> Carga horária e formação dos docentes de Artes não estão nas bases abertas, e os dados individualizados só podem ser cruzados em sala segura.</p><p><b>Próximo passo.</b> Carregar os dados abertos do Inep, testar a consulta automatizada ao SEDAP+ e concluir a transferência da base da ESCULT.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 5 de 8</span><h4>Infraestrutura, Equipamentos e Espaços Culturais</h4>
+<p class="pe-meta"><span class="pill">3 metas mapeadas</span> <span class="pill">No Data Lakehouse: nenhuma ainda; BiblioBR priorizada</span></p>
+<p>As metas pedem equipamentos funcionando em cada faixa de município, todos acessíveis em dez anos, e mais público das classes D e E. São muitos cadastros para juntar: Ibram, SEFLI, Ancine, CNEFE, SEEC, Funarte e a MUNIC.</p><p><b>O que falta.</b> Falta o critério do que é um equipamento em funcionamento, a deduplicação entre cadastros e a evidência de acessibilidade.</p><p><b>Próximo passo.</b> Obter o acesso à BiblioBR, seguir com o Cadastro de Museus e a SEEC, e partir da base por município apresentada à SEEC para o cadastro georreferenciado proposto no Datathon.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 6 de 8</span><h4>Economia Criativa, Trabalho e Renda</h4>
+<p class="pe-meta"><span class="pill">sem mapeamento por meta</span> <span class="pill">No Data Lakehouse: nenhuma ainda; RAIS retida</span></p>
+<p>É o único eixo ainda sem mapeamento por meta. Pelas escutas, as fontes são a RAIS para o emprego formal, o CNPJ para os microempreendedores e a PNAD Contínua para a informalidade.</p><p><b>O que falta.</b> A RAIS está retida desde 18/09 por questões de LGPD, e a informalidade não tem escala municipal.</p><p><b>Próximo passo.</b> Fazer o mapeamento por meta assim que as metas de trabalho existirem, e avaliar o envio da RAIS já tratada pelo Ministério do Trabalho.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 7 de 8</span><h4>Cultura, Bem Viver e Ação Climática</h4>
+<p class="pe-meta"><span class="pill">5 metas mapeadas</span> <span class="pill">No Data Lakehouse: nenhuma ainda</span></p>
+<p>O eixo cruza cultura, territórios tradicionais e clima: fomento a povos e comunidades tradicionais, Pontos de Cultura socioambientais, emissões do setor e equipamentos adaptados ao risco climático. As fontes vêm de FUNAI, ICMBio, MJSP, AdaptaBrasil, CEMADEN, MapBiomas e SIRENE.</p><p><b>O que falta.</b> Não há dado de emissões do setor cultural, nem de protocolos de risco climático nos entes.</p><p><b>Próximo passo.</b> Começar pelo diagnóstico de vulnerabilidade cultural e climática proposto no Datathon, cruzando fomento, territórios tradicionais e risco.</p></div><div class="pe-painel" role="tabpanel" hidden>
+<span class="pe-n">Eixo 8 de 8</span><h4>Cultura Digital e Direitos Digitais</h4>
+<p class="pe-meta"><span class="pill">5 metas mapeadas</span> <span class="pill">No Data Lakehouse: Mapas Culturais</span></p>
+<p>As metas olham plataformas culturais livres, produtos fomentados em repositório público, acervos digitalizados, remuneração de autores e diversidade nas plataformas. Mapas Culturais, Tela Brasil, Tainacan, BN Digital e TIC Cultura são o ponto de partida.</p><p><b>O que falta.</b> Os dados de acesso e de remuneração estão em plataformas privadas, e falta o vínculo entre o produto cultural e o fomento que o pagou.</p><p><b>Próximo passo.</b> Levantar primeiro o que já existe sobre cultura digital e direitos autorais, inclusive fontes secundárias, e integrar o Mapas Culturais, prioridade 1 do data lake.</p></div>
+<div class="pe-nav"><button data-d="-1" aria-label="Eixo anterior">← Anterior</button><div class="pe-prog"><span></span></div><button data-d="1" aria-label="Próximo eixo">Próximo →</button></div></div></div>
+<h3 class="sub-q">Eixo 2 · metas e fontes</h3>
+<div class="tabela"><table><thead><tr><th>Meta (versão de trabalho)</th><th>Fontes</th></tr></thead><tbody>
+<tr><th>1 · 80% da população em atividades culturais presenciais ao menos uma vez por mês</th><td>Pesquisa Hábitos Culturais (Itaú Cultural); MUNIC e ESTADIC</td></tr>
+<tr><th>2 · R$ 3 bi por ano para a PNAB, com aporte crescente dos entes até R$ 6 bi</th><td>TransfereGov; CultBR; BB Gestão Ágil; SIAFI; Siconfi</td></tr>
+<tr><th>3 · Percentuais mínimos para territórios vulnerabilizados, pessoas negras, indígenas e com deficiência</th><td>PNAB: TransfereGov, CultBR, BB Gestão Ágil. Rouanet: SALIC. LPG: TransfereGov e sistemas locais</td></tr>
+<tr><th>4 · Desconcentrar a execução da renúncia fiscal (Lei Rouanet)</th><td>SALIC (local de execução); SIAFI</td></tr>
+<tr><th>5 · Percentual anual de proponentes de primeiro acesso</th><td>BB Gestão Ágil e CultBR; SALIC; TransfereGov e cadastros locais; Ancine (FSA)</td></tr>
+<tr><th>6 · Um Ponto de Cultura fomentado a cada 20 mil habitantes por ano</th><td>Rede Cultura Viva; TransfereGov; IBGE</td></tr>
+</tbody></table></div>
+<p class="saida"><b>→ Direcionamento</b> primeiro acesso por cruzamento de CPF e CNPJ entre bases oficiais (decisão com a SGE em 30/07), com as planilhas autodeclaradas como fonte complementar. Principal lacuna: definir território vulnerabilizado e primeiro acesso; o perfil dos contemplados da LPG fica nos sistemas locais.</p>
+
+<h3 class="sub-q">O que precisa acontecer</h3>
+<div class="tabela"><table><thead><tr><th>Frente</th><th>O que fazer</th><th>Depende de</th></tr></thead><tbody>
+<tr><th>Definições conceituais</th><td>Publicar as metas do PNC e fechar território vulnerabilizado, primeiro acesso, equipamento em funcionamento, temas essenciais de formação e participação comunitária.</td><td>SGE e áreas finalísticas</td></tr>
+<tr><th>Acesso às fontes</th><td>Concluir os ofícios na ordem da planilha de ingestão, ampliar o Conecta Gov e obter a API do CultBR.</td><td>SGE, órgãos vinculados, STII</td></tr>
+<tr><th>Dados pessoais</th><td>Resolver o tratamento da RAIS e do Inep e manter a anonimização na consulta.</td><td>SGE, STII, MTE, Inep</td></tr>
+<tr><th>Infraestrutura e operação</th><td>Ampliar a capacidade, resolver os limites da VPN e definir quem opera a plataforma.</td><td>STII</td></tr>
+</tbody></table></div>
+</div>
+
+<div class="quadro" id="q1">
+<header><span class="num">01</span><h2 class="titulo">Mapeamento da política</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>Como a política funciona no papel, e quem participa de cada momento?</div>
+<div class="tabela"><table>
+<thead><tr><th>Raia</th><th>1 · Programa e repasse</th><th>2 · Plano de ação do ente</th><th>3 · Edital e seleção</th><th>4 · Pagamento ao agente</th><th>5 · Relatório de gestão</th><th>6 · Acompanhamento</th></tr></thead>
+<tbody>
+<tr><th>A · O que acontece<small>o que entra e o que sai</small></th>
+<td>O MinC define o programa e repassa fundo a fundo ao ente federado.</td>
+<td>O ente cadastra plano de ação com metas e conta bancária.</td>
+<td>O ente publica edital, seleciona agentes e aplica as cotas.</td>
+<td>O ente paga o agente a partir da conta do programa.</td>
+<td>O ente presta contas com relatório de gestão e anexos (planilhas de contemplados).</td>
+<td>O MinC acompanha execução, cotas e primeiro acesso.</td></tr>
+<tr><th>B · Norma que regula</th>
+<td>PNAB (Lei 14.399/2022) e LPG (LC 195/2022) <span class="conf">A CONFERIR</span></td>
+<td><span class="lac">LACUNA</span> decretos e portarias de regulamentação</td>
+<td>Reserva de cotas e territorial na lei <span class="conf">A CONFERIR</span> percentuais e base de cálculo</td>
+<td><span class="lac">LACUNA</span></td>
+<td><span class="lac">LACUNA</span> norma do relatório de gestão</td>
+<td>TED nº 01/2026/SGE/SE/MINC</td></tr>
+<tr><th>C · Sistemas</th>
+<td>TransfereGov (programas, movimentações)</td>
+<td>TransfereGov (planos de ação, metas, dados bancários)</td>
+<td>Sistemas locais heterogêneos: 12 entes usam Mapas Culturais, 5 o Prosas, 26 sistemas próprios e 9 nenhum sistema estruturado <span class="r4">4º RELATÓRIO</span></td>
+<td>BB Ágil (extrato das contas administradas pelo BB)</td>
+<td>TransfereGov (relatórios de gestão e anexos XLSX)</td>
+<td>Data Lakehouse (Airflow, dbt, Trino) e painéis</td></tr>
+<tr><th>D · Atores e papéis</th>
+<td>MinC decide e repassa · ente recebe</td>
+<td>Ente executa · MinC aprova <span class="conf">A CONFERIR</span></td>
+<td>Ente executa · agente cultural usa · conselho de cultura <span class="lac">LACUNA</span></td>
+<td>Ente executa · Banco do Brasil apoia</td>
+<td>Ente executa · MinC fiscaliza · TCU <span class="lac">LACUNA</span></td>
+<td>MinC decide · UnB/Lab Livre apoia</td></tr>
+<tr><th>E · Regra × prática</th>
+<td>Valor repassado é ordens de grandeza maior que o pago a agentes: são coisas diferentes.</td>
+<td><span class="lac">LACUNA</span></td>
+<td>Perfil (raça, deficiência, território) é autodeclarado e nem sempre chega preenchido.</td>
+<td>Só contas administradas pelo BB aparecem; o resto não é observável.</td>
+<td>Anexos em planilhas com formatos variados por ente; parte sem ano confiável.</td>
+<td>Fomento direto só observável desde 2023; Aldir Blanc emergencial fora do escopo (decisão de 20/08/2026).</td></tr>
+</tbody></table></div>
+<p class="saida"><b>→ Saída</b> momentos + normas + sistemas + atores e papéis + divergências entre regra e prática</p>
+</div>
+
+<div class="quadro" id="q2">
+<header><span class="num">02</span><h2 class="titulo">Fluxo das pessoas usuárias</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>Quem de fato percorre a política, por onde passa e onde o caminho trava?</div>
+<p>O repositório vê o agente cultural só pelo rastro que ele deixa nos sistemas. Quase todo este quadro é <span class="lac">LACUNA</span> e pede entrevista ou relato de quem executa.</p>
+<div class="tabela"><table>
+<thead><tr><th>Raia</th><th>3 · Edital e seleção</th><th>4 · Pagamento</th><th>5 · Relatório de gestão</th></tr></thead>
+<tbody>
+<tr><th>A · O que a pessoa faz</th><td>Inscreve projeto e declara perfil para concorrer por cota.</td><td>Recebe o recurso em conta.</td><td><span class="lac">LACUNA</span> o agente presta contas ao ente?</td></tr>
+<tr><th>B · Quem faz junto</th><td><span class="lac">LACUNA</span> coletivos, produtoras, secretarias</td><td>Banco do Brasil</td><td><span class="lac">LACUNA</span></td></tr>
+<tr><th>C · Canal</th><td>Varia por ente: Mapas Culturais, Prosas ou sistema próprio; 9 entes sem sistema estruturado <span class="r4">4º RELATÓRIO</span></td><td>Conta bancária</td><td><span class="lac">LACUNA</span></td></tr>
+<tr><th>D · Dado entregue ou recebido</th><td>CPF/CNPJ, raça, deficiência, território (autodeclarados)</td><td>Valor e data do pagamento</td><td>Linha na planilha de contemplados do ente</td></tr>
+<tr><th>E · Onde trava</th><td><span class="lac">LACUNA</span></td><td><span class="lac">LACUNA</span></td><td><span class="lac">LACUNA</span></td></tr>
+</tbody></table></div>
+<p class="saida"><b>→ Saída</b> jornada com intermediários, canais, dados e pontos de trava. Origem de cada célula: norma ou dado observado; nenhuma entrevista ainda.</p>
+</div>
+
+<div class="quadro" id="q3">
+<header><span class="num">03</span><h2 class="titulo">Mapeamento dos dados</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>Neste momento, onde está cada dado, quem cuida dele e como ele viaja?</div>
+<div class="tabela"><table>
+<thead><tr><th>Dado</th><th>A · Onde está</th><th>B · Quem gera · mantém · acessa</th><th>C · Viagem</th><th>D · Finalidade e reuso</th></tr></thead>
+<tbody>
+<tr><th>Programas e repasses</th><td>TransfereGov, API fundo a fundo</td><td>MinC gera · Gestão (MGI) mantém <span class="conf">A CONFERIR</span> · Lakehouse consulta</td><td>C consulta · T para MinIO (raw) · A auto, diária <span class="conf">A CONFERIR</span></td><td>Gestão de transferências, reusado para acompanhamento.</td></tr>
+<tr><th>Planos de ação, metas e contas</th><td>TransfereGov</td><td>Ente gera · Lakehouse consulta</td><td>C · T · A</td><td>Dado bancário liga o plano ao extrato do BB.</td></tr>
+<tr><th>Movimentações financeiras</th><td>TransfereGov (lançamentos e subtransações)</td><td>Ente e banco geram · Lakehouse consulta</td><td>C · T · A</td><td>Reuso para saber o que saiu da conta.</td></tr>
+<tr><th>Relatórios de gestão e anexos</th><td>TransfereGov (anexos XLSX/XLS)</td><td>Ente gera · Lakehouse extrai tabelas</td><td>C · T · X cruzamento · H limpeza de formato</td><td>Feito para prestar contas, reusado como lista de contemplados e perfil.</td></tr>
+<tr><th>Extrato de pagamentos</th><td>BB Ágil (BSC/Serpro)</td><td>Banco do Brasil gera · Lakehouse consulta</td><td>C · T · X com plano de ação</td><td>Extrato bancário reusado como prova de pagamento. Já integrado ao Data Lakehouse; o extrato depende de rede privada <span class="r4">4º RELATÓRIO</span></td></tr>
+<tr><th>Perfil do agente</th><td>Anexos dos relatórios</td><td>Agente declara · ente registra</td><td>X com pagamento por CPF/CNPJ</td><td>Dado pessoal sensível: só sai agregado. Base legal do reuso <span class="lac">LACUNA</span></td></tr>
+<tr><th>Histórico de fomento</th><td>SALIC (Rouanet), Ancine</td><td>MinC e Ancine geram · Lakehouse consulta via Trino</td><td>C · T · X por CPF/CNPJ</td><td>Reusado para medir primeiro acesso.</td></tr>
+<tr><th>Território</th><td>IBGE (Censo 2022, FCU, REGIC)</td><td>IBGE gera · Lakehouse carrega</td><td>T · X por município/setor</td><td>Reusado para a reserva territorial.</td></tr>
+</tbody></table></div>
+<p class="saida"><b>→ Saída</b> ficha dos dados: localização + atores + tipo de viagem + reusos. Legenda: C consulta · V validação · T transferência · E edição · X cruzamento · A auto · H humana</p>
+</div>
+
+<div class="quadro" id="q4">
+<header><span class="num">04</span><h2 class="titulo">Qualidade, gargalos e vazios</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>O que podemos afirmar sobre esses dados, e o que ainda não podemos?</div>
+<div class="tabela"><table>
+<thead><tr><th>Dado</th><th>A · Dá para confiar?</th><th>B · Gargalos</th><th>C · O que falta?</th><th>D · O que não podemos afirmar?</th><th>E · O que solicitar?</th><th>F · Quem pode responder?</th></tr></thead>
+<tbody>
+<tr><th>Repasses</th><td>Sim: API oficial, carga automática, testes dbt.</td><td class="vazio">nada a registrar</td><td class="vazio">nada a registrar</td><td>Que repasse = pagamento.</td><td class="vazio">nada a registrar</td><td>MinC (SE/SGE)</td></tr>
+<tr><th>Anexos dos relatórios</th><td>Parcial: formato varia por ente.</td><td>Extração de planilha depende de regra por layout.</td><td>Entes que não anexaram.</td><td>Cobertura total dos contemplados.</td><td>Os anexos, que a API do TransfereGov não expõe <span class="r4">4º RELATÓRIO</span></td><td>Ministério da Gestão, que mantém o TransfereGov <span class="r4">4º RELATÓRIO</span></td></tr>
+<tr><th>Extrato BB Ágil</th><td>Alta onde existe.</td><td>Extração ainda não em produção; tabelas que dependem dela desativadas.</td><td>Contas fora do BB.</td><td>Valor pago em entes sem conta BB.</td><td>Acesso de produção ao BB Ágil</td><td>Banco do Brasil / Serpro</td></tr>
+<tr><th>Perfil do agente</th><td>Parcial: autodeclarado, nem sempre preenchido.</td><td>Sem chave comum confiável entre pagamento e perfil.</td><td>Perfil de parte dos pagamentos.</td><td>Distribuição por cota sem olhar a cobertura.</td><td>API do CultBR, que guarda o perfil dos contemplados da PNAB (em construção) <span class="r4">4º RELATÓRIO</span></td><td>Entes federados</td></tr>
+<tr><th>Ano do pagamento</th><td>Parcial.</td><td class="vazio">nada a registrar</td><td>Ano confiável de parte dos registros.</td><td>Série anual completa.</td><td class="vazio">nada a registrar</td><td class="vazio">nada a registrar</td></tr>
+<tr><th>Primeiro acesso</th><td>É teto, não valor exato.</td><td>Fomento direto só desde 2023.</td><td>Aldir Blanc emergencial (fora do escopo).</td><td>"Nunca acessou" — só "sem evento nas fontes".</td><td class="vazio">nada a registrar</td><td>MinC</td></tr>
+</tbody></table></div>
+<p class="saida"><b>→ Saída</b> confiabilidade de cada dado + gargalos + lista de vazios com via e destinatário</p>
+</div>
+
+<div class="quadro" id="q5">
+<header><span class="num">05</span><h2 class="titulo">Do mapa ao fluxo</h2></header>
+<div class="pergunta"><b>Pergunta-guia</b>O que o fluxo precisa mostrar, para quem, e o que perguntamos na próxima rodada?</div>
+<div class="tabela"><table>
+<thead><tr><th>A · Para quem</th><th>B · Para decidir o quê</th><th>C · Mensagem principal</th><th>D · Hipóteses</th><th>E · Próxima rodada</th></tr></thead>
+<tbody>
+<tr><td>Gestão do MinC (SGE)</td><td>Se a política cumpriu cotas e alcançou gente nova.</td><td>Repasse não é pagamento; leia sempre a cobertura.</td><td>O anexo do relatório de gestão é a melhor lista de contemplados disponível.</td><td><span class="lac">LACUNA</span> a quem perguntar e até quando</td></tr>
+<tr><td>GT Cultura em Números</td><td>Que indicador publicar por eixo.</td><td>Cada número vem com fonte e grau de confiança.</td><td>Os percentuais de primeiro acesso são teto.</td><td>Validar com quem executa nos entes.</td></tr>
+<tr><td>Ciência de dados do MinC</td><td>Como reusar Silver e Gold.</td><td>Cruzamentos de fontes e transformações sobre a Silver ficam na camada Intermediate.</td><td class="vazio">nada a registrar</td><td class="vazio">nada a registrar</td></tr>
+</tbody></table></div>
+<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:20px">
+<div class="card"><h3>F · Como organizar o fluxo</h3><p>Leitura primeiro por <b>momentos da política</b> (quadro 01), com os dados de cada momento por baixo. <span class="conf">A CONFERIR</span> com você.</p></div>
+<div class="card"><h3>G · Checklist antes de compartilhar</h3>
+<ul class="check">
+<li class="ok">Cada afirmação tem fonte identificável</li>
+<li class="ok">Distingue dado, interpretação e suposição</li>
+<li class="ok">Vazios e pendências aparecem no fluxo</li>
+<li class="parcial">Separa o que a norma diz do que acontece na prática</li>
+<li>Atores e papéis conferidos com quem executa</li>
+<li class="ok">Pode ser atualizado sem depender de uma só pessoa</li>
+</ul></div>
+</div>
+<p class="saida"><b>→ Saída</b> fluxo com audiência e organização definidas + hipóteses + plano da próxima rodada. Os vazios respondidos voltam para os quadros 01 a 04.</p>
+</div>
+
+<p class="fonte-dado" style="margin-top:40px">Estrutura dos quadros: guia "Da política ao dado", Instituto Cidade Democrática e InternetLab, inspirado em Ramazzini e de León (Abrelatam/Condatos 2026).</p>
+</div></section>
+<footer class="rodape">
+  <div class="wrap">
+    <div class="logos">
+      <img src="logo/unb-light-fulfilled.svg" alt="UnB">
+      <img src="logo/lab-livre-white.svg" alt="Lab Livre">
+      <img src="logo/govhub-white.svg" alt="Gov Hub">
+      <img src="logo/cultura_negativo-defeso.svg" alt="Ministério da Cultura">
+    </div>
+    <div class="rod-txt">
+      <span>TED nº 01/2026/SGE/SE/MINC · Universidade de Brasília · Lab Livre · Gov Hub BR</span>
+      <span><a href="https://github.com/GovHub-br/data-application-minc">Código no GitHub</a></span>
+    </div>
+  </div>
+</footer>
+<script>
+// shortcut: abas e filtros só no cliente; sem JS a página segue com todos os quadros
+(() => {
+  const ids = ['q0','q1','q2','q3','q4','q5'];
+  const rota = document.querySelectorAll('.rota a');
+  const quadros = ids.map(id => document.getElementById(id));
+  rota.forEach((a, i) => {
+    const q = quadros[i], nl = q.querySelectorAll('.lac').length, nc = q.querySelectorAll('.conf').length;
+    a.insertAdjacentHTML('beforeend', `<span class="cont">${nl ? `<i class="lac">${nl} LACUNA</i>` : ''}${nc ? `<i class="conf">${nc} A CONFERIR</i>` : ''}</span>`);
+  });
+  const ctrl = document.createElement('div');
+  ctrl.className = 'diag-ctrl';
+  ctrl.innerHTML = '<span>Destacar:</span><button data-f="" aria-pressed="true">Tudo</button><button data-f="lac" aria-pressed="false">Só lacunas</button><button data-f="conf" aria-pressed="false">Só a conferir</button><span class="sep"></span><button data-todos aria-pressed="false">Ver todos os quadros</button>';
+  document.querySelector('.rota').after(ctrl);
+  const mostrar = id => {
+    const todos = id === 'todos';
+    quadros.forEach(q => q.hidden = !todos && q.id !== id);
+    rota.forEach((a, i) => a.classList.toggle('ativo', !todos && ids[i] === id));
+    ctrl.querySelector('[data-todos]').setAttribute('aria-pressed', todos);
+    history.replaceState(null, '', '#' + id);
+  };
+  rota.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); mostrar(ids[i]); quadros[i].scrollIntoView({behavior: 'smooth'}); }));
+  ctrl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-todos')) return mostrar('todos');
+    document.body.classList.remove('filtro-lac', 'filtro-conf');
+    if (b.dataset.f) document.body.classList.add('filtro-' + b.dataset.f);
+    ctrl.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  const h = location.hash.slice(1);
+  mostrar(ids.includes(h) || h === 'todos' ? h : 'q0');
+})();
+</script>
+<script>
+(() => {
+  const r = document.querySelector('.percurso'); if (!r) return;
+  const abas = [...r.querySelectorAll('[role=tab]')], pn = [...r.querySelectorAll('.pe-painel')], bar = r.querySelector('.pe-prog span');
+  let i = 0;
+  const vai = n => { i = (n + pn.length) % pn.length;
+    pn.forEach((p, k) => p.hidden = k !== i); abas.forEach((a, k) => a.setAttribute('aria-selected', k === i));
+    bar.style.width = ((i + 1) / pn.length * 100) + '%'; };
+  abas.forEach((a, k) => a.addEventListener('click', () => vai(k)));
+  r.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => vai(i + +b.dataset.d)));
+  r.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight') vai(i + 1); if (ev.key === 'ArrowLeft') vai(i - 1); });
+  vai(0);
+})();
+</script>
+<script>
+// jornada: cada tabela dos quadros 01 a 04 vira um percurso passo a passo (a tabela continua a um clique)
+(() => {
+  ['q1', 'q2', 'q3', 'q4'].forEach(id => {
+    const q = document.getElementById(id), tab = q && q.querySelector('.tabela'), t = tab && tab.querySelector('table');
+    if (!t) return;
+    const head = [...t.tHead.rows[0].cells], rows = [...t.tBodies[0].rows];
+    const porColuna = head[0].textContent.trim() === 'Raia';
+    const rot = c => c.childNodes[0].textContent.trim();
+    const passos = porColuna
+      ? head.slice(1).map((h, k) => ({ titulo: h.textContent.trim(), campos: rows.map(r => [rot(r.cells[0]), r.cells[k + 1]]) }))
+      : rows.map(r => ({ titulo: r.cells[0].textContent.trim(), campos: head.slice(1).map((h, k) => [h.textContent.trim(), r.cells[k + 1]]) }));
+    const j = document.createElement('div');
+    j.className = 'jornada';
+    j.innerHTML = `<div class="j-modo"><button aria-pressed="true" data-m="j">Jornada</button><button aria-pressed="false" data-m="t">Tabela</button></div>
+      <ol class="j-trilha">${passos.map((p, k) => `<li><button data-k="${k}"><b>${k + 1}</b><span>${p.titulo.replace(/^\d+ · /, '')}</span>${p.campos.some(c => c[1] && c[1].querySelector('.lac')) ? '<i class="j-lac" title="tem lacuna"></i>' : ''}</button></li>`).join('')}</ol>
+      <div class="j-card" tabindex="0"></div>
+      <div class="pe-nav"><button data-d="-1">← Anterior</button><div class="pe-prog"><span></span></div><button data-d="1">Próximo →</button></div>`;
+    tab.before(j); tab.hidden = true;
+    const card = j.querySelector('.j-card'), dots = [...j.querySelectorAll('.j-trilha button')], bar = j.querySelector('.pe-prog span');
+    let i = 0;
+    const vai = n => { i = (n + passos.length) % passos.length; const p = passos[i];
+      card.innerHTML = `<span class="pe-n">Passo ${i + 1} de ${passos.length}</span><h4>${p.titulo}</h4><div class="j-campos">${p.campos.map(([l, c]) =>
+        `<div class="j-campo${c && c.querySelector('.lac') ? ' j-tem-lac' : ''}${c && c.querySelector('.r4') ? ' j-tem-r4' : ''}"><span>${l}</span><div>${c ? c.innerHTML : '—'}</div></div>`).join('')}</div>`;
+      card.classList.remove('j-entra'); void card.offsetWidth; card.classList.add('j-entra');
+      dots.forEach((d, k) => { d.classList.toggle('atual', k === i); d.classList.toggle('feito', k < i); });
+      bar.style.width = ((i + 1) / passos.length * 100) + '%'; };
+    dots.forEach(d => d.addEventListener('click', () => vai(+d.dataset.k)));
+    j.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => vai(i + +b.dataset.d)));
+    card.addEventListener('keydown', ev => { if (ev.key === 'ArrowRight') vai(i + 1); if (ev.key === 'ArrowLeft') vai(i - 1); });
+    j.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+      const tabela = b.dataset.m === 't';
+      j.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      tab.hidden = !tabela; j.querySelectorAll('.j-trilha, .j-card, .pe-nav').forEach(x => x.hidden = tabela); }));
+    vai(0);
+  });
+})();
+</script>
+</body>
+</html>
