@@ -9,7 +9,7 @@
 -- (silver_entes), pelo código IBGE: 2 dígitos no estado, 7 no município.
 --
 -- Qual programa é PNAB Ciclo 1 ou 2 e qual situação conta como adesão é regra
--- de negócio, e fica na Gold. 
+-- de negócio, e fica na Gold.
 -- GRÃO: uma linha por plano de ação (id_plano_acao).
 select
     plano.id_plano_acao,

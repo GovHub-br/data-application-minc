@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 
 import pytest
+import yaml
 
 import cliente_ibge_perfil as perfil
 import cliente_ibge_territorial as ibge
@@ -135,3 +136,30 @@ def test_planilha_do_geoftp_bate_com_o_catalogo(chave: str) -> None:
         registros = ibge.registros_da_aba(chave, aba, ibge.linhas_da_aba(livro, aba.nome))
         assert len(registros) == aba.linhas
         assert all(r[ibge.COLUNA_VERSAO] == arquivo.versao for r in registros)
+
+
+# ── as tabelas do seeds e o dbt andam juntos ─────────────────────────────
+
+_MODELOS = Path(__file__).resolve().parents[1] / "dbt" / "minc" / "models"
+
+
+def test_toda_aba_tem_source_bronze_e_silver() -> None:
+    """Aba nova em ARQUIVOS sem source e modelos falha aqui, e não em silêncio."""
+    dados = yaml.safe_load((_MODELOS / "sources.yml").read_text(encoding="utf-8"))
+    source = {s["name"]: s for s in dados["sources"]}["ibge"]
+    assert source["schema"] == "seeds"
+    identificadores = {t["identifier"]: t["name"] for t in source["tables"]}
+
+    pasta = _MODELOS / "ibge"
+    documentados = yaml.safe_load(
+        (pasta / "schema_territorial.yml").read_text(encoding="utf-8")
+    )
+    nomes = {m["name"] for m in documentados["models"]}
+    entidades = [aba.entidade for arq in ibge.ARQUIVOS.values() for aba in arq.abas]
+    assert len(nomes) == 2 * len(entidades)
+    for entidade in entidades:
+        assert identificadores[ibge.tabela_seeds(entidade)] == entidade
+        bronze = (pasta / f"bronze_{entidade}.sql").read_text(encoding="utf-8")
+        assert f'source("ibge", "{entidade}")' in bronze
+        assert (pasta / f"silver_{entidade}.sql").exists()
+        assert {f"bronze_{entidade}", f"silver_{entidade}"} <= nomes
