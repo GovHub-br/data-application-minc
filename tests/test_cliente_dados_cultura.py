@@ -21,7 +21,12 @@ openpyxl = pytest.importorskip("openpyxl")
 pytest.importorskip("python_calamine")
 
 _SNC = portal.RECURSOS["snc_entes"]
-_PEQUENO = portal.Recurso("x", "y", chave="cod_ibge", minimo_de_linhas=2)
+_PEQUENO = portal.Recurso("x", "y", chave=("cod_ibge",), minimo_de_linhas=2)
+_SNBP = portal.RECURSOS["snbp_bibliotecas"]
+_COMPOSTA = portal.Recurso(
+    "x", "y", chave=("uf", "nome_municipio", "nome_da_biblioteca"), minimo_de_linhas=2
+)
+_CABECALHO_SNBP = ["Região", "UF", "NOME MUNICIPIO", "VINCULO", "NOME DA BIBLIOTECA"]
 
 
 def _xlsx(linhas: list[list[Any]]) -> bytes:
@@ -85,8 +90,65 @@ def test_planilha_com_outra_forma_falha(linhas: list[list[Any]], erro: str) -> N
         portal.registros(_PEQUENO, portal.linhas_da_planilha(_xlsx(linhas)), "v")
 
 
+def test_chave_composta_aceita_nome_repetido_em_outro_municipio() -> None:
+    # Biblioteca com o mesmo nome em dois municípios é comum no SNBP.
+    linhas = [
+        _CABECALHO_SNBP,
+        ["Norte", "ACRE", "RIO BRANCO", "MUNICIPAL", "BIBLIOTECA PÚBLICA MUNICIPAL"],
+        ["Norte", "ACRE", "XAPURI", "MUNICIPAL", "BIBLIOTECA PÚBLICA MUNICIPAL"],
+    ]
+    registros = portal.registros(
+        _COMPOSTA, portal.linhas_da_planilha(_xlsx(linhas)), "2026-07-03"
+    )
+    assert [r["nome_municipio"] for r in registros] == ["RIO BRANCO", "XAPURI"]
+    # A comparação da chave não muda o valor gravado.
+    sobrando = portal.registros(
+        _COMPOSTA,
+        portal.linhas_da_planilha(
+            _xlsx(
+                [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B "], ["N", "AC", "X", "M", "C"]]
+            )
+        ),
+        "v",
+    )
+    assert sobrando[0]["nome_da_biblioteca"] == "B "
+    assert registros[0]["regiao"] == "Norte"
+    assert registros[0]["versao"] == "2026-07-03"
+
+
+@pytest.mark.parametrize(
+    ("linhas", "erro"),
+    [
+        (
+            [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B"], ["N", "AC", "X", "E", "B"]],
+            "uf \\+ nome_municipio \\+ nome_da_biblioteca repetido",
+        ),
+        (
+            # A mesma biblioteca com espaço a mais e em outra caixa.
+            [
+                _CABECALHO_SNBP,
+                ["N", "AC", "X", "M", "BIBLIOTECA  B"],
+                ["N", "AC", "X", "M", "Biblioteca B "],
+            ],
+            "repetido",
+        ),
+        (
+            [_CABECALHO_SNBP, ["N", "AC", "X", "M", "B"], ["N", "AC", None, "M", "C"]],
+            "vazio",
+        ),
+        ([["Região", "UF", "NOME MUNICIPIO"], ["N", "AC", "X"]], "nome_da_biblioteca"),
+    ],
+)
+def test_chave_composta_falha_se_repetida_vazia_ou_ausente(
+    linhas: list[list[Any]], erro: str
+) -> None:
+    with pytest.raises(ValueError, match=erro):
+        portal.registros(_COMPOSTA, portal.linhas_da_planilha(_xlsx(linhas)), "v")
+
+
 def test_tabela_no_schema_seeds() -> None:
     assert portal.tabela_seeds("snc_entes") == "dados_cultura_snc_entes"
+    assert portal.tabela_seeds("snbp_bibliotecas") == "dados_cultura_snbp_bibliotecas"
 
 
 class _Resposta:
@@ -206,3 +268,27 @@ def test_planilha_publicada_tem_a_forma_que_os_scripts_usam() -> None:
     codigos = {r["cod_ibge"] for r in registros}
     fora_do_padrao = {c for c in codigos if not (c.isdigit() and len(c) in (2, 7))}
     assert fora_do_padrao <= {"Não cadastrado"}
+
+
+@pytest.mark.skipif(not os.environ.get("DADOS_CULTURA_REDE"), reason="sem rede")
+def test_cadastro_snbp_publicado_tem_a_forma_conhecida() -> None:
+    descricao = portal.descrever(_SNBP)
+    linhas = portal.linhas_da_planilha(portal.baixar(descricao["url"]))
+    registros = portal.registros(_SNBP, linhas, descricao["versao"])
+    colunas = set(registros[0])
+    assert {
+        "regiao",
+        "uf",
+        "nome_municipio",
+        "vinculo",
+        "tipo_biblioteca",
+        "nome_da_biblioteca",
+    } <= colunas
+    sensiveis = {
+        c for g in portal.DADOS_SENSIVEIS["snbp_bibliotecas"].values() for c in g
+    }
+    assert sensiveis <= colunas
+    # A UF vem por extenso, não como sigla (ver o módulo).
+    assert len({r["uf"] for r in registros}) == 27
+    assert all(len(r["uf"] or "") > 2 for r in registros)
+    assert {r["tipo_biblioteca"] for r in registros} <= {"PÚBLICA", "COMUNITÁRIA"}

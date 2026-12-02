@@ -187,6 +187,54 @@ dominios:
       portal anda atrás da planilha interna da
       Plataforma SNC: a lista fica tão atual quanto o portal, não mais.
 
+  - slug: snbp
+    rotulo: Bibliotecas públicas e comunitárias
+    subtitulo: O cadastro do Sistema Nacional de Bibliotecas Públicas, como o portal do MinC o publica
+    sem_modelos: true
+    contexto: |
+      O Eixo 5 do Cultura em Números conta as bibliotecas de cada município
+      para mostrar onde elas existem e onde faltam. O script do eixo lia uma
+      planilha que chegava por fora, sem registro de onde nem de quando ela
+      veio, e que não está guardada em lugar nenhum. O mesmo cadastro é
+      publicado no portal de dados abertos do MinC, no conjunto "Mapa das
+      Bibliotecas Públicas".
+    o_que_faz: |
+      Todo mês, baixa o cadastro do portal, uma linha por biblioteca pública
+      ou comunitária, com região, estado, município, vínculo (municipal,
+      estadual, distrital ou comunitária), tipo, nome e endereço, e guarda
+      cada versão que encontra ao lado das anteriores. Ainda não há tabela de
+      uso final: o cadastro está carregado no schema seeds e espera o modelo
+      que vai tratá-lo.
+    perguntas:
+      - Quantas bibliotecas públicas e comunitárias há em cada município?
+      - Quais municípios não têm nenhuma biblioteca cadastrada?
+      - Como se dividem as bibliotecas entre municipais, estaduais e comunitárias?
+    sistemas: [Portal de dados abertos do MinC]
+    armadilhas: |
+      Não é a planilha que o Eixo 5 usou no capítulo. É o mesmo cadastro, em
+      outra versão ou outro recorte: a maioria dos municípios tem a mesma
+      contagem nas duas, mas centenas têm bibliotecas a mais ou a menos. Os
+      números do capítulo não saem desta tabela sem conferir com a equipe do
+      eixo. A tabela seeds.dados_cultura_snbp_bibliotecas guarda as versões
+      uma ao lado da outra, então a mesma biblioteca aparece uma vez em cada
+      versão: para o retrato atual, filtre a maior versao. O cadastro não tem
+      código IBGE nem identificador da biblioteca. O município vem só pelo
+      nome, a UF vem por extenso ("MINAS GERAIS"), e alguns nomes não batem
+      com a grafia do IBGE (Lafayete Coutinho e Lagedo do Tabocal, na Bahia,
+      Valentim Gentil, em São Paulo, e Fernando de Noronha, que o IBGE não
+      conta como município): o cruzamento com outras bases é por nome e
+      perde esses casos se ninguém os corrigir. Uma biblioteca é reconhecida
+      pelo estado, município e nome juntos; a carga confere que essa
+      combinação não se repete, sem contar espaço sobrando nem maiúscula,
+      mas grava o nome como veio, e há nomes com espaço sobrando: compare
+      depois de tirar o espaço. Duas grafias que diferem em mais que isso
+      (um acento, uma abreviação) ainda passam como duas bibliotecas. O
+      dicionário de dados publicado no portal descreve outro arquivo, com
+      outra quantidade de campos e de registros, e não serve
+      para conferir a planilha. Biblioteca comunitária pode funcionar na
+      casa de quem a mantém, então endereço, bairro e CEP estão marcados
+      como dado pessoal no catálogo.
+
   - slug: senado
     rotulo: Legislação federal
     subtitulo: As leis, leis complementares e decretos federais, como o Senado os publica

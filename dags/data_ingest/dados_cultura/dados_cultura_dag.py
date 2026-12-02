@@ -2,8 +2,9 @@
 
 O primeiro recurso é a lista de estados e municípios do Sistema Nacional de
 Cultura, que o Eixo 1 do Cultura em Números usa para adesão, conselho, fundo
-e plano de cultura (ver ``cliente_dados_cultura``). Recurso novo é uma
-entrada em ``RECURSOS``.
+e plano de cultura (ver ``cliente_dados_cultura``). O segundo é o cadastro
+de bibliotecas do SNBP, que o Eixo 5 usa para contar bibliotecas por
+município. Recurso novo é uma entrada em ``RECURSOS``.
 
 Fonte estática, no caminho de seeds do ADR 0012, com a versão do arquivo
 (o dia do ``last_modified`` do recurso no CKAN) como período::
@@ -24,7 +25,9 @@ duplica. A conferência (linhas da planilha, do Parquet e do banco) vai para
 A lista do SNC traz dados bancários (agência e conta), CNPJ, nome do
 prefeito e do gestor de cultura e endereço, que vão para o raw, o Parquet e
 ``seeds`` como vieram. As colunas estão em
-``cliente_dados_cultura.DADOS_SENSIVEIS``; nenhuma delas entra em log.
+``cliente_dados_cultura.DADOS_SENSIVEIS``; nenhuma delas entra em log. O
+cadastro do SNBP traz endereço, bairro e CEP de cada biblioteca, também
+listados lá.
 
 Mensal por padrão (Variable ``dynamic_schedules``). O portal republica sem
 data fixa; um run sem versão nova só recarrega a mesma.
@@ -73,11 +76,12 @@ def _run_id() -> str:
             description="Recursos a carregar. Vazio carrega todos do catálogo.",
         )
     },
-    tags=["minc", "dados_cultura", "snc", "ckan", "datalakehouse", "seeds"],
+    tags=["minc", "dados_cultura", "snc", "snbp", "ckan", "datalakehouse", "seeds"],
 )
 def dados_cultura_dag() -> None:
-    """Carrega planilhas do portal de dados abertos do MinC no schema seeds,
-    como a lista de entes do Sistema Nacional de Cultura."""
+    """Carrega planilhas do portal de dados abertos do MinC no schema seeds: a
+    lista de entes do Sistema Nacional de Cultura e o cadastro de bibliotecas
+    do Sistema Nacional de Bibliotecas Públicas."""
 
     @task
     def listar_recursos() -> list[str]:
