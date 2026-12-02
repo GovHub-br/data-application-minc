@@ -42,6 +42,72 @@ EIXOS = [
    "Assegurar e proteger os direitos de autores, artistas e titulares de direitos autorais e conexos no contexto do ambiente digital e da inteligência artificial, com políticas reparatórias de acesso a grupos historicamente vulnerabilizados."],
   "inicio", "Escopo em definição", "Cultura digital.", "Fontes em levantamento."),
 ]
+
+# Mapeamento por meta (Google Docs "Mapeamentos - PNC", exportado em 02/12/2026 para mapeamentos-pnc.txt).
+# O Eixo 2 não está nesse documento: o mapeamento dele é o Anexo II do 3º relatório.
+import re
+SEC = re.compile(r'^(Indicadores? da [Mm]eta(?: \d)?|Política ?/ ?[Pp]rograma relacionado|Camada [Nn]ormativa|Perguntas(?: orientadoras)?|Informações necessárias|Fontes|Observaç(?:ão|ões))\s*:?\s*(.*)$')
+def mapeamento():
+    eixos, eixo, meta, sec, obj = {}, None, None, None, None
+    for l in (aqui / "mapeamentos-pnc.txt").read_text().splitlines():
+        l = l.strip()
+        m = re.match(r'=== TAB Eixo (\d)', l)
+        if m:
+            eixo = eixos.setdefault(int(m.group(1)), []); meta = sec = obj = None; continue
+        if l.startswith('=== TAB'):
+            eixo = None; continue
+        if eixo is None or not l:
+            continue
+        # no documento, "Objetivo 2" às vezes aparece no meio da última meta do objetivo 1
+        if l.startswith('Objetivo'):
+            obj = l.split(':', 1)[1].strip() if ':' in l else ''; continue
+        if obj == '' and not l.startswith('##'):
+            obj = l; continue
+        if l.startswith('## Meta'):
+            meta = {'obj': obj, 'texto': '', 'sec': {}}; eixo.append(meta); sec = None; continue
+        if meta is None:
+            continue
+        m = SEC.match(l)
+        if m:
+            nome = m.group(1)
+            sec = ('Indicadores' if nome.startswith('Indicador') else 'Política' if nome.startswith('Política')
+                   else 'Perguntas' if nome.startswith('Perguntas') else 'Observações' if nome.startswith('Observa') else nome.capitalize())
+            meta['sec'].setdefault(sec, [])
+            if m.group(2):
+                meta['sec'][sec].append(m.group(2))
+            continue
+        if sec == 'Indicadores' and (l.endswith('?') or l.startswith('Recortes')):
+            sec = 'Perguntas'; meta['sec'].setdefault(sec, [])  # metas sem o título "Perguntas"
+        if sec is None:
+            meta['texto'] += (' ' if meta['texto'] else '') + l
+        else:
+            meta['sec'][sec].append(l)
+    return eixos
+MAPA = mapeamento()
+
+def metas_html(n):
+    ms = MAPA.get(n)
+    if not ms:
+        return ''
+    itens = []
+    for k, m in enumerate(ms, 1):
+        sec = m['sec']
+        perg = []
+        for q in sec.get('Perguntas', []):
+            if q.startswith('Recortes'):
+                if perg: perg[-1] += f'<small>{e(q)}</small>'
+            elif not q.startswith('*'):
+                perg.append(e(q))
+        lista = lambda xs: '<ul>' + ''.join(f'<li>{x}</li>' for x in xs) + '</ul>'
+        partes = []
+        if sec.get('Indicadores'): partes.append('<h5>Indicadores</h5>' + lista([e(x) for x in sec['Indicadores'] if x]))
+        if sec.get('Política'): partes.append('<h5>Política ou programa</h5><p>' + e(' '.join(sec['Política'])) + '</p>')
+        if perg: partes.append('<h5>Perguntas</h5>' + lista(perg))
+        if sec.get('Fontes'): partes.append('<h5>Fontes</h5>' + lista([e(x) for x in sec['Fontes']]))
+        if sec.get('Observações'): partes.append('<h5>O que ainda precisa ser definido</h5>' + lista([e(x) for x in sec['Observações']]))
+        itens.append(f'<details class="meta-d"><summary><span class="meta-k">Meta {k}</span>{e(m["texto"])}</summary><div class="meta-c">{"".join(partes)}</div></details>')
+    return f'<h3>Metas mapeadas ({len(ms)})</h3>' + ''.join(itens)
+
 TRANSV = ["Território", "Acessibilidade", "Interseccionalidade", "Intersetorialidade", "Culturas indígenas e afro-brasileiras", "Intergeracionalidade"]
 
 indice = "".join(f'<a href="#e{i}"><b>{i:02d}</b><strong>{e(n)}</strong><span class="est est-{s}">{e(r)}</span></a>' for i, (n, _, s, r, _, _) in enumerate(EIXOS, 1))
@@ -51,6 +117,7 @@ blocos = "".join(f'''<article class="eixo-bloco" id="e{i}">
 <span class="est est-{s}">{e(r)}</span>
 <h3>O que o PNC propõe</h3>{"".join(f"<p>{e(o)}</p>" for o in objs)}</div>
 <aside class="card"><h3>No Data Lakehouse</h3><p><b>Foco</b> {e(f)}</p><p><b>Dados</b> {e(d)}</p></aside>
+<div class="metas-eixo">{metas_html(i) or ('<h3>Metas mapeadas</h3><p class="fonte-dado">O mapeamento por meta do Eixo 2 está no <a class="sublinha" href="documentos.html#mapeamento">Mapeamento de Dados do Eixo 2</a>, anexo do 3º relatório, e no <a class="sublinha" href="diagnostico.html">Diagnóstico</a>.</p>' if i == 2 else '')}</div>
 </article>''' for i, (n, objs, s, r, f, d) in enumerate(EIXOS, 1))
 
 corpo = f'''<section class="hero" data-enter>
@@ -64,7 +131,8 @@ corpo = f'''<section class="hero" data-enter>
 <section class="peach" style="padding:36px 0"><div class="wrap"><div class="rota rota-eixos">{indice}</div></div></section>
 
 <section style="padding-top:24px"><div class="wrap">{blocos}
-<p class="fonte-dado" style="margin-top:40px">Texto dos eixos: novo Plano Nacional de Cultura. Situação dos dados: acompanhamento do GT Cultura em Números em 24/11/2026.</p>
+<div class="card" style="margin-top:40px"><h3>Como ler o mapeamento</h3><p>O mapeamento é uma etapa inicial: as fontes indicadas são referências preliminares, e o campo de informações necessárias é o que o monitoramento precisa, não a confirmação de que esses campos já existem nas bases. Disponibilidade, atualização, padronização e cobertura de cada fonte ainda serão avaliadas antes do cálculo dos indicadores. As metas são versões de trabalho do novo PNC, ainda não publicadas.</p></div>
+<p class="fonte-dado" style="margin-top:24px">Texto dos eixos: novo Plano Nacional de Cultura. Metas: mapeamento por meta do PNC (versões de trabalho). Situação dos dados: acompanhamento do GT Cultura em Números em 24/11/2026.</p>
 </div></section>
 '''
 (aqui / "eixos.html").write_text(topo + corpo + rodape + "</body>\n</html>\n")
