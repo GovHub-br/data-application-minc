@@ -178,14 +178,6 @@ corpo = f'''<section class="hero" data-enter>
 <p class="fonte-dado" style="margin-top:24px">Texto dos eixos: novo Plano Nacional de Cultura. Metas: mapeamento por meta do PNC (versões de trabalho). Situação dos dados: acompanhamento do GT Cultura em Números em 24/11/2026.</p>
 </div></section>
 '''
-JS = """<script>
-(() => {
-  const caps = document.querySelectorAll('.cap');
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { caps.forEach(c => c.classList.add('visivel')); return; }
-  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('visivel'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -12% 0px' });
-  caps.forEach(c => io.observe(c));
-})();
-</script>
-"""
+JS = ""
 (aqui / "eixos.html").write_text(topo + corpo + rodape + JS + "</body>\n</html>\n")
 print("eixos.html")
