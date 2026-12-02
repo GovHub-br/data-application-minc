@@ -12,11 +12,39 @@ consome. Número escrito à mão mente na primeira mudança do repositório.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import yaml
 
 from tooling.common import CURADORIA, log, read_json
+
+
+# Tags que marcam camada, eixo ou meta, não domínio: cada uma cobre dezenas ou
+# centenas de modelos de pastas diferentes, e declarar uma delas num domínio
+# despejaria tudo isso no card sem nenhum aviso.
+_TAG_GENERICA = re.compile(r"(bronze|silver|gold|intermediate|eixo\d+|meta\d+)")
+
+
+def _tags_declaradas(item: dict[str, Any]) -> list[str]:
+    """As `tags:` de um domínio do dominios.yml, como lista.
+
+    Aceita texto solto, como o dbt aceita no schema*.yml: sem isso,
+    `tags: ibge_territorial` seria percorrido letra por letra.
+    """
+    slug = item["slug"]
+    tags = item.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tags]
+    if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+        raise SystemExit(f"domínio '{slug}': `tags:` tem de ser texto ou lista de textos")
+    for tag in tags:
+        if _TAG_GENERICA.fullmatch(tag):
+            raise SystemExit(
+                f"domínio '{slug}' declara a tag '{tag}', que marca camada, eixo "
+                f"ou meta, não domínio. Use uma tag específica dos modelos dele."
+            )
+    return tags
 
 
 def _curadoria() -> dict[str, Any]:
@@ -69,8 +97,11 @@ def montar() -> dict[str, Any]:
 
     modelos = dbt.get("modelos", [])
     por_dominio: dict[str, list[dict[str, Any]]] = {}
+    por_tag: dict[str, list[dict[str, Any]]] = {}
     for m in modelos:
         por_dominio.setdefault(m["dominio"], []).append(m)
+        for tag in m.get("tags", []):
+            por_tag.setdefault(tag, []).append(m)
 
     dominios: list[dict[str, Any]] = []
     por_meta = _modelos_por_meta(modelos)
@@ -78,14 +109,31 @@ def montar() -> dict[str, Any]:
 
     for item in curada["dominios"]:
         slug = item["slug"]
+        # Um domínio casa modelos de três jeitos: pela pasta com o nome dele,
+        # pela `meta:` (as golds eixo<N>_meta<M>_* e o que elas consomem) e
+        # pelas `tags:` que declara. A tag serve ao domínio que divide a pasta
+        # com outros, como o ibge_territorial dentro de models/ibge/. Ela é
+        # declarada e nunca inferida do slug: a mesma palavra marca coisas
+        # diferentes (`agentes` é o domínio da Meta 5 e também um banco do
+        # SALIC), e casar por coincidência moveria tabela de card sem aviso.
         seus = por_dominio.get(slug, []) + por_meta.get(item.get("meta"), [])
+        for tag in _tags_declaradas(item):
+            if tag not in por_tag:
+                raise SystemExit(
+                    f"domínio '{slug}' declara a tag '{tag}', que nenhum modelo "
+                    f"tem. Confira a grafia no schema*.yml dos modelos."
+                )
+            seus += por_tag[tag]
+        seus = list({m["nome"]: m for m in seus}.values())
+        no_site |= {m["nome"] for m in seus}
         if not seus and not item.get("sem_modelos"):
             # Falhar aqui é de propósito: slug que não casa é quase sempre erro
             # de digitação, e um domínio vazio passaria despercebido no site.
             raise SystemExit(
                 f"domínio '{slug}' não casou nenhum modelo. Confira se a pasta "
                 f"dbt/minc/models/{slug}_dbt/ existe, se há gold eixo<N>_meta<M>_* "
-                f"para a `meta:` dele, ou declare `sem_modelos: true`."
+                f"para a `meta:` dele, declare as `tags:` que marcam os modelos "
+                f"dele, ou declare `sem_modelos: true`."
             )
 
         camadas: dict[str, list[dict[str, Any]]] = {}
@@ -119,10 +167,8 @@ def montar() -> dict[str, Any]:
     produtos = {m["dominio"] for m in modelos if m.get("meta") is not None}
     fora = set(por_dominio) - {d["slug"] for d in curada["dominios"]}
     fora -= produtos - sem_dominio
-    # pasta de fonte cujos modelos já entraram todos pela linhagem de uma meta
-    fora = {
-        d for d in fora if any(m["nome"] not in no_site for m in por_dominio[d])
-    }
+    # pasta de fonte cujos modelos já entraram todos por meta ou por tag
+    fora = {d for d in fora if any(m["nome"] not in no_site for m in por_dominio[d])}
     if fora:
         log.warning(
             "domínios sem curadoria, fora do site: %s — acrescente em dominios.yml",

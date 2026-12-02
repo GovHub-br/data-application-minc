@@ -2342,6 +2342,64 @@ sources:
               openmetadata:
                 tags:
                   - PII.Sensitive
+      - name: snbp_bibliotecas
+        identifier: dados_cultura_snbp_bibliotecas
+        description: >
+          "Cadastro de Bibliotecas SNBP 2025-2026", do conjunto "Mapa das
+          Bibliotecas Públicas": uma linha por biblioteca pública ou
+          comunitária e versão. Não tem código IBGE do município e traz a UF
+          por extenso; a chave é uf + nome_municipio + nome_da_biblioteca. Não
+          é a mesma planilha que o Eixo 5 usa (bibliotecas_base_final.xlsx):
+          ver cliente_dados_cultura.
+        columns:
+          - name: regiao
+            description: Região do país.
+            data_type: text
+          - name: uf
+            description: Unidade da Federação por extenso, em maiúsculas.
+            data_type: text
+          - name: nome_municipio
+            description: >
+              Nome do município em maiúsculas, sem código IBGE. Cruzar pelo
+              nome e pela UF.
+            data_type: text
+          - name: vinculo
+            description: MUNICIPAL, ESTADUAL, DISTRITAL ou COMUNITÁRIA.
+            data_type: text
+          - name: tipo_biblioteca
+            description: PÚBLICA ou COMUNITÁRIA.
+            data_type: text
+          - name: nome_da_biblioteca
+            description: Nome da biblioteca. Repete entre municípios.
+            data_type: text
+          - name: endereco
+            description: >
+              Endereço da biblioteca. Biblioteca comunitária pode funcionar na
+              casa de quem a mantém.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: bairro
+            description: Bairro da biblioteca.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: cep
+            description: CEP da biblioteca.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: versao
+            description: >
+              Dia do last_modified do recurso no CKAN; identifica a versão do
+              arquivo.
+            data_type: text
   # SIOP: a siop_execucao_dag consulta o SPARQL público do SIOP e grava a
   # execução da LOA de cada exercício em seeds.siop_execucao_orcamentaria, toda
   # coluna em texto (ADR 0012). Cada exercício substitui só a si mesmo.
@@ -4769,3 +4827,73 @@ sources:
           Aba "Recursos humanos" da ESTADIC 2014, suplemento de cultura (IBGE,
           base_cultura_ESTADIC_xls_2014.zip), uma linha por UF, toda coluna em
           texto, gravada pela ibge_perfil_dag (ADR 0012).
+      - name: areas_territoriais_mun
+        identifier: ibge_areas_territoriais_mun
+        description: >
+          Aba "AR_BR_MUN_2025" das áreas territoriais 2025 (IBGE,
+          AR_BR_RG_UF_RGINT_RGI_MUN_2025.xls): área em km² de cada município,
+          mais as duas áreas operacionais das lagoas do RS, toda coluna em texto,
+          gravada pela ibge_territorial_dag (ADR 0012).
+      - name: areas_territoriais_uf
+        identifier: ibge_areas_territoriais_uf
+        description: >
+          Aba "AR_BR_UF_2025" das áreas territoriais 2025 (IBGE,
+          AR_BR_RG_UF_RGINT_RGI_MUN_2025.xls), uma linha por UF, toda coluna em
+          texto, gravada pela ibge_territorial_dag (ADR 0012).
+      - name: regic_hierarquia
+        identifier: ibge_regic_hierarquia
+        description: >
+          Aba "Hierarquia e região" da REGIC 2018 (IBGE,
+          REGIC2018_Municipios_Hierarquia_e_regiao.xlsx), uma linha por
+          município, toda coluna em texto, gravada pela ibge_territorial_dag
+          (ADR 0012).
+      - name: regic_cidades
+        identifier: ibge_regic_cidades
+        description: >
+          Aba "Base de dados por Cidades" da REGIC 2018 (IBGE,
+          REGIC2018_Cidades_v2.xlsx), uma linha por cidade da REGIC (município
+          isolado ou arranjo populacional), com as variáveis VAR01 a VAR102, toda
+          coluna em texto, gravada pela ibge_territorial_dag (ADR 0012).
+      - name: regic_arranjos_populacionais
+        identifier: ibge_regic_arranjos_populacionais
+        description: >
+          Aba "Arranjos Populacionais" da REGIC 2018 (IBGE,
+          REGIC2018_Arranjos_Populacionais_v2.xlsx), uma linha por município
+          integrante de arranjo populacional, toda coluna em texto, gravada pela
+          ibge_territorial_dag (ADR 0012).
+      - name: composicao_rm
+        identifier: ibge_composicao_rm
+        description: >
+          Aba "Composição - Recortes Metropoli" da composição dos recortes
+          metropolitanos 2025 (IBGE, Composicao_RM_2025.xlsx), uma linha por
+          município em cada subcategoria de recorte, toda coluna em texto,
+          gravada pela ibge_territorial_dag (ADR 0012).
+      - name: composicao_au
+        identifier: ibge_composicao_au
+        description: >
+          Aba "Composição - Aglomerações Urban" da composição dos recortes
+          metropolitanos 2025 (IBGE, Composicao_RM_2025.xlsx), uma linha por
+          município em cada subcategoria de aglomeração urbana, toda coluna em
+          texto, gravada pela ibge_territorial_dag (ADR 0012).
+
+  - name: palmares
+    schema: seeds
+    description: >
+      Fundação Cultural Palmares: a lista de comunidades quilombolas
+      certificadas que a Palmares mantém num Google Sheets público, gravada pela
+      palmares_quilombos_dag (ADR 0012).
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier4
+        owner: minc-data-engineering
+    tables:
+      - name: quilombos_certificados
+        identifier: palmares_quilombos_certificados
+        description: >
+          Aba CERTIFICADAS da planilha de certidões de autodefinição
+          (TABELA_DE_CRQ_CERTIFICADAS.xlsx), uma linha por certidão, toda coluna
+          em texto, mais o número da linha na planilha (linha) e a versão
+          (versao, AAAA-MM-DD: o carimbo "ÚLTIMA ATUALIZAÇÃO" da aba DADOS). Cada
+          versão fica ao lado das anteriores, e recarregar a mesma versão a
+          substitui.
