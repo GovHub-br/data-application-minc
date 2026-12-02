@@ -115,10 +115,10 @@ def metas_html(n):
 HIST = {
 1: ["Quantos gestores, servidores e conselheiros de cultura passaram por formação continuada? E em quantos estados e municípios o Sistema Nacional de Cultura existe de verdade, com conselho, plano e fundo funcionando?",
     "A adesão e os componentes moram na Plataforma SNC; a formação, na ESCULT; a série histórica, na MUNIC e na ESTADIC do IBGE. No Data Lakehouse, MUNIC, ESTADIC, adesão ao SNC e Siconfi já viraram 60 tabelas prontas para consumo.",
-    "Ninguém sabe ainda o tamanho do universo: quantos gestores e conselheiros existem em cada ente. E ter um conselho no papel não é o mesmo que ele se reunir. Falta o critério que separa o institucionalizado do que está em funcionamento.",
+    "Ninguém sabe ainda quantos gestores e conselheiros existem em cada ente. E ter um conselho no papel não quer dizer que ele se reúna. Ainda falta o critério que separa uma coisa da outra.",
     "Trazer a Plataforma SNC, harmonizar o painel de 2026 com a série da MUNIC e usar o Siconfi como régua do financiamento da cultura."],
 2: ["O dinheiro do fomento chegou a quem precisava? Quanto da PNAB, da Lei Paulo Gustavo e da Rouanet foi pago a pessoas negras, indígenas, com deficiência e de territórios vulnerabilizados, e quantas pessoas receberam pela primeira vez?",
-    "A PNAB passa pelo TransfereGov, pelo CultBR e pelas contas do BB Gestão Ágil; a Rouanet, pelo SALIC. É o eixo mais avançado: 14 tabelas prontas, com resultados das Metas 3 e 5.",
+    "A PNAB passa pelo TransfereGov, pelo CultBR e pelas contas do BB Gestão Ágil; a Rouanet, pelo SALIC. É o eixo mais adiantado, com 14 tabelas prontas e resultados das Metas 3 e 5.",
     "Repasse não é pagamento. Território vulnerabilizado e primeiro acesso ainda não têm definição oficial, e o perfil de quem recebeu pela Lei Paulo Gustavo ficou nos sistemas de cada estado e município.",
     "Medir o primeiro acesso cruzando CPF e CNPJ entre as bases oficiais, como combinado com a SGE, e concluir a Meta 2, sobre o valor da PNAB."],
 3: ["Quantos mestres e mestras da cultura recebem fomento, e onde vivem? Culturas indígenas, de matriz africana e tradicionais estão nos instrumentos que protegem o patrimônio?",
@@ -130,7 +130,7 @@ HIST = {
     "Carga horária e formação dos docentes de Artes não aparecem nas bases abertas, e o dado individual só pode ser cruzado em sala segura.",
     "Testar a consulta automatizada ao SEDAP+ e trazer a base da ESCULT."],
 5: ["Quantos teatros, museus, bibliotecas, cinemas e centros culturais estão abertos em cada faixa de município? Eles são acessíveis? E quem os frequenta, especialmente nas classes D e E?",
-    "Em muitos cadastros: Ibram, SEFLI, Ancine, CNEFE, SEEC, Funarte e Cultura Viva. Salas da Ancine, CNEFE, Ibram e SIDRA já estão no Data Lakehouse.",
+    "Espalhado por muitos cadastros, do Ibram, da SEFLI, da Ancine, do CNEFE, da SEEC, da Funarte e do Cultura Viva. Salas da Ancine, CNEFE, Ibram e SIDRA já estão no Data Lakehouse.",
     "O que é um equipamento em funcionamento? Sem esse critério, um museu fechado conta igual a um aberto, e o mesmo espaço aparece em vários cadastros.",
     "Começar pela BiblioBR e caminhar para um cadastro único e georreferenciado, como proposto no Datathon."],
 6: ["Quanto a economia criativa pesa no PIB, e quanto ganha quem trabalha com cultura, com ou sem carteira assinada?",
@@ -138,8 +138,8 @@ HIST = {
     "A RAIS está retida desde setembro por questões de proteção de dados, e a informalidade não tem escala municipal.",
     "Avaliar com o Ministério do Trabalho o envio da RAIS já tratada e fechar as metas do eixo."],
 7: ["O fomento chega aos territórios de povos e comunidades tradicionais e às áreas de maior risco climático? Quanto o setor cultural emite, e quantos espaços estão preparados para eventos extremos?",
-    "Em bases que raramente conversam com a cultura: FUNAI, ICMBio, MJSP, AdaptaBrasil, CEMADEN, MapBiomas e SIRENE, além do cadastro de Pontos de Cultura.",
-    "Não há dado de emissões do setor cultural, nem registro de protocolos de risco climático nos estados e municípios. O escopo do eixo ainda está em definição.",
+    "Em bases que quase nunca conversam com a cultura, como FUNAI, ICMBio, MJSP, AdaptaBrasil, CEMADEN, MapBiomas e SIRENE, além do cadastro de Pontos de Cultura.",
+    "Ninguém mede as emissões do setor cultural, e os estados e municípios não registram protocolos de risco climático. O escopo do eixo ainda está sendo fechado.",
     "Começar pelo diagnóstico de vulnerabilidade cultural e climática proposto no Datathon, cruzando fomento, territórios tradicionais e risco."],
 8: ["Quanto da cultura brasileira está acessível em plataformas livres? Quantos acervos públicos já podem ser vistos online? E quantos autores recebem pelo uso digital de suas obras?",
     "No Mapas Culturais, no Tela Brasil, no Tainacan, na BN Digital e na pesquisa TIC Cultura. Para direitos autorais, no ECAD e nos relatórios das plataformas.",
@@ -167,14 +167,14 @@ corpo = f'''<section class="hero" data-enter>
 <div class="wrap" style="grid-template-columns:1.4fr 1fr;padding:56px 24px 64px">
 <div><span class="kicker">Plano Nacional de Cultura</span>
 <h1 class="titulo">Os 8 eixos do PNC</h1>
-<p>O novo Plano Nacional de Cultura organiza as políticas culturais em oito eixos estratégicos, construídos num processo de participação social territorial e digital. Cada eixo traz o que o plano propõe e o que o Data Lakehouse do MinC já tem para acompanhá-lo.</p></div>
+<p>O novo Plano Nacional de Cultura organiza as políticas culturais em oito eixos estratégicos, construídos num processo de participação social territorial e digital. Aqui, cada eixo conta o que o plano promete, o que se quer saber e o que o Data Lakehouse do MinC já consegue responder.</p></div>
 <div class="selo"><strong>Atravessam todos os eixos</strong>{" · ".join(TRANSV)}</div>
 </div></section>
 
 <section class="peach" style="padding:36px 0"><div class="wrap"><div class="rota rota-eixos">{indice}</div></div></section>
 
 <section style="padding-top:24px"><div class="wrap">{blocos}
-<div class="card" style="margin-top:40px"><h3>Como ler o mapeamento</h3><p>O mapeamento é uma etapa inicial: as fontes indicadas são referências preliminares, e o campo de informações necessárias é o que o monitoramento precisa, não a confirmação de que esses campos já existem nas bases. Disponibilidade, atualização, padronização e cobertura de cada fonte ainda serão avaliadas antes do cálculo dos indicadores. As metas são versões de trabalho do novo PNC, ainda não publicadas.</p></div>
+<div class="card" style="margin-top:40px"><h3>Como ler o mapeamento</h3><p>O mapeamento é um primeiro passo. As fontes indicadas são referências preliminares, e as informações necessárias dizem o que o monitoramento precisa, não o que as bases já têm. Antes de calcular qualquer indicador, ainda é preciso ver se cada fonte está disponível, atualizada e com cobertura suficiente. As metas são versões de trabalho do novo PNC e ainda não foram publicadas.</p></div>
 <p class="fonte-dado" style="margin-top:24px">Texto dos eixos: novo Plano Nacional de Cultura. Metas: mapeamento por meta do PNC (versões de trabalho). Situação dos dados: acompanhamento do GT Cultura em Números em 24/11/2026.</p>
 </div></section>
 '''

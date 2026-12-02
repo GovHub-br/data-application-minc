@@ -37,7 +37,7 @@ corpo = f'''<section class="hero" data-enter>
 <div class="quadro" style="margin-top:0"><header><span class="num">01</span><h2 class="titulo">O caminho</h2></header>
 <div class="rota tec-caminho">
 <a><b>API</b><strong>Cliente e DAG</strong><span>Fala com o sistema de origem e grava o dado cru, sem corrigir nada.</span></a>
-<a><b>Bronze</b><strong>Cópia fiel</strong><span>O dado como veio, tipado só o necessário.</span></a>
+<a><b>Bronze</b><strong>Cópia fiel</strong><span>O dado como veio, com o mínimo de tipagem.</span></a>
 <a><b>Silver</b><strong>Regras de negócio</strong><span>Limpeza e padronização de cada fonte.</span></a>
 <a><b>Interm.</b><strong>Cruzamento</strong><span>Junta fontes e transforma as Silvers.</span></a>
 <a><b>Gold</b><strong>Consumo</strong><span>O que painel, relatório e consulta leem.</span></a>
