@@ -186,5 +186,38 @@
     </div>
   </div>
 </footer>
+<script>
+// shortcut: abas e filtros só no cliente; sem JS a página segue com todos os quadros
+(() => {
+  const ids = ['q1','q2','q3','q4','q5'];
+  const rota = document.querySelectorAll('.rota a');
+  const quadros = ids.map(id => document.getElementById(id));
+  rota.forEach((a, i) => {
+    const q = quadros[i], nl = q.querySelectorAll('.lac').length, nc = q.querySelectorAll('.conf').length;
+    a.insertAdjacentHTML('beforeend', `<span class="cont">${nl ? `<i class="lac">${nl} LACUNA</i>` : ''}${nc ? `<i class="conf">${nc} A CONFERIR</i>` : ''}</span>`);
+  });
+  const ctrl = document.createElement('div');
+  ctrl.className = 'diag-ctrl';
+  ctrl.innerHTML = '<span>Destacar:</span><button data-f="" aria-pressed="true">Tudo</button><button data-f="lac" aria-pressed="false">Só lacunas</button><button data-f="conf" aria-pressed="false">Só a conferir</button><span class="sep"></span><button data-todos aria-pressed="false">Ver os cinco quadros</button>';
+  document.querySelector('.rota').after(ctrl);
+  const mostrar = id => {
+    const todos = id === 'todos';
+    quadros.forEach(q => q.hidden = !todos && q.id !== id);
+    rota.forEach((a, i) => a.classList.toggle('ativo', !todos && ids[i] === id));
+    ctrl.querySelector('[data-todos]').setAttribute('aria-pressed', todos);
+    history.replaceState(null, '', '#' + id);
+  };
+  rota.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); mostrar(ids[i]); quadros[i].scrollIntoView({behavior: 'smooth'}); }));
+  ctrl.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-todos')) return mostrar('todos');
+    document.body.classList.remove('filtro-lac', 'filtro-conf');
+    if (b.dataset.f) document.body.classList.add('filtro-' + b.dataset.f);
+    ctrl.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  const h = location.hash.slice(1);
+  mostrar(ids.includes(h) || h === 'todos' ? h : 'q1');
+})();
+</script>
 </body>
 </html>
