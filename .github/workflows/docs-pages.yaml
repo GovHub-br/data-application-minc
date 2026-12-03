@@ -1,39 +1,46 @@
 # Publica o site de documentação no GitHub Pages.
 #
-# O build roda OFFLINE, a partir do acervo versionado em docs-pages/src/_data/.
-# Não precisa de VPN, de banco nem de credencial — é por isso que este workflow
-# funciona e o antigo `dbt_docs` nunca funcionou.
+# O site mora em docs-pages/web/. O build (docs-pages/web/build.py) regenera as
+# páginas que saem do acervo versionado em docs-pages/src/_data/ e busca no
+# GitHub os PRs aceitos mais recentes para "Últimas entregas". Não precisa de
+# VPN, de banco nem de credencial além do token do próprio workflow.
 #
-# PRÉ-REQUISITO, uma vez: em Settings → Pages, mudar a origem de "Deploy from a
-# branch" para "GitHub Actions". Enquanto o Pages estiver servindo a branch
-# gh-pages, o deploy por artefato não tem para onde ir.
+# O site publicado é sempre o da branch `site`: quem edita o site faz push
+# nela, sem PR para a main. As últimas entregas se atualizam sozinhas porque o
+# build roda também a cada push na main (todo merge) e uma vez por dia.
+#
+# PRÉ-REQUISITO, uma vez: em Settings → Pages, origem "GitHub Actions"; e em
+# Settings → Environments → github-pages, a branch `site` liberada para deploy.
 name: Site de documentação
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "docs-pages/**"
-      - ".github/workflows/docs-pages.yaml"
+    branches: [main, site]
   pull_request:
     paths:
       - "docs-pages/**"
       - ".github/workflows/docs-pages.yaml"
+  schedule:
+    - cron: "0 9 * * *"
   workflow_dispatch:
 
 concurrency:
-  group: docs-pages-${{ github.ref }}
+  group: docs-pages-${{ github.event_name == 'pull_request' && github.ref || 'site' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
+      # Fora de PR, o site vem sempre da branch `site`.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'site' }}
 
       - uses: actions/setup-python@v7
         with:
@@ -42,12 +49,12 @@ jobs:
       - name: Instalar dependências do site
         run: pip install -r docs-pages/requirements.txt
 
-      # Só o build. A coleta roda na máquina de quem edita, e o acervo é
-      # versionado — assim o CI nunca precisa de rede nem de banco.
+      # A coleta do acervo roda na máquina de quem edita (make docs-collect).
+      # Aqui só se buscam os PRs aceitos, com o token do workflow.
       - name: Construir
-        run: |
-          cd docs-pages
-          PYTHONPATH=. python -m tooling.build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python docs-pages/web/build.py
 
       - uses: actions/upload-pages-artifact@v5
         with:
@@ -56,7 +63,7 @@ jobs:
   deploy:
     name: Publicar
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
