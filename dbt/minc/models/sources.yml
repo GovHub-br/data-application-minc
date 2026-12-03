@@ -4342,6 +4342,169 @@ sources:
               [NÃO VERIFICADO] Coluna sem descrição na origem (fonte de API, sem dicionário
               de dados).
             data_type: text
+  - name: ancine_dados_abertos
+    schema: seeds
+    description: >
+      Cadastro de salas de exibição e complexos registrados na ANCINE, como a
+      agência o publica nos dados abertos, gravado pela ancine_salas_exibicao_dag
+      (ADR 0012). Fica separado da source ancine porque mora no schema seeds.
+    meta:
+      openmetadata:
+        domain: Cultura.Audiovisual
+        tier: Tier.Tier4
+        owner: minc-data-engineering
+    tables:
+      - name: salas_exibicao
+        identifier: ancine_salas_exibicao
+        description: >
+          Uma linha por sala em cada versão do arquivo, toda coluna em texto, mais
+          o número da linha no arquivo (linha) e a versão (versao). Cada versão
+          fica ao lado das anteriores, e recarregar a mesma versão a substitui.
+          Não tem código IBGE: o município vem por nome e UF do complexo.
+        columns:
+          - name: linha
+            description: Número da linha no arquivo (o cabeçalho é a 1). Dentro de uma versão, identifica a sala.
+            data_type: text
+          - name: nome_sala
+            description: Nome da sala no complexo (SALA 01, SALA VIP...).
+            data_type: text
+          - name: registro_sala
+            description: Número de registro da sala na ANCINE. Vazio nas salas NÃO ENCONTRADA.
+            data_type: text
+          - name: cnpj_sala
+            description: CNPJ da sala. ../- nas salas NÃO ENCONTRADA.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: situacao_sala
+            description: EM FUNCIONAMENTO, FECHADO, FECHADO TEMPORARIAMENTE ou NÃO ENCONTRADA.
+            data_type: text
+          - name: data_situacao_sala
+            description: Data da situação da sala, dd/mm/aaaa.
+            data_type: text
+          - name: data_inicio_funcionamento_sala
+            description: Data de início de funcionamento da sala, dd/mm/aaaa.
+            data_type: text
+          - name: assentos_sala
+            description: Número de assentos da sala.
+            data_type: text
+          - name: assentos_cadeirantes
+            description: Espaços para cadeirantes.
+            data_type: text
+          - name: assentos_mobilidade_reduzida
+            description: Assentos para pessoas com mobilidade reduzida.
+            data_type: text
+          - name: assentos_obesidade
+            description: Assentos para pessoas obesas.
+            data_type: text
+          - name: acesso_assentos_com_rampa
+            description: >
+              SIM ou NÃO: os assentos acessíveis têm rampa.
+            data_type: text
+          - name: acesso_sala_com_rampa
+            description: >
+              SIM ou NÃO: a sala tem acesso por rampa.
+            data_type: text
+          - name: banheiros_acessiveis
+            description: >
+              SIM ou NÃO: há banheiros acessíveis.
+            data_type: text
+          - name: nome_complexo
+            description: Nome do complexo, o cinema que reúne as salas.
+            data_type: text
+          - name: registro_complexo
+            description: Número de registro do complexo na ANCINE.
+            data_type: text
+          - name: situacao_complexo
+            description: EM FUNCIONAMENTO, FECHADO ou FECHADO TEMPORARIAMENTE.
+            data_type: text
+          - name: data_situacao_complexo
+            description: Data da situação do complexo, dd/mm/aaaa.
+            data_type: text
+          - name: pagina_eletronica_complexo
+            description: Página do complexo na internet, como digitada.
+            data_type: text
+          - name: endereco_complexo
+            description: Logradouro do complexo.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: numero_endereco_complexo
+            description: Número do endereço do complexo.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: complemento_complexo
+            description: Complemento do endereço do complexo.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: bairro_complexo
+            description: Bairro do complexo.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: municipio_complexo
+            description: Município do complexo, em maiúsculas, sem código IBGE. Vazio em 25 linhas.
+            data_type: text
+          - name: cep_complexo
+            description: CEP do complexo.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: uf_complexo
+            description: Sigla da UF do complexo. Vazia nas mesmas linhas sem município.
+            data_type: text
+          - name: complexo_itinerante
+            description: >
+              SIM ou NÃO: cinema itinerante.
+            data_type: text
+          - name: operacao_usual
+            description: COMERCIAL, NÃO COMERCIAL, NÃO COMERCIAL CINECLUBE ou NAO INFORMADO.
+            data_type: text
+          - name: nome_exibidor
+            description: Razão social do exibidor. Em microempresa (ME, EIRELI, MEI) costuma ser o nome de uma pessoa.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: registro_exibidor
+            description: Número de registro do exibidor na ANCINE.
+            data_type: text
+          - name: cnpj_exibidor
+            description: CNPJ do exibidor.
+            data_type: text
+            meta:
+              openmetadata:
+                tags:
+                  - PII.Sensitive
+          - name: situacao_exibidor
+            description: REGULAR ou IRREGULAR.
+            data_type: text
+          - name: nome_grupo_exibidor
+            description: Grupo exibidor (CINEMARK, CINÉPOLIS...) ou NÃO PERTENCE A NENHUM GRUPO EXIBIDOR.
+            data_type: text
+          - name: versao
+            description: >
+              Versão do arquivo, AAAA-MM-DD: o dia do Last-Modified do servidor da ANCINE, em Brasília.
+            data_type: text
+          - name: dt_ingest
+            description: Momento da carga, ISO 8601 com fuso.
+            data_type: text
+
   - name: ibge_sidra
     schema: ibge_sidra
     description: >

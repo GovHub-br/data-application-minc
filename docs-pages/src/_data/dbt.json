@@ -22,6 +22,28 @@
       "linhas_sql": 11
     },
     {
+      "nome": "bronze_salas_exibicao",
+      "dominio": "ancine",
+      "camada": "bronze",
+      "meta": null,
+      "caminho": "dbt/minc/models/ancine/bronze_salas_exibicao.sql",
+      "descricao": "Camada Bronze — cópia fiel de seeds.ancine_salas_exibicao, sem cast, filtro nem join (ADR 0010). Uma linha por sala em cada versão do arquivo; toda coluna chega como texto, inclusive CNPJ, nome do exibidor e endereço do complexo.",
+      "colunas": [],
+      "colunas_descritas": 0,
+      "testes": 0,
+      "tags": [
+        "ancine",
+        "ancine_salas",
+        "bronze"
+      ],
+      "materializacao": "",
+      "depende_de": [],
+      "sources": [
+        "ancine_dados_abertos.salas_exibicao"
+      ],
+      "linhas_sql": 8
+    },
+    {
       "nome": "silver_consulta",
       "dominio": "ancine",
       "camada": "silver",
@@ -67,6 +89,137 @@
       ],
       "sources": [],
       "linhas_sql": 144
+    },
+    {
+      "nome": "silver_salas_exibicao",
+      "dominio": "ancine",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/ancine/silver_salas_exibicao.sql",
+      "descricao": "Camada Silver — as salas de exibição e complexos registrados na ANCINE, tipados, na versão mais recente do arquivo. Uma linha por sala, e não por cinema: o complexo reúne várias salas, e as colunas dele se repetem em cada uma. Guarda também as salas fechadas; contar o que funciona é filtrar situacao_sala = 'EM FUNCIONAMENTO'. Não tem código IBGE: o município vem por nome e UF do complexo. Sem CNPJ, nome do exibidor nem endereço, que ficam na bronze. Lida de bronze_salas_exibicao.",
+      "colunas": [
+        {
+          "nome": "linha",
+          "descricao": "Número da linha no arquivo (o cabeçalho é a 1). Identifica a sala dentro da versão; registro_sala não, porque vem vazio nas salas não encontradas."
+        },
+        {
+          "nome": "registro_sala",
+          "descricao": "Número de registro da sala na ANCINE. Nulo nas salas NÃO ENCONTRADA; único quando preenchido."
+        },
+        {
+          "nome": "nome_sala",
+          "descricao": "Nome da sala no complexo (SALA 01, SALA VIP...)."
+        },
+        {
+          "nome": "situacao_sala",
+          "descricao": "Situação da sala. É a coluna que o Eixo 5 usa para contar salas em funcionamento; a situação do complexo e a do exibidor dizem outra coisa."
+        },
+        {
+          "nome": "data_situacao_sala",
+          "descricao": "Data da situação da sala. Nula quando não é data de calendário."
+        },
+        {
+          "nome": "data_inicio_funcionamento_sala",
+          "descricao": "Data de início de funcionamento da sala."
+        },
+        {
+          "nome": "assentos_sala",
+          "descricao": "Número de assentos da sala."
+        },
+        {
+          "nome": "assentos_cadeirantes",
+          "descricao": "Espaços para cadeirantes. Nulo quando a ANCINE não informa."
+        },
+        {
+          "nome": "assentos_mobilidade_reduzida",
+          "descricao": "Assentos para pessoas com mobilidade reduzida. Nulo quando não informado."
+        },
+        {
+          "nome": "assentos_obesidade",
+          "descricao": "Assentos para pessoas obesas. Nulo quando não informado."
+        },
+        {
+          "nome": "acesso_assentos_com_rampa",
+          "descricao": "Os assentos acessíveis têm acesso por rampa (SIM vira true)."
+        },
+        {
+          "nome": "acesso_sala_com_rampa",
+          "descricao": "A sala tem acesso por rampa."
+        },
+        {
+          "nome": "banheiros_acessiveis",
+          "descricao": "O complexo tem banheiros acessíveis."
+        },
+        {
+          "nome": "nome_complexo",
+          "descricao": "Nome do complexo, o cinema que reúne as salas."
+        },
+        {
+          "nome": "registro_complexo",
+          "descricao": "Número de registro do complexo na ANCINE. Repete em cada sala do complexo."
+        },
+        {
+          "nome": "situacao_complexo",
+          "descricao": "Situação do complexo."
+        },
+        {
+          "nome": "data_situacao_complexo",
+          "descricao": "Data da situação do complexo."
+        },
+        {
+          "nome": "pagina_eletronica_complexo",
+          "descricao": "Página do complexo na internet, como digitada. O 'HTTP://' sozinho, que o cadastro usa como vazio, vira nulo."
+        },
+        {
+          "nome": "municipio_complexo",
+          "descricao": "Município do complexo, em maiúsculas e com acento, sem código IBGE. Casar com o IBGE é por nome e UF, na intermediate; Campos dos Goitacazes (RJ) não casa, porque o IBGE escreve Goytacazes. Nulo em 25 salas, todas fora de funcionamento."
+        },
+        {
+          "nome": "uf_complexo",
+          "descricao": "Sigla da UF do complexo. Nula nas mesmas salas sem município."
+        },
+        {
+          "nome": "complexo_itinerante",
+          "descricao": "O complexo é um cinema itinerante."
+        },
+        {
+          "nome": "operacao_usual",
+          "descricao": "COMERCIAL, NÃO COMERCIAL ou NÃO COMERCIAL CINECLUBE. O 'NAO INFORMADO' da origem vira nulo."
+        },
+        {
+          "nome": "registro_exibidor",
+          "descricao": "Número de registro do exibidor na ANCINE. Identifica o exibidor no lugar do CNPJ e da razão social, que ficam na bronze."
+        },
+        {
+          "nome": "situacao_exibidor",
+          "descricao": "Situação do exibidor na ANCINE."
+        },
+        {
+          "nome": "nome_grupo_exibidor",
+          "descricao": "Grupo exibidor (CINEMARK, CINÉPOLIS...), ou NÃO PERTENCE A NENHUM GRUPO EXIBIDOR, que é informação e fica."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão do arquivo: o dia do Last-Modified do servidor da ANCINE, em Brasília. A mesma em todas as linhas."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga."
+        }
+      ],
+      "colunas_descritas": 27,
+      "testes": 17,
+      "tags": [
+        "ancine",
+        "ancine_salas",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_salas_exibicao"
+      ],
+      "sources": [],
+      "linhas_sql": 89
     },
     {
       "nome": "bronze_serie_sgs",
@@ -70747,11 +70900,11 @@
   ],
   "dominios": {
     "ancine": {
-      "modelos": 2,
-      "testes": 3,
+      "modelos": 4,
+      "testes": 20,
       "camadas": {
-        "bronze": 1,
-        "silver": 1
+        "bronze": 2,
+        "silver": 2
       }
     },
     "bacen": {
@@ -74159,6 +74312,17 @@
       ]
     },
     {
+      "nome": "ancine_dados_abertos",
+      "schema": "seeds",
+      "descricao": "Cadastro de salas de exibição e complexos registrados na ANCINE, como a agência o publica nos dados abertos, gravado pela ancine_salas_exibicao_dag (ADR 0012). Fica separado da source ancine porque mora no schema seeds.",
+      "tabelas": [
+        {
+          "nome": "salas_exibicao",
+          "descricao": "Uma linha por sala em cada versão do arquivo, toda coluna em texto, mais o número da linha no arquivo (linha) e a versão (versao). Cada versão fica ao lado das anteriores, e recarregar a mesma versão a substitui. Não tem código IBGE: o município vem por nome e UF do complexo."
+        }
+      ]
+    },
+    {
       "nome": "ibge_sidra",
       "schema": "ibge_sidra",
       "descricao": "Catálogo do SIDRA/IBGE (pesquisas, agregados, metadados, períodos e localidades), como a ibge_agregados_dag grava a partir da API de Agregados v3. Lido pelos modelos de models/ibge_sidra/.",
@@ -74360,9 +74524,9 @@
     }
   ],
   "totais": {
-    "modelos": 935,
-    "testes": 1435,
-    "com_descricao": 934,
-    "sources": 823
+    "modelos": 937,
+    "testes": 1452,
+    "com_descricao": 936,
+    "sources": 824
   }
 }
