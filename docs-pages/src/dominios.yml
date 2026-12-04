@@ -323,7 +323,9 @@ dominios:
   - slug: ancine_salas
     rotulo: Salas de cinema
     subtitulo: O cadastro de salas de exibição e complexos que a ANCINE publica
-    sem_modelos: true
+    # Os modelos moram em models/ancine/, ao lado da captação: a tag ancine_salas
+    # separa os dois deste domínio.
+    tags: [ancine_salas]
     contexto: |
       O Eixo 5 do Cultura em Números conta as salas de cinema em
       funcionamento em cada município. O script do eixo lia uma planilha da
@@ -335,9 +337,11 @@ dominios:
       ANCINE publica nos dados abertos e guarda cada versão que encontra ao
       lado das anteriores. A versão é a data em que a ANCINE alterou o
       arquivo, a mesma que o portal de dados abertos mostra. Buscar de novo a
-      mesma versão a substitui. Ainda não há tabela de uso final: o cadastro
-      está carregado no schema seeds e espera o modelo que vai contar as
-      salas.
+      mesma versão a substitui. A silver_salas_exibicao fica só com a versão
+      mais recente, dá a cada coluna o seu tipo (data, número ou sim e não) e
+      deixa de fora o CNPJ, o nome do exibidor e o endereço do complexo, que
+      a contagem de salas não usa. Ainda não há tabela de uso final: contar
+      as salas por município é a etapa seguinte.
     perguntas:
       - Quantas salas de cinema estão em funcionamento em cada município e em cada estado?
       - Quantos municípios têm ao menos uma sala de cinema funcionando?
@@ -354,19 +358,21 @@ dominios:
       retrato atual, filtre a maior versao. O registro da sala vem vazio nas
       salas que a ANCINE marcou como não encontradas; dentro de uma versão,
       quem identifica a sala é a coluna linha, o número da linha no arquivo.
-      O arquivo não traz o código IBGE: o município vem só por nome e UF do
-      complexo, em maiúsculas, e juntar com outras bases por município exige
-      casar o nome antes. Na versão de 06/11/2026, comparando sem acento com a
+      Na silver, sim e não viram verdadeiro e falso, o "HTTP://" sozinho que
+      o cadastro usa como página vazia e o "NAO INFORMADO" da operação usual
+      viram nulos, e as datas viram datas. O arquivo não traz o código IBGE:
+      o município vem só por nome e UF do complexo, em maiúsculas, e juntar
+      com outras bases por município exige casar o nome antes. Na versão de 06/11/2026, comparando sem acento com a
       lista de municípios do IBGE, só Campos dos Goitacazes (RJ), com 5 salas
       em funcionamento, não casa: o IBGE escreve Goytacazes. As 25 linhas sem
       município são todas de salas fora de funcionamento. Datas vêm como
-      dd/mm/aaaa e números como texto, do jeito que estão no arquivo. Cinemas
+      dd/mm/aaaa e números como texto na tabela do seeds e na bronze. Cinemas
       itinerantes também fazem parte do cadastro. O cadastro traz ainda o
       CNPJ da sala e do exibidor, o nome do exibidor, que em microempresas
       costuma ser o nome de uma pessoa, e o endereço do complexo. São dados
-      públicos de empresas e ficam na tabela como vieram, mas a contagem de
-      salas não usa essas colunas: quem for publicar ou cruzar a tabela
-      decide antes o que fazer com elas.
+      públicos de empresas e ficam como vieram na tabela do seeds e na
+      bronze, mas não na silver: quem precisar deles para publicar ou cruzar
+      decide antes o que fazer com eles.
 
   - slug: iphan
     rotulo: Patrimônio imaterial e diversidade linguística

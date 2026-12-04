@@ -1,0 +1,197 @@
+version: 2
+
+# ancine, cadastro de salas de exibição (#215): a ancine_salas_exibicao_dag grava
+# o arquivo de salas e complexos dos dados abertos da ANCINE em
+# seeds.ancine_salas_exibicao (ADR 0012), toda coluna em texto, cada versão ao
+# lado das anteriores. bronze_salas_exibicao é a cópia fiel; silver_salas_exibicao
+# tipa, fica só com a versão mais recente e deixa de fora o CNPJ, o nome do
+# exibidor e o endereço. Fica num arquivo próprio para não se misturar com a
+# captação do schema.yml; a tag ancine_salas seleciona os dois modelos.
+models:
+  - name: bronze_salas_exibicao
+    description: >
+      Camada Bronze — cópia fiel de seeds.ancine_salas_exibicao, sem cast, filtro
+      nem join (ADR 0010). Uma linha por sala em cada versão do arquivo; toda
+      coluna chega como texto, inclusive CNPJ, nome do exibidor e endereço do
+      complexo.
+    config:
+      tags:
+        - bronze
+        - ancine
+        - ancine_salas
+      meta:
+        openmetadata:
+          domain: Cultura.Audiovisual
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+          tags:
+            - PII.Sensitive
+
+  - name: silver_salas_exibicao
+    description: >
+      Camada Silver — as salas de exibição e complexos registrados na ANCINE,
+      tipados, na versão mais recente do arquivo. Uma linha por sala, e não por
+      cinema: o complexo reúne várias salas, e as colunas dele se repetem em cada
+      uma. Guarda também as salas fechadas; contar o que funciona é filtrar
+      situacao_sala = 'EM FUNCIONAMENTO'. Não tem código IBGE: o município vem
+      por nome e UF do complexo. Sem CNPJ, nome do exibidor nem endereço, que
+      ficam na bronze. Lida de bronze_salas_exibicao.
+    config:
+      tags:
+        - silver
+        - ancine
+        - ancine_salas
+      meta:
+        openmetadata:
+          domain: Cultura.Audiovisual
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: linha
+        description: >
+          Número da linha no arquivo (o cabeçalho é a 1). Identifica a sala dentro
+          da versão; registro_sala não, porque vem vazio nas salas não
+          encontradas.
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: registro_sala
+        description: >
+          Número de registro da sala na ANCINE. Nulo nas salas NÃO ENCONTRADA;
+          único quando preenchido.
+        data_type: bigint
+        tests:
+          - unique
+      - name: nome_sala
+        description: Nome da sala no complexo (SALA 01, SALA VIP...).
+        data_type: text
+      - name: situacao_sala
+        description: >
+          Situação da sala. É a coluna que o Eixo 5 usa para contar salas em
+          funcionamento; a situação do complexo e a do exibidor dizem outra coisa.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - EM FUNCIONAMENTO
+                  - FECHADO
+                  - FECHADO TEMPORARIAMENTE
+                  - NÃO ENCONTRADA
+      - name: data_situacao_sala
+        description: Data da situação da sala. Nula quando não é data de calendário.
+        data_type: date
+      - name: data_inicio_funcionamento_sala
+        description: Data de início de funcionamento da sala.
+        data_type: date
+      - name: assentos_sala
+        description: Número de assentos da sala.
+        data_type: integer
+      - name: assentos_cadeirantes
+        description: Espaços para cadeirantes. Nulo quando a ANCINE não informa.
+        data_type: integer
+      - name: assentos_mobilidade_reduzida
+        description: Assentos para pessoas com mobilidade reduzida. Nulo quando não informado.
+        data_type: integer
+      - name: assentos_obesidade
+        description: Assentos para pessoas obesas. Nulo quando não informado.
+        data_type: integer
+      - name: acesso_assentos_com_rampa
+        description: Os assentos acessíveis têm acesso por rampa (SIM vira true).
+        data_type: boolean
+        tests:
+          - not_null
+      - name: acesso_sala_com_rampa
+        description: A sala tem acesso por rampa.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: banheiros_acessiveis
+        description: O complexo tem banheiros acessíveis.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: nome_complexo
+        description: Nome do complexo, o cinema que reúne as salas.
+        data_type: text
+      - name: registro_complexo
+        description: Número de registro do complexo na ANCINE. Repete em cada sala do complexo.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: situacao_complexo
+        description: Situação do complexo.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: [EM FUNCIONAMENTO, FECHADO, FECHADO TEMPORARIAMENTE]
+      - name: data_situacao_complexo
+        description: Data da situação do complexo.
+        data_type: date
+      - name: pagina_eletronica_complexo
+        description: >
+          Página do complexo na internet, como digitada. O 'HTTP://' sozinho, que
+          o cadastro usa como vazio, vira nulo.
+        data_type: text
+      - name: municipio_complexo
+        description: >
+          Município do complexo, em maiúsculas e com acento, sem código IBGE. Casar
+          com o IBGE é por nome e UF, na intermediate; Campos dos Goitacazes (RJ)
+          não casa, porque o IBGE escreve Goytacazes. Nulo em 25 salas, todas fora
+          de funcionamento.
+        data_type: text
+      - name: uf_complexo
+        description: Sigla da UF do complexo. Nula nas mesmas salas sem município.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG, MS, MT, PA, PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO]
+      - name: complexo_itinerante
+        description: O complexo é um cinema itinerante.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: operacao_usual
+        description: >
+          COMERCIAL, NÃO COMERCIAL ou NÃO COMERCIAL CINECLUBE. O 'NAO INFORMADO'
+          da origem vira nulo.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: [COMERCIAL, NÃO COMERCIAL, NÃO COMERCIAL CINECLUBE]
+      - name: registro_exibidor
+        description: >
+          Número de registro do exibidor na ANCINE. Identifica o exibidor no lugar
+          do CNPJ e da razão social, que ficam na bronze.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: situacao_exibidor
+        description: Situação do exibidor na ANCINE.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: [REGULAR, IRREGULAR]
+      - name: nome_grupo_exibidor
+        description: >
+          Grupo exibidor (CINEMARK, CINÉPOLIS...), ou NÃO PERTENCE A NENHUM GRUPO EXIBIDOR,
+          que é informação e fica.
+        data_type: text
+      - name: versao
+        description: >
+          Versão do arquivo: o dia do Last-Modified do servidor da ANCINE, em
+          Brasília. A mesma em todas as linhas.
+        data_type: date
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: Momento da carga.
+        data_type: timestamp with time zone
+        tests:
+          - not_null
