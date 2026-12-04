@@ -18556,6 +18556,83 @@
       "linhas_sql": 33
     },
     {
+      "nome": "int_siconfi_transferegov",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt\\minc\\models\\intermediate\\int_siconfi_transferegov.sql",
+      "descricao": "Camada Intermediate — os planos de ação do Fundo a Fundo (TransfereGov, silver_plano_acao_minc) com o programa (silver_programa_minc) e o ente recebedor do SICONFI (silver_entes), pelo código IBGE.\n\nCruza as fontes e não decide nada: qual programa é PNAB Ciclo 1 ou 2 e qual situação do plano conta como adesão é regra e fica na Gold. Plano sem ente no SICONFI fica com as colunas do ente nulas.\nGRÃO: uma linha por plano de ação (id_plano_acao).",
+      "colunas": [
+        {
+          "nome": "id_plano_acao",
+          "descricao": "Identificador do plano de ação no TransfereGov. Chave do modelo."
+        },
+        {
+          "nome": "id_programa",
+          "descricao": "Identificador do programa no TransfereGov. Exemplos: 60, 61 e 62 são a PNAB Ciclo 1; 111 e 112, a PNAB Ciclo 2."
+        },
+        {
+          "nome": "codigo_programa",
+          "descricao": "Código do programa no TransfereGov (14 dígitos)."
+        },
+        {
+          "nome": "nome_programa",
+          "descricao": "Nome do programa, como o TransfereGov escreve."
+        },
+        {
+          "nome": "ano_programa",
+          "descricao": "Ano do programa no TransfereGov."
+        },
+        {
+          "nome": "situacao_plano_acao",
+          "descricao": "Situação do plano no TransfereGov (AUTORIZADO, ADITIVACAO_SOLICITADA, EM_REPLANEJAMENTO, REJEITADO, EM_ELABORACAO etc.), sem filtro."
+        },
+        {
+          "nome": "valor_total_plano_acao",
+          "descricao": "Valor total do plano de ação, em reais nominais. É a coluna que o Painel PNAB soma como \"Valor do Plano\"."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município. O relationships com silver_entes é warn, e não error: o left join mantém o plano sem ente, e o teste só avisa quando isso acontece."
+        },
+        {
+          "nome": "tipo_ente",
+          "descricao": "Tipo do ente recebedor no TransfereGov ('ESTADO' ou 'MUNICIPIO')."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente em silver_entes."
+        },
+        {
+          "nome": "sigla_uf",
+          "descricao": "Sigla da UF do ente."
+        },
+        {
+          "nome": "esfera",
+          "descricao": "Esfera do ente em silver_entes ('E', 'D' ou 'M')."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Sigla da região em silver_entes ('NO', 'NE', 'CO', 'SE', 'SU')."
+        }
+      ],
+      "colunas_descritas": 13,
+      "testes": 5,
+      "tags": [
+        "intermediate",
+        "siconfi",
+        "transferegov"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_entes",
+        "silver_plano_acao_minc",
+        "silver_programa_minc"
+      ],
+      "sources": [],
+      "linhas_sql": 33
+    },
+    {
       "nome": "bronze_bcr_acoes_de_salvaguarda",
       "dominio": "iphan",
       "camada": "bronze",
@@ -70816,10 +70893,10 @@
       }
     },
     "intermediate": {
-      "modelos": 4,
-      "testes": 11,
+      "modelos": 5,
+      "testes": 16,
       "camadas": {
-        "intermediate": 4
+        "intermediate": 5
       }
     },
     "iphan": {
@@ -74360,9 +74437,9 @@
     }
   ],
   "totais": {
-    "modelos": 935,
-    "testes": 1442,
-    "com_descricao": 934,
+    "modelos": 936,
+    "testes": 1447,
+    "com_descricao": 935,
     "sources": 823
   }
 }
