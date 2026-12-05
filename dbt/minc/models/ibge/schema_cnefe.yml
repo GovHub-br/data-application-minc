@@ -1,0 +1,147 @@
+version: 2
+
+# ibge, CNEFE do Censo 2022 (#214): a ibge_cnefe_2022_dag carrega no
+# seeds.ibge_cnefe_2022 os endereços das espécies 4 (estabelecimento de ensino) e
+# 6 (estabelecimento de outras finalidades), com as 16 colunas que o Eixo 5 lê
+# (ADR 0012), toda coluna em texto. bronze_cnefe_2022 é a cópia fiel;
+# silver_cnefe_2022 tipa. Fica num arquivo próprio para não se misturar com a
+# MUNIC e a ESTADIC do schema.yml; a tag cnefe seleciona os dois modelos. As
+# descrições vêm do dicionário do IBGE (Dicionario_CNEFE_Censo_2022.xls). Nenhuma
+# coluna é dado pessoal: as espécies carregadas não incluem domicílio.
+models:
+  - name: bronze_cnefe_2022
+    description: >
+      Camada Bronze — cópia fiel de seeds.ibge_cnefe_2022, sem cast, filtro nem
+      join (ADR 0010). Uma linha por endereço numa espécie; toda coluna chega como
+      texto.
+    config:
+      tags:
+        - bronze
+        - ibge
+        - cnefe
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+
+  - name: silver_cnefe_2022
+    description: >
+      Camada Silver — os endereços de estabelecimento de ensino e de outras
+      finalidades que o recenseador encontrou no Censo 2022, tipados. Uma linha
+      por endereço numa espécie, e não por estabelecimento: o mesmo endereço
+      aparece uma vez em cada espécie que tem, e a linha traz um nome só, mesmo
+      quando no endereço há mais de um estabelecimento. A espécie 6 reúne tudo o
+      que não é domicílio, escola, saúde, agropecuária, religião ou obra: a
+      tabela não diz quais estabelecimentos são culturais. Lida de
+      bronze_cnefe_2022.
+    config:
+      tags:
+        - silver
+        - ibge
+        - cnefe
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: cod_unico_endereco
+        description: >
+          Código único do endereço no CNEFE. Sozinho não identifica a linha: com
+          cod_especie, sim (teste cnefe_2022_endereco_especie_unico).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: cod_especie
+        description: >
+          Espécie do endereço, pelo dicionário do IBGE: 4 é estabelecimento de
+          ensino (e não "em funcionamento", como diz o README do Eixo 5) e 6 é
+          estabelecimento de outras finalidades.
+        data_type: smallint
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [4, 6]
+                quote: false
+      - name: cod_uf
+        description: Código IBGE da UF, 2 dígitos.
+        data_type: smallint
+        tests:
+          - not_null
+      - name: uf
+        description: Sigla da UF, tirada da pasta do FTP do IBGE.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG, MS, MT, PA, PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO]
+      - name: cod_municipio
+        description: Código IBGE do município, 7 dígitos (macro codigo_municipio_ibge).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: cod_setor
+        description: >
+          Código do setor censitário de 2022, 16 caracteres; o último é o P de
+          setor provisório. Texto, por causa da letra.
+        data_type: text
+      - name: cep
+        description: CEP, 8 dígitos. Texto, para manter o zero à esquerda.
+        data_type: text
+      - name: dsc_localidade
+        description: Localidade (bairro, vila, comunidade), sem acento.
+        data_type: text
+      - name: nom_tipo_seglogr
+        description: Tipo do logradouro (RUA, AVENIDA, RODOVIA...).
+        data_type: text
+      - name: nom_titulo_seglogr
+        description: Título do logradouro (GENERAL, SAO, DOUTOR...). Nulo quando não há.
+        data_type: text
+      - name: nom_seglogr
+        description: Nome do logradouro, sem acento.
+        data_type: text
+      - name: num_endereco
+        description: >
+          Número no logradouro. Nulo no endereço sem número, que a origem grava
+          como 0 com o modificador SN.
+        data_type: integer
+      - name: dsc_modificador
+        description: Modificador do número (SN quando não há número, KM, A, B...).
+        data_type: text
+      - name: latitude
+        description: Latitude, em graus decimais. A precisão depende de nv_geo_coord.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: longitude
+        description: Longitude, em graus decimais. A precisão depende de nv_geo_coord.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: nv_geo_coord
+        description: >
+          Nível de geocodificação, pelo dicionário do IBGE: 1 é a coordenada
+          original do endereço no Censo 2022; 2, a coordenada modificada
+          (apartamentos num mesmo número); 3, a estimada (endereço sem coordenada
+          ou com coordenada inválida); 4, a da face de quadra; 5, a da
+          localidade; 6, a do setor censitário.
+        data_type: smallint
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+                quote: false
+      - name: dsc_estabelecimento
+        description: >
+          Nome do estabelecimento, como o recenseador escreveu, sem acento e sem
+          padronização.
+        data_type: text
+      - name: dt_ingest
+        description: Momento da carga da UF.
+        data_type: timestamp with time zone
+        tests:
+          - not_null
