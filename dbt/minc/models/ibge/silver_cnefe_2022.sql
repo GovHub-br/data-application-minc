@@ -48,14 +48,8 @@ select
         else {{ bronze_inteiro(texto_limpo("num_endereco")) }}
     end as num_endereco,
     {{ texto_limpo("dsc_modificador") }} as dsc_modificador,
-    case
-        when {{ texto_limpo("latitude") }} ~ '^-?[0-9]+(\.[0-9]+)?$'
-        then {{ texto_limpo("latitude") }}::numeric
-    end as latitude,
-    case
-        when {{ texto_limpo("longitude") }} ~ '^-?[0-9]+(\.[0-9]+)?$'
-        then {{ texto_limpo("longitude") }}::numeric
-    end as longitude,
+    {{ bronze_numerico(texto_limpo("latitude")) }} as latitude,
+    {{ bronze_numerico(texto_limpo("longitude")) }} as longitude,
     {{ bronze_inteiro(texto_limpo("nv_geo_coord"), "smallint") }} as nv_geo_coord,
     {{ texto_limpo("dsc_estabelecimento") }} as dsc_estabelecimento,
     {{ bronze_timestamptz("dt_ingest") }} as dt_ingest
