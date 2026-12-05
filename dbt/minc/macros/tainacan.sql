@@ -14,7 +14,7 @@
 {% macro tainacan_texto(chave, formulario="formulario") -%}
     {%- set v = texto_limpo(formulario ~ " -> '" ~ chave ~ "' ->> 'value_as_string'") -%}
     case
-        when {{ v }} ~* '^[[:space:]-]*n[ãa]o informad[oa][[:space:]-]*$'
+        when {{ v }} ~* '^[[:space:]-]*n[ãaÃA]o informad[oaOA][[:space:]-]*$'
         then null
         else {{ v }}
     end
