@@ -418,7 +418,10 @@ def test_toda_colecao_tem_source_bronze_e_schema_yml(fonte: str) -> None:
 
     pasta = _MODELOS / fonte
     modelos = {p.stem for p in pasta.glob("*.sql")}
-    assert modelos == {f"bronze_{e}" for e in colecoes}
+    # A silver só existe para a fonte que já a tem; as duas camadas, uma por coleção.
+    silvers = {m for m in modelos if m.startswith("silver_")}
+    assert modelos - silvers == {f"bronze_{e}" for e in colecoes}
+    assert silvers in (set(), {f"silver_{e}" for e in colecoes})
     for entidade in colecoes:
         sql = (pasta / f"bronze_{entidade}.sql").read_text(encoding="utf-8")
         assert f'source("{fonte}", "{entidade}")' in sql
