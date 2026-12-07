@@ -172,3 +172,499 @@ models:
         tier: Tier.Tier3
         owner: minc-data-engineering
     columns: *colunas_tainacan_ibram
+
+  - name: silver_cadastro_museus
+    description: >
+      Camada Silver — o Cadastro Nacional de Museus (coleção 208 do cadastro.museus.gov.br), um item publicado por linha, com o formulário
+      aberto em colunas e tipado. Lida de bronze_cadastro_museus.
+    config:
+      tags:
+        - silver
+        - ibram
+        - tainacan
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: item_id
+        description: "Id do item no WordPress (post ID). Único na coleção."
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: colecao_id
+        description: "Id da coleção no Tainacan."
+        data_type: bigint
+        tests:
+          - not_null
+      - name: slug
+        description: "Slug do item na URL."
+        data_type: text
+      - name: url
+        description: "Endereço público do item."
+        data_type: text
+      - name: status
+        description: "Status de publicação; sem autenticação a API só devolve publish."
+        data_type: text
+      - name: criado_em
+        description: "Data de criação do item, convertida do formato do idioma da instância."
+        data_type: date
+      - name: modificado_em
+        description: "Data da última modificação do item."
+        data_type: date
+      - name: titulo
+        description: "Nome do Museu. Campo `titulo` do formulário."
+        data_type: text
+      - name: descricao
+        description: "Descrição. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `descricao` do formulário."
+        data_type: text
+      - name: location_latitude
+        description: "Localização: latitude em graus decimais."
+        data_type: numeric
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: location_longitude
+        description: "Localização: longitude em graus decimais."
+        data_type: numeric
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: acessibilidade_fisica
+        description: "Infraestrutura para pessoas com dificuldade de locomoção. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `acessibilidade_fisica` do formulário."
+        data_type: text[]
+      - name: esfera
+        description: "Esfera administrativa. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `esfera` do formulário."
+        data_type: text
+      - name: mus_status
+        description: "Status do Museu. Campo `mus_status` do formulário."
+        data_type: text
+      - name: mus_tipo
+        description: "Tipo do Museu. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `mus_tipo` do formulário."
+        data_type: text
+      - name: mus_tipo_tematica
+        description: "Temática do Museu. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `mus_tipo_tematica` do formulário."
+        data_type: text
+      - name: museu_matriz
+        description: "Museu Matriz. Campo `museu-matriz` do formulário."
+        data_type: text
+      - name: site
+        description: "Site. Múltipla escolha, um valor por elemento. Campo `site-4` do formulário."
+        data_type: text[]
+      - name: email
+        description: "E-mail para divulgação. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `email` do formulário."
+        data_type: text[]
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: telefone
+        description: "Telefone. Múltipla escolha, um valor por elemento. Campo `telefone` do formulário."
+        data_type: text[]
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: logradouro
+        description: "Logradouro. Campo `logradouro` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: numero
+        description: "Número. Campo `numero-2` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: complemento
+        description: "Complemento. Campo `complemento-2` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: infraestrutura_para_pessoas_com_deficiencias_auditivas_e_ou_vis
+        description: "Infraestrutura para pessoas com deficiências auditivas e/ou visuais. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `infraestrutura-para-pessoas-com-deficiencias-auditivas-e-ou-visuais` do formulário."
+        data_type: text[]
+      - name: infraestrutura_para_atendimento_a_turistas_estrangeiros
+        description: "Infraestrutura para atendimento a turistas estrangeiros. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `infraestrutura-para-atendimento-a-turistas-estrangeiros` do formulário."
+        data_type: text[]
+      - name: instalacoes_basicas_e_servicos
+        description: "O museu possui: Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `instalacoes-basicas-e-servicos` do formulário."
+        data_type: text[]
+      - name: publicos_especificos_com_atividades_educativas_ou_culturais
+        description: "O museu promove atividades educativas e culturais para públicos específicos? Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `publicos-especificos-com-atividades-educativas-ou-culturais` do formulário."
+        data_type: text[]
+      - name: cnpj
+        description: "CNPJ. Campo `cnpj` do formulário."
+        data_type: text
+      - name: data_de_previsao_de_abertura
+        description: "No caso de museu fechado ou em implantação, informe o mês e o ano previstos para sua abertura. Campo `data-de-previsao-de-abertura` do formulário."
+        data_type: text
+      - name: dias_e_horarios_de_abertura_para_o_publico
+        description: "Dias e horários de abertura para o público. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `dias-e-horarios-de-abertura-para-o-publico` do formulário."
+        data_type: text
+      - name: valor_da_entrada
+        description: "Valor da entrada. Múltipla escolha, um valor por elemento. Campo `valor-da-entrada` do formulário."
+        data_type: text[]
+      - name: observacoes_sobre_a_cobranca_da_entrada
+        description: "Observações sobre a cobrança da entrada. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `observacoes-sobre-a-cobranca-da-entrada` do formulário."
+        data_type: text
+      - name: capacidade_de_publico_do_teatro_ou_auditorio
+        description: "Capacidade de público do teatro/auditório. Campo `capacidade-de-publico-do-teatro-ou-auditorio` do formulário."
+        data_type: bigint
+      - name: disponibilidade_de_arquivo_historico
+        description: "Sobre existência de arquivo histórico. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `disponibilidade-de-arquivo-historico` do formulário."
+        data_type: text
+      - name: redes_sociais
+        description: "Redes Sociais. Campo `redes-sociais-3` do formulário."
+        data_type: text
+      - name: ano_de_abertura
+        description: "Ano de abertura. Campo `ano-de-abertura` do formulário."
+        data_type: bigint
+      - name: instrumento_de_criacao
+        description: "Instrumento de criação. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `instrumento-de-criacao` do formulário."
+        data_type: text
+      - name: instituicao_mantenedora
+        description: "Instituição mantenedora. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `instituicao-mantenedora` do formulário."
+        data_type: text
+      - name: contrato_da_gestao
+        description: "Tipo de contrato da gestão. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `contrato-da-gestao` do formulário."
+        data_type: text
+      - name: o_museu_possui_contrato_para_gestao
+        description: "O museu possui contrato para gestão? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-contrato-para-gestao` do formulário."
+        data_type: text
+      - name: qualificacoes_da_contratada
+        description: "Qualificações da contratada. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `qualificacoes-da-contratada` do formulário."
+        data_type: text
+      - name: quantas_pessoas_trabalham_no_museu
+        description: "Total de pessoas que trabalham no museu. Campo `quantas-pessoas-trabalham-no-museu` do formulário."
+        data_type: bigint
+      - name: total_de_funcionarios_terceirizados_do_museu
+        description: "Total de funcionários terceirizados do museu. Campo `total-de-funcionarios-terceirizados-do-museu` do formulário."
+        data_type: bigint
+      - name: o_museu_possui_estagiarios
+        description: "O museu possui estagiários? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-estagiarios` do formulário."
+        data_type: text
+      - name: o_museu_possui_possui_regimento_interno
+        description: "O museu possui Regimento Interno? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-possui-regimento-interno` do formulário."
+        data_type: text
+      - name: o_museu_possui_plano_museologico
+        description: "O museu possui Plano Museológico? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-plano-museologico` do formulário."
+        data_type: text
+      - name: o_museu_e_de_carater_comunitario
+        description: "O museu é de caráter comunitário? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-e-de-carater-comunitario` do formulário."
+        data_type: text
+      - name: total_de_bens_culturais
+        description: "Total de bens culturais museológicos. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `total-de-bens-culturais` do formulário."
+        data_type: text
+      - name: instrumentos_de_documentacao_de_acervos_utilizados
+        description: "Instrumentos de documentação de acervos utilizados. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `instrumentos-de-documentacao-de-acervos-utilizados` do formulário."
+        data_type: text[]
+      - name: o_museu_possui_politica_de_aquisicao_de_acervo
+        description: "O museu possui Política de Aquisição de Acervo? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-politica-de-aquisicao-de-acervo` do formulário."
+        data_type: text
+      - name: o_museu_possui_politica_de_decarte_do_acervo
+        description: "O museu possui Política de Descarte do Acervo? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-politica-de-decarte-do-acervo` do formulário."
+        data_type: text
+      - name: taxonomia
+        description: "Tipologia do acervo. Múltipla escolha, um valor por elemento. Campo `taxonomia` do formulário."
+        data_type: text[]
+      - name: tipo_de_manejo_da_unidade_de_conservacao
+        description: "Tipo de manejo da unidade de conservação. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `tipo-de-manejo-da-unidade-de-conservacao` do formulário."
+        data_type: text
+      - name: estado_do_acervo_material
+        description: "Com relação ao acervo do museu virtual. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `estado-do-acervo-material` do formulário."
+        data_type: text
+      - name: informacoes_adicionais_de_contato
+        description: "Informações Adicionais de Contato. Campo `informacoes-adicionais-de-contato` do formulário."
+        data_type: text
+      - name: bairro
+        description: "Bairro. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `bairro-3` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: cep
+        description: "CEP. Campo `cep-4` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: o_museu_possui_voluntarios
+        description: "O museu possui voluntários? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-possui-voluntarios` do formulário."
+        data_type: text
+      - name: a_entrada_ao_museu_e_cobrada
+        description: "A entrada ao museu é cobrada? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `a-entrada-ao-museu-e-cobrada` do formulário."
+        data_type: text
+      - name: outras_infraestruturas_para_pessoas_com_dificuldade_de_locomoca
+        description: "Se houver, informe outras infraestruturas para pessoas com dificuldade de locomoção. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `outras-infraestruturas-para-pessoas-com-dificuldade-de-locomocao` do formulário."
+        data_type: text[]
+      - name: outras_infraestrutura_para_pessoas_com_deficiencias_auditivas_e
+        description: "Se houver, informe outras infraestruturas para pessoas com deficiências auditivas e/ou visuais. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `outras-infraestrutura-para-pessoas-com-deficiencias-auditivas-e-ou-visuais` do formulário."
+        data_type: text[]
+      - name: infraestrutura_para_atendimento_a_turistas_estrangeiros_2
+        description: "Se houver, informe outras infraestruturas para atendimento a turistas estrangeiros. Múltipla escolha, um valor por elemento. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `infraestrutura-para-atendimento-a-turistas-estrangeiros-2` do formulário."
+        data_type: text[]
+      - name: disponibilidade_de
+        description: "Sobre existência de biblioteca. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `disponibilidade-de` do formulário."
+        data_type: text
+      - name: o_museu_promove_visitas_com_guia_mediador_monitor_educador_orie
+        description: "O museu promove visitas com guia/mediador/monitor/educador/orientador? O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `o-museu-promove-visitas-com-guia-mediador-monitor-educador-orientador` do formulário."
+        data_type: text
+      - name: numero_do_documento_de_criacao
+        description: "Descrição do instrumento de criação. O marcador \"- NÃO INFORMADO -\" vira nulo. Campo `numero-do-documento-de-criacao` do formulário."
+        data_type: text
+      - name: registrado
+        description: "REGISTRADO. Campo `registrado` do formulário."
+        data_type: text
+      - name: codigo_identificador_ibram
+        description: "Código Identificador Ibram. Campo `codigo-identificador-ibram-2` do formulário."
+        data_type: text
+      - name: se_houver_informe_outros_publicos_especificos
+        description: "Se houver, informe outros públicos específicos. Múltipla escolha, um valor por elemento. Campo `se-houver-informe-outros-publicos-especificos` do formulário."
+        data_type: text[]
+      - name: uf
+        description: "UF. Campo `uf` do formulário."
+        data_type: text
+      - name: municipio
+        description: "Município. Campo `municipio` do formulário."
+        data_type: text
+      - name: cadastrado
+        description: "CADASTRADO. Campo `cadastrado` do formulário."
+        data_type: text
+      - name: brasiliana
+        description: "BRASILIANA. Campo `brasiliana` do formulário."
+        data_type: text
+      - name: vinculo_federal
+        description: "Vinculo federal. Campo `vinculo-federal` do formulário."
+        data_type: text
+      - name: arquitetura
+        description: "Arquitetura. Campo `arquitetura` do formulário."
+        data_type: text
+      - name: dt_ingest
+        description: "Quando o run converteu a coleção em Parquet."
+        data_type: timestamp with time zone
+  - name: silver_cadastro_pontos_de_memoria
+    description: >
+      Camada Silver — os Pontos de Memória (coleção 179824 do cadastro.museus.gov.br), um item publicado por linha, com o formulário
+      aberto em colunas e tipado. Lida de bronze_cadastro_pontos_de_memoria.
+    config:
+      tags:
+        - silver
+        - ibram
+        - tainacan
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: item_id
+        description: "Id do item no WordPress (post ID). Único na coleção."
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: colecao_id
+        description: "Id da coleção no Tainacan."
+        data_type: bigint
+        tests:
+          - not_null
+      - name: slug
+        description: "Slug do item na URL."
+        data_type: text
+      - name: url
+        description: "Endereço público do item."
+        data_type: text
+      - name: status
+        description: "Status de publicação; sem autenticação a API só devolve publish."
+        data_type: text
+      - name: criado_em
+        description: "Data de criação do item, convertida do formato do idioma da instância."
+        data_type: date
+      - name: modificado_em
+        description: "Data da última modificação do item."
+        data_type: date
+      - name: titulo
+        description: "Ponto de Memória. Campo `titulo-8` do formulário."
+        data_type: text
+      - name: descricao
+        description: "Histórico de atuação. Campo `descricao-8` do formulário."
+        data_type: text
+      - name: estado
+        description: "Estado. Campo `estado` do formulário."
+        data_type: text
+      - name: tipo_de_entidade
+        description: "Tipo de Entidade. Campo `tipo-de-entidade` do formulário."
+        data_type: text
+      - name: data_de_criacao
+        description: "Data de Criação. Campo `data-de-criacao` do formulário."
+        data_type: date
+      - name: natureza_juridica
+        description: "Natureza Jurídica. Campo `natureza-juridica` do formulário."
+        data_type: text
+      - name: endereco_da_sede
+        description: "Endereço da Sede. Campo `endereco-da-sede` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: e_mail_da_sede
+        description: "E-mail da sede. Campo `e-mail-da-sede` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: nome_do_responsavel_pelo_coletivo
+        description: "Nome do responsável pelo coletivo. Campo `nome-do-responsavel-pelo-coletivo` do formulário."
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: tematica
+        description: "Temática. Múltipla escolha, um valor por elemento. Campo `tematica` do formulário."
+        data_type: text[]
+      - name: breve_historia_sobre_o_ponto_de_memoria
+        description: "Breve história sobre o Ponto de Memória. Campo `breve-historia-sobre-o-ponto-de-memoria` do formulário."
+        data_type: text
+      - name: publico_alvo_das_acoes_promovidas
+        description: "Público-alvo das ações promovidas. Campo `publico-alvo-das-acoes-promovidas` do formulário."
+        data_type: text
+      - name: breve_descricao_do_acervo
+        description: "Breve descrição do Acervo. Campo `breve-descricao-do-acervo` do formulário."
+        data_type: text
+      - name: relacao_com_a_comunidade_de_referencia
+        description: "Relação com a comunidade de referência. Campo `relacao-com-a-comunidade-de-referencia` do formulário."
+        data_type: text
+      - name: o_ponto_possui_sede_propria
+        description: "O ponto possui sede própria? Campo `o-ponto-possui-sede-propria` do formulário."
+        data_type: text
+      - name: o_espaco_da_sede_e_aberto_ao_publico
+        description: "O espaço da sede é aberto ao público? Campo `o-espaco-da-sede-e-aberto-ao-publico` do formulário."
+        data_type: text
+      - name: o_ponto_ja_realizou_o_inventario_participativo
+        description: "O Ponto já realizou o Inventário Participativo? Campo `o-ponto-ja-realizou-o-inventario-participativo` do formulário."
+        data_type: text
+      - name: o_ponto_possui_acervo
+        description: "O Ponto possui Acervo? Campo `o-ponto-possui-acervo` do formulário."
+        data_type: text
+      - name: acervos
+        description: "Acervo. Múltipla escolha, um valor por elemento. Campo `acervos` do formulário."
+        data_type: text[]
+      - name: o_acervo_ja_foi_inventariado
+        description: "O Acervo já foi inventariado? Campo `o-acervo-ja-foi-inventariado` do formulário."
+        data_type: text
+      - name: o_ponto_possui_acervos_digitais
+        description: "O ponto possui acervos digitais? Campo `o-ponto-possui-acervos-digitais` do formulário."
+        data_type: text
+      - name: o_ponto_promove_atividades_regulares
+        description: "O ponto promove atividades regulares? Campo `o-ponto-promove-atividades-regulares` do formulário."
+        data_type: text
+      - name: quais_atividades
+        description: "Quais atividades? Campo `quais-atividades` do formulário."
+        data_type: text
+      - name: a_entidade_promove_acoes_de_capacitacao
+        description: "A entidade promove ações de Capacitação? Campo `a-entidade-promove-acoes-de-capacitacao` do formulário."
+        data_type: text
+      - name: quais_acoes_de_capacitacao
+        description: "Quais ações de Capacitação? Campo `quais-acoes-de-capacitacao` do formulário."
+        data_type: text
+      - name: o_ponto_promove_eventos_abertos_ao_publico
+        description: "O ponto promove eventos abertos ao público? Campo `o-ponto-promove-eventos-abertos-ao-publico` do formulário."
+        data_type: text
+      - name: quais_eventos
+        description: "Quais eventos? Campo `quais-eventos` do formulário."
+        data_type: text
+      - name: ja_foi_contemplado_em_algum_edital_do_ibram
+        description: "Já foi contemplado em algum edital do IBRAM? Campo `ja-foi-contemplado-em-algum-edital-do-ibram` do formulário."
+        data_type: text
+      - name: quais_editais_do_ibram
+        description: "Quais editais do IBRAM? Campo `quais-editais-do-ibram` do formulário."
+        data_type: text
+      - name: contemplado_em_outros_editais_publico_ou_privado
+        description: "Contemplado em outros editais públicos ou privados? Campo `contemplado-em-outros-editais-publico-ou-privado` do formulário."
+        data_type: text
+      - name: contemplado_em_quais_outros_editais
+        description: "Contemplado em quais outros editais? Campo `contemplado-em-quais-outros-editais` do formulário."
+        data_type: text
+      - name: os_integrantes_participaram_de_acao_do_ibram
+        description: "Os integrantes participaram de ação do IBRAM? Campo `os-integrantes-participaram-de-acao-do-ibram` do formulário."
+        data_type: text
+      - name: data_da_acao
+        description: "Data da ação. Campo `data-da-acao` do formulário."
+        data_type: date
+      - name: participaram_de_capacitacao_de_outra_instituicao
+        description: "Participaram de capacitação de outra instituição? Campo `participaram-de-capacitacao-de-outra-instituicao` do formulário."
+        data_type: text
+      - name: qual_capacitacao
+        description: "Qual capacitação? Campo `qual-capacitacao` do formulário."
+        data_type: text
+      - name: data_da_capacitacao
+        description: "Data da capacitação. Campo `data-da-capacitacao` do formulário."
+        data_type: date
+      - name: o_ponto_faz_parte_de_alguma_rede
+        description: "O ponto faz parte de alguma Rede? Campo `o-ponto-faz-parte-de-alguma-rede` do formulário."
+        data_type: text
+      - name: qual_rede
+        description: "Qual Rede? Campo `qual-rede` do formulário."
+        data_type: text
+      - name: qual_acao
+        description: "Qual ação? Campo `qual-acao` do formulário."
+        data_type: text
+      - name: o_ponto_possui_parceria_com_poder_publico
+        description: "O ponto possui parcerias com poder público? Campo `o-ponto-possui-parceria-com-poder-publico` do formulário."
+        data_type: text
+      - name: qual_parceria_com_poder_publico
+        description: "Quais parcerias com poder público? Campo `qual-parceria-com-poder-publico` do formulário."
+        data_type: text
+      - name: o_ponto_possui_parceria_com_instituicoes_privadas
+        description: "O ponto possui parcerias com instituições privadas? Campo `o-ponto-possui-parceria-com-instituicoes-privadas` do formulário."
+        data_type: text
+      - name: quais_parcerias_com_instituicoes_privadas
+        description: "Quais parcerias com instituições privadas? Campo `quais-parcerias-com-instituicoes-privadas` do formulário."
+        data_type: text
+      - name: o_ponto_tem_participacao_ativa_em_conselhos
+        description: "O Ponto tem participação ativa em conselhos? Campo `o-ponto-tem-participacao-ativa-em-conselhos` do formulário."
+        data_type: text
+      - name: quais_conselhos
+        description: "Quais conselhos? Campo `quais-conselhos` do formulário."
+        data_type: text
+      - name: cargo_do_responsavel
+        description: "Cargo do responsável. Múltipla escolha, um valor por elemento. Campo `cargo-do-responsavel` do formulário."
+        data_type: text[]
+      - name: redes_sociais
+        description: "Redes sociais. Campo `redes-sociais` do formulário."
+        data_type: text
+      - name: endereco_do_site
+        description: "Endereço do site. Campo `endereco-do-site` do formulário."
+        data_type: text
+      - name: localizacao_latitude
+        description: "Localização: latitude em graus decimais."
+        data_type: numeric
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: localizacao_longitude
+        description: "Localização: longitude em graus decimais."
+        data_type: numeric
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: dt_ingest
+        description: "Quando o run converteu a coleção em Parquet."
+        data_type: timestamp with time zone
