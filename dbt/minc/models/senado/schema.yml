@@ -1,9 +1,11 @@
 version: 2
 
 # senado, na estrutura do ADR 0010: bronze_<entidade> é a cópia fiel do que a
-# senado_legislacao_dag grava em senado.<entidade> a partir do raw do MinIO.
-# `arquivos` é nome genérico demais, então leva a fonte no nome
-# (bronze_senado_arquivos), como bronze_siconfi_paginas.
+# senado_legislacao_dag grava em senado.<entidade> a partir do raw do MinIO, e
+# silver_<entidade> tipa e fica com a última carga de cada listagem e de cada
+# norma. `arquivos` é nome genérico demais, então leva a fonte no nome
+# (bronze_senado_arquivos e silver_senado_arquivos), como bronze_siconfi_paginas.
+# Nenhuma coluna é dado pessoal: são atos públicos.
 models:
   - name: bronze_legislacao_lista
     description: >
@@ -79,3 +81,435 @@ models:
         domain: Cultura.Indicadores
         tier: Tier.Tier3
         owner: minc-data-engineering
+
+  - name: silver_senado_arquivos
+    description: >
+      Camada Silver — o registro do que a senado_legislacao_dag carregou na
+      bronze, tipado: de que requisição veio cada arquivo do raw, quando foi
+      buscado na API, quantos documentos a API devolveu e quantas linhas
+      entraram. Lida de bronze_senado_arquivos.
+
+      GRÃO: uma linha por arquivo do raw carregado (arquivo).
+
+      PARA QUE SERVE: diz qual arquivo vale nas outras silvers do senado (a
+      listagem mais recente de cada tipo e ano, o detalhe mais recente de cada
+      norma) e permite conferir que nenhuma linha se perdeu.
+    config:
+      tags:
+        - silver
+        - senado
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: arquivo
+        description: Key no raw do arquivo (a que ele teria inteiro, mesmo quando foi gravado em partes).
+        data_type: text
+        tests:
+          - unique
+          - not_null
+      - name: entidade
+        description: legislacao_lista ou legislacao_detalhe.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [legislacao_lista, legislacao_detalhe]
+      - name: ano
+        description: >
+          Ano da partição da key (ano=AAAA). Na listagem é o ano pedido; no
+          detalhe, o ano da listagem de onde a norma veio.
+        data_type: integer
+        tests:
+          - not_null
+      - name: tipo_listagem
+        description: >
+          Tipo pedido à API (LEI, LCP ou DEC): da partição tipo= na listagem, e da
+          requisição no detalhe (o tipo da listagem de onde a norma veio).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LEI, LCP, DEC]
+      - name: norma_id
+        description: Id da norma, da partição id= da key. Só no detalhe; nulo na listagem.
+        data_type: bigint
+      - name: partes
+        description: Em quantos objetos do MinIO o arquivo estava (1, ou as partes).
+        data_type: integer
+      - name: itens_na_origem
+        description: Quantos documentos a API devolveu, contados na ingestão.
+        data_type: integer
+      - name: linhas
+        description: Linhas que a carga pôs em legislacao_lista ou legislacao_detalhe.
+        data_type: integer
+      - name: linhas_secoes
+        description: Linhas que a carga pôs em legislacao_detalhe_secoes. Só no detalhe.
+        data_type: integer
+      - name: requisicao
+        description: Path e parâmetros da requisição à API.
+        data_type: jsonb
+      - name: status_http
+        description: Status HTTP da resposta (a DAG só grava 200).
+        data_type: integer
+      - name: buscado_em
+        description: Quando a resposta foi buscada na API.
+        data_type: timestamp with time zone
+        tests:
+          - not_null
+      - name: run_id
+        description: Run da senado_legislacao_dag que buscou a resposta.
+        data_type: text
+      - name: resposta_sem_documentos
+        description: A resposta da API sem os documentos (cabeçalho e metadados).
+        data_type: jsonb
+      - name: carga_run_id
+        description: Run que carregou o arquivo na bronze.
+        data_type: text
+      - name: carregado_em
+        description: Quando o arquivo entrou na bronze.
+        data_type: timestamp with time zone
+
+  - name: silver_legislacao_lista
+    description: >
+      Camada Silver — as leis, leis complementares e decretos federais (com e
+      sem número) que o Senado lista por tipo e ano de assinatura, com a
+      ementa, tipados. Lida de bronze_legislacao_lista, só da listagem mais
+      recente de cada tipo e ano (silver_senado_arquivos): a DAG lista de novo
+      o ano corrente a cada run e guarda todas as listagens, e aqui a norma
+      aparece uma vez. Norma que sai da listagem do Senado sai daqui.
+
+      GRÃO: uma linha por norma (id).
+
+      PARA QUE SERVE: contar normas por tipo e ano e triar pela ementa (Eixo 3,
+      Resultado 5). Os decretos sem número (tipo DEC-sn: nomeação, utilidade
+      pública e afins) vêm junto com os numerados; separe pelo tipo. Todas as
+      normas estão aqui, do tema ou não: a escolha do que é patrimônio,
+      arquivo ou memória é da Gold.
+    config:
+      tags:
+        - silver
+        - senado
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_arquivo || '|' || _item"
+    columns:
+      - name: id
+        description: Código da norma no Senado; é o id do detalhe (/legislacao/{id}).
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_legislacao_detalhe')
+                field: id
+              config:
+                severity: warn
+      - name: tipo
+        description: >
+          Sigla do tipo da norma: LEI-n (lei ordinária), LCP (lei complementar),
+          DEC-n (decreto numerado) ou DEC-sn (decreto sem número).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LEI-n, LCP, DEC-n, DEC-sn]
+              config:
+                severity: warn
+      - name: descricao
+        description: Nome do tipo da norma, como o Senado escreve.
+        data_type: text
+      - name: numero
+        description: >
+          Número da norma, como o Senado escreve (sem ponto). Nulo nos decretos
+          sem número. Texto: é rótulo, não quantidade.
+        data_type: text
+      - name: norma
+        description: Identificador da norma (tipo-número-data, como LEI-8313-1991-12-23).
+        data_type: text
+      - name: norma_nome
+        description: Nome da norma por extenso (normaNome na API), como "Lei nº 8.313 de 23/12/1991".
+        data_type: text
+      - name: ementa
+        description: Ementa da norma.
+        data_type: text
+      - name: data_assinatura
+        description: Data de assinatura. dd/mm/aaaa na origem; data que não existe fica nula.
+        data_type: date
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: ano_assinatura
+        description: Ano de assinatura; é o ano da listagem.
+        data_type: integer
+        tests:
+          - not_null
+      - name: apelido
+        description: >
+          Apelidos da norma, separados por vírgula; o primeiro é o próprio
+          identificador (norma).
+        data_type: text
+      - name: sequencia
+        description: >
+          Sequencial da assinatura na data. Só nos decretos sem número, que se
+          identificam pela data e por ele.
+        data_type: integer
+      - name: complemento
+        description: >
+          Complemento que a API manda em algumas normas. A coluna é criada pela
+          carga quando a API a manda; nula se não existir na origem.
+        data_type: text
+      - name: tipo_listagem
+        description: Tipo pedido à API na listagem (LEI, LCP ou DEC).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LEI, LCP, DEC]
+      - name: ano_listagem
+        description: Ano pedido à API na listagem.
+        data_type: integer
+        tests:
+          - not_null
+      - name: _arquivo
+        description: Key no raw da listagem de onde a linha veio (a mais recente do tipo e ano).
+        data_type: text
+        tests:
+          - not_null
+      - name: _item
+        description: Posição da norma na resposta, a partir de 1.
+        data_type: integer
+      - name: buscado_em
+        description: Quando a listagem foi buscada na API.
+        data_type: timestamp with time zone
+      - name: run_id
+        description: Run da senado_legislacao_dag que buscou a listagem.
+        data_type: text
+
+  - name: silver_legislacao_detalhe
+    description: >
+      Camada Silver — o detalhe de cada norma federal (identificação, ementa,
+      observação), tipado. Lida de bronze_legislacao_detalhe, só do detalhe
+      registrado de buscado_em mais recente de cada norma
+      (silver_senado_arquivos). Cada norma é baixada uma vez, então as
+      alterações que ela sofrer depois não aparecem.
+
+      GRÃO: uma linha por norma (id).
+
+      PARA QUE SERVE: dá a URL da norma no normas.leg.br e a observação. As
+      publicações, as alterações, a indexação e a classe temática de cada norma
+      estão em silver_legislacao_detalhe_secoes, ligadas por id. Pode haver
+      norma que não está mais na listagem mais recente; para ficar só com as
+      listadas, ligue com silver_legislacao_lista pelo id.
+    config:
+      tags:
+        - silver
+        - senado
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: id
+        description: Código da norma no Senado.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_legislacao_lista')
+                field: id
+              config:
+                severity: warn
+      - name: tipo
+        description: Sigla do tipo da norma (LEI-n, LCP, DEC-n, DEC-sn).
+        data_type: text
+      - name: descricao
+        description: Nome do tipo da norma.
+        data_type: text
+      - name: numero
+        description: Número da norma, como o Senado escreve. Nulo nos decretos sem número.
+        data_type: text
+      - name: norma
+        description: Identificador da norma (tipo-número-data).
+        data_type: text
+      - name: norma_nome
+        description: Nome da norma por extenso.
+        data_type: text
+      - name: data_assinatura
+        description: Data de assinatura. dd/mm/aaaa na origem; data que não existe fica nula.
+        data_type: date
+      - name: apelido
+        description: Apelidos da norma, separados por vírgula.
+        data_type: text
+      - name: url_documento
+        description: Link da norma no normas.leg.br (LexML).
+        data_type: text
+      - name: sequencia
+        description: Sequencial da assinatura na data, nos decretos sem número.
+        data_type: integer
+      - name: situacao
+        description: >
+          Código de situação da norma (identificacao.situacao), sem
+          documentação na API. Em 07/12/2026 só aparecia "R", em 12.634 das
+          40.199 normas. A coluna é criada pela carga; nula se não existir na
+          origem.
+        data_type: text
+      - name: complemento
+        description: >
+          Complemento da identificação, quando a API o manda (o mesmo campo
+          da listagem). A coluna é criada pela carga; nula se não existir na
+          origem.
+        data_type: text
+      - name: lista
+        description: >
+          Campo lista do detalhe, sem documentação na API: um termo curto
+          citado na norma (sigla, evento ou nome, como "ECO-92"), em 1.247
+          decretos de 1988 a 1998 em 07/12/2026. A coluna é criada pela carga;
+          nula se não existir na origem.
+        data_type: text
+      - name: ementa
+        description: Ementa da norma.
+        data_type: text
+      - name: observacao
+        description: Observação do Senado (autoria, projeto de origem). Quase sempre vazia.
+        data_type: text
+      - name: data_atualizacao
+        description: >
+          Quando o Senado atualizou o registro da norma (dataAtualizacao na API),
+          se a API a manda. A coluna é criada pela carga; nula se não existir na
+          origem.
+        data_type: timestamp with time zone
+      - name: tipo_listagem
+        description: Tipo da listagem de onde a norma veio (LEI, LCP ou DEC).
+        data_type: text
+      - name: ano_listagem
+        description: Ano da listagem de onde a norma veio.
+        data_type: integer
+      - name: _arquivo
+        description: Key no raw do detalhe que vale para a norma.
+        data_type: text
+        tests:
+          - unique
+          - not_null
+      - name: buscado_em
+        description: Quando o detalhe foi buscado na API.
+        data_type: timestamp with time zone
+      - name: run_id
+        description: Run da senado_legislacao_dag que buscou o detalhe.
+        data_type: text
+
+  - name: silver_legislacao_detalhe_secoes
+    description: >
+      Camada Silver — os elementos das seções do detalhe de cada norma,
+      tipados: publicacoes, vides (normas posteriores que alteram,
+      regulamentam ou revogam a norma), edivs (normas anteriores
+      relacionadas), disps (dispositivos), catalogo e indexacao (frases de
+      indexação) e classes (classe temática do Senado). Lida de
+      bronze_legislacao_detalhe_secoes, só do detalhe que vale em
+      silver_legislacao_detalhe.
+
+      GRÃO: uma linha por elemento de seção (id, secao, _item). Seção vazia não
+      tem linha.
+
+      PARA QUE SERVE: a indexação e a classe temática servem para triar as
+      normas por tema; a publicação original (publicacao_tipo = 'PUB') dá a data
+      e o diário; vides e edivs ligam a norma às que a alteram e às que ela
+      altera. O texto das frases e da classe está em valor_texto; o elemento em
+      JSON, em valor_json, e os campos que o Eixo 3 usa estão abertos em
+      colunas, nulas fora das suas seções. Muitas normas vêm sem classe
+      temática: a ausência da classe não quer dizer que a norma não trata de
+      cultura.
+    config:
+      tags:
+        - silver
+        - senado
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "id || '|' || secao || '|' || _item"
+    columns:
+      - name: id
+        description: Código da norma no Senado.
+        data_type: bigint
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_legislacao_detalhe')
+                field: id
+      - name: secao
+        description: publicacoes, vides, edivs, disps, catalogo, indexacao ou classes.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [publicacoes, vides, edivs, disps, catalogo, indexacao, classes]
+      - name: _item
+        description: Posição do elemento na seção, a partir de 1.
+        data_type: integer
+        tests:
+          - not_null
+      - name: valor_texto
+        description: >
+          O elemento quando é texto (as frases de catalogo e indexacao, a classe
+          temática), aparado. Nulo quando o elemento é JSON.
+        data_type: text
+      - name: valor_json
+        description: >
+          O elemento quando é objeto (publicacoes, vides, edivs, disps), como
+          jsonb. Nulo quando o elemento é texto.
+        data_type: jsonb
+      - name: publicacao_tipo
+        description: >
+          Só em publicacoes: o tipo da publicação. PUB é a publicação original;
+          RET retificação, REP republicação, ANX anexo, entre outros.
+        data_type: text
+      - name: publicacao_data
+        description: "Só em publicacoes: a data da publicação."
+        data_type: date
+      - name: publicacao_fonte
+        description: "Só em publicacoes: onde foi publicada (o diário e a data), como o Senado escreve."
+        data_type: text
+      - name: norma_relacionada_id
+        description: >
+          Só em vides e edivs: o código da norma relacionada (a posterior, nas
+          vides; a anterior, nas edivs).
+        data_type: bigint
+      - name: norma_relacionada_nome
+        description: "Só em vides e edivs: o nome da norma relacionada por extenso."
+        data_type: text
+      - name: norma_relacionada_data_assinatura
+        description: "Só em vides e edivs: a data de assinatura da norma relacionada."
+        data_type: date
+      - name: comentario
+        description: >
+          Só em vides e edivs: a relação entre as normas, como o Senado a
+          descreve ("Declaração de Alteração Provisória", "Declaração de
+          Regulamentação Permanente de Norma"...).
+        data_type: text
+      - name: _arquivo
+        description: Key no raw do detalhe de onde o elemento veio.
+        data_type: text
+        tests:
+          - not_null
