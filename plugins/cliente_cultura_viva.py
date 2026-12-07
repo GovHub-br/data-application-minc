@@ -61,6 +61,18 @@ paginação para na primeira página vazia, não na primeira incompleta. Uma pá
 vazia no meio pararia a paginação cedo; aí os ids não fecham com o total e
 ``Coleta`` falha.
 
+**Ponto repetido entre páginas.** Pelo mesmo motivo, um ponto com o selo
+repetido cuja junção caia na fronteira de duas páginas pode vir nas duas. Não
+aconteceu até 04/12/2026, mas depende de onde caem as relações repetidas, e o
+cadastro cresce. ``Coleta`` guarda a primeira ocorrência e conta as repetições
+idênticas no ``coleta.json``; se a repetição vier diferente (o ponto mudou
+entre as duas páginas), a coleta falha, porque não há como saber qual vale.
+
+**Validar antes de gravar.** ``coletar`` monta as linhas de cada página antes
+de entregá-la para gravação: se a API deixar de respeitar o ``@select``, a
+página com o que não foi pedido (e-mail, telefone, coordenada) não chega ao
+raw.
+
 **Linha.** ``linha`` faz de cada agente uma linha de texto (ADR 0012), uma
 coluna por campo de ``CAMPOS``, com o nome em snake_case. Campo que o agente
 não traz fica nulo (a API omite a chave: ``geoEstado`` falta em parte dos
@@ -77,8 +89,7 @@ import json
 import logging
 import re
 import time
-from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
@@ -192,7 +203,8 @@ class ClienteCulturaViva:
 
     ``TENTATIVAS`` tentativas, esperando 2, 4, 8 e 16 s entre elas, em
     ``STATUS_TRANSITORIO`` e em erro de rede. Outro status de erro falha na
-    primeira.
+    primeira. Redirecionamento não é seguido: se a API mudar de endereço, o
+    run falha com o 3xx, em vez de ler outro host sem ninguém saber.
     """
 
     def __init__(
@@ -204,7 +216,7 @@ class ClienteCulturaViva:
         self.client = httpx.Client(
             base_url=URL_API,
             timeout=TIMEOUT_S,
-            follow_redirects=True,
+            follow_redirects=False,
             headers={"Accept": "application/json", "User-Agent": USER_AGENT},
             transport=transporte,
         )
@@ -276,33 +288,65 @@ class ClienteCulturaViva:
 # ── conferência ──────────────────────────────────────────────────────────
 
 
+_COLUNAS_DE_POSICAO = frozenset({COLUNA_PAGINA, COLUNA_POSICAO})
+
+
+def _conteudo(registro: Mapping[str, str | None]) -> dict[str, str | None]:
+    """O registro sem onde ele veio (página e posição), para comparar."""
+    return {k: v for k, v in registro.items() if k not in _COLUNAS_DE_POSICAO}
+
+
 @dataclass
 class Coleta:
-    """As páginas de um run, e a conferência do que elas somam."""
+    """As páginas de um run, as linhas únicas e a conferência do que somam."""
 
     total_antes: int
     total_depois: int | None = None
     paginas: list[dict[str, Any]] = field(default_factory=list)
-    ids: list[str] = field(default_factory=list)
+    repetidos_identicos: list[str] = field(default_factory=list)
+    repetidos_diferentes: list[str] = field(default_factory=list)
+    _por_id: dict[str, dict[str, str | None]] = field(default_factory=dict)
 
     def registrar(
-        self, pagina: Pagina, agentes: Sequence[Mapping[str, Any]], key: str
+        self, pagina: Pagina, linhas: Sequence[dict[str, str | None]], key: str
     ) -> None:
+        """Anota a página e guarda a primeira ocorrência de cada id.
+
+        Repetição idêntica (fora página e posição) é o ponto com selo repetido
+        na fronteira de duas páginas: fica a primeira. Repetição diferente vai
+        para ``repetidos_diferentes`` e faz ``conferir`` falhar.
+        """
         self.paginas.append(
             {
                 "pagina": pagina.numero,
                 "url": pagina.url,
                 "key": key,
-                "agentes": len(agentes),
+                "agentes": len(linhas),
                 "bytes": len(pagina.corpo),
             }
         )
-        self.ids.extend(str(a.get("id")) for a in agentes)
+        for registro in linhas:
+            id_ = str(registro["id"])
+            anterior = self._por_id.get(id_)
+            if anterior is None:
+                self._por_id[id_] = registro
+            elif _conteudo(anterior) == _conteudo(registro):
+                self.repetidos_identicos.append(id_)
+            else:
+                self.repetidos_diferentes.append(id_)
+
+    @property
+    def ids(self) -> list[str]:
+        return list(self._por_id)
+
+    def linhas(self) -> list[dict[str, str | None]]:
+        """Uma linha por ponto, na ordem em que vieram."""
+        return list(self._por_id.values())
 
     def conferir(self) -> None:
         """Falha se as páginas não somam o total, se o total mudou durante a
-        paginação, se um id aparece duas vezes ou se vieram menos pontos que
-        ``MINIMO_DE_PONTOS``."""
+        paginação, se um id volta com conteúdo diferente ou se vieram menos
+        pontos que ``MINIMO_DE_PONTOS``."""
         erros = []
         if self.total_antes < MINIMO_DE_PONTOS:
             erros.append(
@@ -315,13 +359,14 @@ class Coleta:
                 f"o total mudou durante a paginação: {self.total_antes} antes, "
                 f"{self.total_depois} depois"
             )
-        repetidos = sorted(i for i, n in Counter(self.ids).items() if n > 1)
-        if repetidos:
-            erros.append(f"{len(repetidos)} id(s) repetido(s), como {repetidos[:5]}")
-        if len(set(self.ids)) != self.total_antes:
+        diferentes = sorted(set(self.repetidos_diferentes))
+        if diferentes:
             erros.append(
-                f"{len(set(self.ids))} ids únicos, {self.total_antes} declarados"
+                f"{len(diferentes)} id(s) repetido(s) com conteúdo diferente, "
+                f"como {diferentes[:5]}"
             )
+        if len(self._por_id) != self.total_antes:
+            erros.append(f"{len(self._por_id)} ids únicos, {self.total_antes} declarados")
         if erros:
             raise ColetaInconsistente("; ".join(erros))
 
@@ -337,9 +382,31 @@ class Coleta:
             },
             "total_antes": self.total_antes,
             "total_depois": self.total_depois,
-            "agentes": len(self.ids),
+            "agentes": len(self._por_id),
+            "repetidos_identicos": len(self.repetidos_identicos),
             "paginas": self.paginas,
         }
+
+
+def coletar(cliente: ClienteCulturaViva, gravar: Callable[[Pagina], str]) -> Coleta:
+    """Pagina a API, valida e grava cada página, e confere a coleta.
+
+    As linhas da página são montadas antes de ``gravar`` ser chamado: se
+    ``linha`` recusar um agente (campo fora do ``@select``, agente sem id), a
+    página não chega ao raw. ``gravar`` devolve a key onde a página ficou.
+    Falha com ``ColetaInconsistente`` se a conferência não fechar; quem chama
+    só grava o ``coleta.json`` e o Parquet depois disso.
+    """
+    coleta = Coleta(total_antes=cliente.total())
+    for pagina in cliente.paginas():
+        linhas = [
+            linha(agente, pagina.numero, posicao)
+            for posicao, agente in enumerate(pagina.agentes(), start=1)
+        ]
+        coleta.registrar(pagina, linhas, gravar(pagina))
+    coleta.total_depois = cliente.total()
+    coleta.conferir()
+    return coleta
 
 
 # ── linha ────────────────────────────────────────────────────────────────

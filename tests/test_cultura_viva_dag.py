@@ -81,10 +81,14 @@ class _MinioFalso:
         return [key]
 
 
-def _api(agentes: list[dict[str, Any]]) -> httpx.MockTransport:
+def _api(
+    agentes: list[dict[str, Any]], totais: list[int] | None = None
+) -> httpx.MockTransport:
+    """Pagina ``agentes``; o @count vem de ``totais`` na ordem, ou é o tamanho."""
+
     def responder(request: httpx.Request) -> httpx.Response:
         if request.url.params.get("@count"):
-            return httpx.Response(200, json=len(agentes))
+            return httpx.Response(200, json=totais.pop(0) if totais else len(agentes))
         limite = int(request.url.params["@limit"])
         pagina = int(request.url.params["@page"])
         return httpx.Response(200, json=agentes[(pagina - 1) * limite : pagina * limite])
@@ -92,17 +96,16 @@ def _api(agentes: list[dict[str, Any]]) -> httpx.MockTransport:
     return httpx.MockTransport(responder)
 
 
-def test_extrair_grava_cada_pagina_no_raw_e_a_coleta_por_ultimo(
-    dag: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(cv, "POR_PAGINA", 2)
-    monkeypatch.setattr(cv, "MINIMO_DE_PONTOS", 3)
-    agentes = [
+def _agentes(n: int) -> list[dict[str, Any]]:
+    return [
         {"id": i, "name": f"Ponto {i}", "type": {"id": 2, "name": "Coletivo"}}
-        for i in range(1, 4)
+        for i in range(1, n + 1)
     ]
-    minio = _MinioFalso()
-    transporte = _api(agentes)
+
+
+def _extrair(
+    dag: Any, transporte: httpx.MockTransport, minio: _MinioFalso
+) -> dict[str, Any]:
     cliente_real = cv.ClienteCulturaViva
     with (
         patch.object(datalakehouse, "run_atual", return_value=_RUN),
@@ -114,7 +117,17 @@ def test_extrair_grava_cada_pagina_no_raw_e_a_coleta_por_ultimo(
             cv, "ClienteCulturaViva", lambda: cliente_real(transporte, pausa_s=0)
         ),
     ):
-        resultado = dag.get_task("extrair").python_callable()
+        resultado: dict[str, Any] = dag.get_task("extrair").python_callable()
+    return resultado
+
+
+def test_extrair_grava_cada_pagina_no_raw_e_a_coleta_por_ultimo(
+    dag: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cv, "POR_PAGINA", 2)
+    monkeypatch.setattr(cv, "MINIMO_DE_PONTOS", 3)
+    minio = _MinioFalso()
+    resultado = _extrair(dag, _api(_agentes(3)), minio)
 
     keys = list(minio.objetos)
     assert keys[-1] == resultado["key_raw"] and keys[-1].endswith("/coleta.json")
@@ -136,3 +149,32 @@ def test_extrair_grava_cada_pagina_no_raw_e_a_coleta_por_ultimo(
     linhas = minio.parquets[resultado["key_staging"]]
     assert [linha["id"] for linha in linhas] == ["1", "2", "3"]
     assert linhas[0]["_selo"] == "6"
+
+
+def test_conferencia_que_falha_nao_grava_coleta_nem_parquet(
+    dag: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # O total muda durante a paginação: as páginas ficam no raw, mas a pasta do
+    # run fica sem coleta.json e nada vai para o staging.
+    monkeypatch.setattr(cv, "POR_PAGINA", 2)
+    monkeypatch.setattr(cv, "MINIMO_DE_PONTOS", 3)
+    minio = _MinioFalso()
+    with pytest.raises(cv.ColetaInconsistente, match="o total mudou"):
+        _extrair(dag, _api(_agentes(3), totais=[3, 4]), minio)
+    assert minio.objetos
+    assert not any(k.endswith("/coleta.json") for k in minio.objetos)
+    assert not minio.parquets
+
+
+def test_agente_com_campo_fora_do_select_nao_chega_ao_raw(
+    dag: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cv, "POR_PAGINA", 2)
+    monkeypatch.setattr(cv, "MINIMO_DE_PONTOS", 3)
+    agentes = _agentes(3)
+    agentes[0]["email"] = "x"
+    minio = _MinioFalso()
+    with pytest.raises(ValueError, match="fora do @select"):
+        _extrair(dag, _api(agentes), minio)
+    assert not minio.objetos
+    assert not minio.parquets

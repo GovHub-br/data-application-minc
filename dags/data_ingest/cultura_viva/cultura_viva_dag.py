@@ -14,7 +14,9 @@ as limitações). Segue o caminho de seeds do ADR 0012::
 resposta como veio. O ``coleta.json`` é gravado por último, depois da
 conferência, com o total antes e depois da paginação e a key de cada página: a
 pasta de um run vale pelo ``coleta.json`` dela, e uma pasta sem ele é de uma
-tentativa que não fechou.
+tentativa que não fechou. O retry de uma task regrava na mesma pasta; se a nova
+tentativa tiver menos páginas, os ``pagina_NNNN.json`` que sobraram da anterior
+ficam lá, fora do ``coleta.json``, e não valem.
 
 **Carga.** Completa: cada run substitui todos os pontos do selo em ``seeds``
 (``DELETE`` + ``COPY`` na mesma transação, com ``_selo`` como período), então
@@ -61,29 +63,29 @@ default_args = {
 
 
 def _extrair() -> dict[str, Any]:
-    """Pagina a API, grava as páginas e a coleta no raw e o Parquet no staging."""
+    """Pagina a API, grava as páginas e a coleta no raw e o Parquet no staging.
+
+    ``coletar`` valida cada página antes de chamar ``gravar_pagina`` e confere
+    a coleta no fim: se a conferência falha, a exceção sobe daqui antes do
+    ``coleta.json`` e do Parquet, e a pasta do run fica sem ``coleta.json``.
+    """
     run_id, data = datalakehouse.run_atual()
-    linhas: list[dict[str, str | None]] = []
+
+    def gravar_pagina(pagina: cultura_viva.Pagina) -> str:
+        key = datalakehouse.caminho_no_run(
+            datalakehouse.CAMADA_RAW,
+            _FONTE,
+            _ENTIDADE,
+            run_id,
+            data,
+            f"pagina_{pagina.numero:04d}",
+        )
+        datalakehouse.gravar_bytes_em_partes(pagina.corpo, key)
+        return str(key)
+
     with cultura_viva.ClienteCulturaViva() as cliente:
-        coleta = cultura_viva.Coleta(total_antes=cliente.total())
-        for pagina in cliente.paginas():
-            key = datalakehouse.caminho_no_run(
-                datalakehouse.CAMADA_RAW,
-                _FONTE,
-                _ENTIDADE,
-                run_id,
-                data,
-                f"pagina_{pagina.numero:04d}",
-            )
-            datalakehouse.gravar_bytes_em_partes(pagina.corpo, key)
-            agentes = pagina.agentes()
-            coleta.registrar(pagina, agentes, key)
-            linhas.extend(
-                cultura_viva.linha(agente, pagina.numero, posicao)
-                for posicao, agente in enumerate(agentes, start=1)
-            )
-        coleta.total_depois = cliente.total()
-    coleta.conferir()
+        coleta = cultura_viva.coletar(cliente, gravar_pagina)
+    linhas = coleta.linhas()
     key_coleta = datalakehouse.caminho_no_run(
         datalakehouse.CAMADA_RAW, _FONTE, _ENTIDADE, run_id, data, "coleta"
     )
