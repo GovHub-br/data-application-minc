@@ -466,7 +466,6 @@ dominios:
   - slug: cultura_viva
     rotulo: Pontos de Cultura
     subtitulo: Os Pontos de Cultura da Rede Cultura Viva, como o Mapa da Cultura os mostra
-    sem_modelos: true
     contexto: |
       O Eixo 5 do Cultura em Números conta os Pontos de Cultura de cada
       município, para mostrar onde a Política Nacional Cultura Viva chegou e
@@ -480,8 +479,9 @@ dominios:
       ponto reconhecido pelo Ministério, e guarda a resposta como veio: nome,
       tipo, datas de cadastro e o município, quando o cadastro o tem. Cada
       carga substitui a lista inteira, então o ponto que perdeu o selo sai da
-      tabela. Ainda não há tabela de uso final: a lista está carregada no
-      schema seeds e espera o modelo que vai tratá-la.
+      tabela. A silver (cultura_viva.silver_pontos_de_cultura) tipa as datas,
+      separa coletivos de individuais e traz o código IBGE do município
+      quando o Mapa o mostra. Ainda não há contagem por município.
     perguntas:
       - Quantos Pontos de Cultura reconhecidos existem, e em quais municípios?
       - Quais municípios não têm nenhum Ponto de Cultura?
@@ -489,13 +489,12 @@ dominios:
     sistemas: [Mapa da Cultura]
     armadilhas: |
       Cerca de um quarto dos pontos vem sem município. São quase todos os
-      certificados em 2025 e 2026, que entraram no cadastro sem endereço, e
-      a informação não existe em outro lugar da plataforma: nem o formulário
-      da certificação a tem para a maioria deles. Contar pontos por município
-      com esta tabela deixa os mais novos de fora, e a ausência se concentra
-      onde a política mais cresceu. A coluna parent traz o responsável pelo
-      ponto, cujo cadastro às vezes tem o município e pode servir de
-      aproximação, desde que isso fique dito. O Mapa não mostra quando o
+      certificados em 2025 e 2026, e na maioria o cadastro tem o endereço,
+      mas com a localização marcada como privada: a API pública não o
+      mostra. O banco da plataforma tem o município de quase todos eles, e
+      completar a tabela por lá é o próximo passo. Até lá, contar pontos
+      por município com esta tabela deixa os mais novos de fora, e a
+      ausência se concentra onde a política mais cresceu. O Mapa não mostra quando o
       selo foi dado nem até quando vale: no banco da plataforma, a data de
       validade do selo está vencida em quase todos os pontos, então ela não
       serve para separar ponto ativo de inativo. A contagem não é a mesma do
