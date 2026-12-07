@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR" data-type="service">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelagem do SNIIC · Dados da Cultura · MinC</title>
+<link rel="stylesheet" href="site.css?v=17">
+<style>
+.figura { background:#fff; border:1px solid var(--border-soft); border-radius: var(--radius-lg); padding:16px; margin:0; }
+.figura img { width:100%; height:auto; display:block; }
+.figura figcaption { font-size:13px; color:var(--text-muted); margin-top:10px; }
+.etapa-n { font-family: var(--font-family-heading); color: var(--primary-purple); font-size: 22px; display:block; }
+.gcasm { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:12px; }
+.gcasm div { background:#fff; border:1px solid var(--border-soft); border-radius: var(--radius-md); padding:12px; text-align:center; font-size:13px; }
+.gcasm b { display:block; font-family: var(--font-family-heading); font-size:24px; color: var(--primary-purple); }
+.produtos { columns: 2 320px; column-gap: 32px; }
+.produtos div { break-inside: avoid; margin-bottom: 18px; }
+.produtos h4 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color: var(--accent-magenta); margin:0 0 6px; }
+@media (max-width: 760px) { .gcasm { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="index.html"><img src="logo/lab-livre-white.svg" alt="Lab Livre"><span>Dados da Cultura</span></a>
+    <nav>
+      <a href="index.html">Início</a>
+      <a href="eixos.html">Eixos do PNC</a>
+      <a href="conjuntos.html">Conjuntos de dados</a>
+      <a href="diagnostico.html">Diagnóstico</a>
+      <a class="ativo" href="sniic.html">SNIIC</a>
+      <a href="documentos.html">Documentos</a>
+      <a href="tecnico.html">Técnico</a>
+      <a href="quemsomos.html">Quem somos</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" data-enter>
+<div class="wrap" style="grid-template-columns:1.4fr 1fr;padding:56px 24px 64px">
+<div><span class="kicker">SNIIC · Meta 05 do TED</span>
+<h1 class="titulo">Modelagem do SNIIC</h1>
+<p>Primeira proposta de modelagem da política de informação do Sistema Nacional de Informações e Indicadores Culturais, feita pela Faculdade de Ciência da Informação (FCI) e pelo Lab Livre da UnB. A tese central: o SNIIC precisa ser implementado como política pública de informação, e não como um projeto de software.</p>
+<div class="btns"><a class="btn cta" href="#etapas">Ver as seis etapas</a><a class="btn contorno" href="#arquitetura">Ver a arquitetura</a></div></div>
+<div class="selo"><strong>Versão 1 · 16/11/2026</strong>Enviada à Subsecretaria de Gestão Estratégica do MinC para leitura e ajustes. É uma proposta: nada aqui é decisão do Ministério.</div>
+</div></section>
+
+<section style="padding-top:40px"><div class="wrap">
+
+<div class="quadro"><header><span class="num">01</span><h2 class="titulo">Para que serve o SNIIC</h2></header>
+<p style="max-width:70ch">Criado pela Lei nº 12.343/2010 junto com o Plano Nacional de Cultura e reforçado pelo Marco Regulatório do Sistema Nacional de Cultura (Lei nº 14.835/2024), que o põe entre os quatro instrumentos de gestão do SNC. O documento lê nele três funções.</p>
+<div class="antes">
+<div class="card"><h3>Conhecimento</h3><p>Produzir e organizar informação sobre agentes, instituições, equipamentos, manifestações e atividades culturais do país.</p></div>
+<div class="card"><h3>Gestão</h3><p>Dar indicadores para planejar, distribuir recursos, desenhar programas e acompanhar as políticas culturais.</p></div>
+<div class="card"><h3>Democracia</h3><p>Ampliar transparência, participação e controle social, com informação qualificada para gestores, pesquisadores, agentes e cidadãos.</p></div>
+</div>
+</div>
+
+<div class="quadro"><header><span class="num">02</span><h2 class="titulo">O que as tentativas anteriores ensinaram</h2></header>
+<ol class="linha-tempo">
+<li><b>2010–2012</b><span>Lei e primeira plataforma</span><small>Portaria MinC nº 124/2011. Aproximação com os Mapas Culturais.</small></li>
+<li><b>2016–2018</b><span>Governo aberto</span><small>Compromisso 16 da OGP, segunda plataforma, ontologia e taxonomia. Descontinuado após 2018.</small></li>
+<li><b>2024</b><span>Marco Regulatório do SNC</span><small>Lei nº 14.835: cadastro único nacional e integração entre entes.</small></li>
+<li><b>2025–2026</b><span>Retomada</span><small>Portaria nº 203/2025: Coordenação-Geral, Comitê Gestor e Padrão de Dados da Cultura. Frentes: governança, padrão de dados e Data Lakehouse.</small></li>
+</ol>
+<p class="saida" style="max-width:70ch"><b>→ Lição</b> uma plataforma no ar não é um sistema nacional. Sem responsáveis definidos, produtores de dados mobilizados, atualização, validação e financiamento contínuo, o sistema para quando a gestão muda.</p>
+<h3 class="sub-q">Seis desafios estruturais</h3>
+<ul class="lista-g" style="max-width:70ch">
+<li><b>Tecnologia antes da necessidade.</b> Escolher a plataforma antes de saber que informação a política precisa.</li>
+<li><b>Linguagem comum.</b> Vocabulários, taxonomias e ontologias que respeitem a diversidade cultural e ainda permitam comparar.</li>
+<li><b>Responsabilidades federativas.</b> Municípios produzem a maior parte do dado, com capacidades muito desiguais.</li>
+<li><b>Interoperabilidade.</b> Integração que não dependa de exportar e importar planilha à mão.</li>
+<li><b>Governança de dados.</b> Quem produz, guarda, valida e usa cada informação, com regras de acesso, LGPD e abertura.</li>
+<li><b>Sustentabilidade.</b> Equipe permanente, manutenção e orçamento recorrente.</li>
+</ul>
+</div>
+
+<div class="quadro" id="arquitetura"><header><span class="num">03</span><h2 class="titulo">Arquitetura de informação</h2></header>
+<p style="max-width:70ch">Estados e municípios geram cadastros de agentes, espaços, eventos, projetos e ações com o <b>Kit SNIIC</b> (sistemas e rotinas que o MinC oferece de graça) ou com sistemas próprios compatíveis. O <b>Padrão de Dados da Cultura</b> garante que esses dados falem a mesma língua. O <b>Hub de Interoperabilidade</b> e o <b>Data Lakehouse do MinC</b> centralizam só os metadados e indicadores necessários à visão nacional; o dado bruto continua sob custódia do ente que o produziu.</p>
+<figure class="figura"><img src="sniic/arquitetura-sniic.png" alt="Diagrama da arquitetura do SNIIC: estados e municípios, com o Kit SNIIC ou sistemas próprios, enviam dados pelo Padrão de Dados da Cultura ao Hub de Interoperabilidade e ao Data Lakehouse do MinC, que alimentam as 8 áreas do PNC e devolvem informação aos entes por fluxos descendentes e horizontais."><figcaption>Arquitetura proposta para o SNIIC. Fonte: Modelagem do SNIIC, v1 (FCI e Lab Livre/UnB, 2026).</figcaption></figure>
+<div class="antes" style="margin-top:20px">
+<div class="card"><span class="pill">Ascendente</span><h3>Agregação</h3><p>Município produz o dado primário, o estado consolida e dá contexto regional, o MinC faz a síntese nacional e os indicadores do PNC. Pedir só o que vai ser usado.</p></div>
+<div class="card"><span class="pill">Descendente</span><h3>Retroalimentação</h3><p>Análises e painéis voltam aos estados e municípios como subsídio para o planejamento local, não como cobrança de meta.</p></div>
+<div class="card"><span class="pill">Horizontal</span><h3>Troca entre pares</h3><p>Estados com estados, consórcios municipais e redes temáticas trocam dados e práticas sem passar pelo nível federal.</p></div>
+</div>
+<p class="saida" style="max-width:70ch"><b>→ Onde entra este projeto</b> o Data Lakehouse padroniza dados de bases diferentes e permite qualificá-los e cruzá-los para acompanhar as políticas culturais. As fontes que ele já integra estão em <a class="sublinha" href="conjuntos.html">Conjuntos de dados</a>.</p>
+</div>
+
+<div class="quadro" id="etapas"><header><span class="num">04</span><h2 class="titulo">Seis etapas para implementar</h2></header>
+<p style="max-width:70ch">Cada etapa produz o insumo da seguinte. O percurso não precisa ser linear nem ter o mesmo ritmo, mas pular etapa costuma custar retrabalho. A governança atravessa todas: responsabilidades e espaços de decisão vão sendo construídos ao longo do caminho.</p>
+<div class="tabela"><table><thead><tr><th>Etapa</th><th>O que faz</th><th>Recebe</th><th>Artefato principal</th></tr></thead><tbody>
+<tr><th><span class="etapa-n">1</span>Domínios informacionais</th><td>Por eixo do PNC, identifica as entidades de informação (agente, bem patrimonial, equipamento, recurso, evento…), seus atributos e relações.</td><td>Objetivos do PNC, saber especializado, políticas culturais</td><td>Glossário controlado de entidades por eixo</td></tr>
+<tr><th><span class="etapa-n">2</span>Atores e responsabilidades</th><td>Define, por eixo e nível federativo, quem gera, coleta, analisa, sintetiza e monitora. Diagnostica a capacidade instalada.</td><td>Domínios (etapa 1), capacidade instalada, estrutura federativa</td><td>Matriz RACI federativa por eixo</td></tr>
+<tr><th><span class="etapa-n">3</span>Fluxos federativos</th><td>Desenha os fluxos ascendentes, descendentes e horizontais, com periodicidade, protocolos e pontos de validação.</td><td>Domínios, matriz RACI, acordos federativos</td><td>Diagrama de fluxo federativo por eixo</td></tr>
+<tr><th><span class="etapa-n">4</span>Catálogo de sistemas</th><td>Inventaria o que já existe (SALIC, SICG, sistemas do Ibram, sistemas estaduais e municipais), classifica por tipo e mapeia lacunas.</td><td>Domínios, fluxos, sistemas existentes</td><td>Catálogo de sistemas por célula eixo × nível</td></tr>
+<tr><th><span class="etapa-n">5</span>Interoperabilidade</th><td>Define padrões técnicos (APIs, formatos), semânticos (ontologia cultural brasileira) e organizacionais (acordos e contratos de dados).</td><td>Catálogo, fluxos, padrões de governo</td><td>Ontologia cultural e arquitetura de APIs</td></tr>
+<tr><th><span class="etapa-n">6</span>Governança de dados</th><td>Define custódia, qualidade, privacidade (LGPD), abertura e financiamento, para o sistema durar além dos ciclos de governo.</td><td>Ontologia, catálogo, matriz RACI, LGPD e dados abertos</td><td>Modelo de governança de dados culturais</td></tr>
+</tbody></table></div>
+<h3 class="sub-q">Cinco funções que cada célula eixo × nível precisa cobrir</h3>
+<div class="gcasm"><div><b>G</b>Geração de dados primários</div><div><b>C</b>Coleta e agregação</div><div><b>A</b>Análise e processamento</div><div><b>S</b>Síntese e relatórios</div><div><b>M</b>Monitoramento de metas</div></div>
+<h3 class="sub-q">Cinco tipos de sistema</h3>
+<div class="tabela"><table style="min-width:640px"><tbody>
+<tr><th>Operacional</th><td>Cadastros, editais, prestação de contas. Simples e leve, para municípios com conexão ruim.</td></tr>
+<tr><th>Analítico</th><td>Cruzamentos, séries históricas, comparações regionais. Operado por técnicos.</td></tr>
+<tr><th>Monitoramento</th><td>Metas e indicadores do PNC. Precisa ser confiável acima de tudo.</td></tr>
+<tr><th>Participativo</th><td>Contribuições da sociedade civil, para diferentes níveis de letramento digital.</td></tr>
+<tr><th>Integração</th><td>APIs, barramentos e conversores semânticos que fazem os outros quatro conversarem.</td></tr>
+</tbody></table></div>
+<p class="saida" style="max-width:70ch"><b>→ Papel do MinC</b> definir e manter os padrões, deixando estados e municípios livres para escolher a tecnologia, como o DATASUS faz no SUS. O documento detalha cada etapa em 9 a 12 passos.</p>
+</div>
+
+<div class="quadro"><header><span class="num">05</span><h2 class="titulo">Produtos que o sistema tornaria possíveis</h2></header>
+<p style="max-width:70ch">O documento lista 32 produtos de informação. São proposições, a priorizar pela gestão do SNIIC e pelas metas do novo PNC.</p>
+<div class="produtos">
+<div><h4>Monitoramento e inteligência</h4><ul class="lista-g"><li>Observatório Nacional da Cultura Brasileira</li><li>Painel de Monitoramento do PNC</li><li>Painel de Equidade Cultural</li><li>Índice de Desenvolvimento Cultural Brasileiro</li><li>Radar de Vulnerabilidade Climática do Patrimônio</li></ul></div>
+<div><h4>Atlas e cartografias</h4><ul class="lista-g"><li>Atlas da Cultura Brasileira</li><li>Mapa Dinâmico de Equipamentos e Espaços Culturais</li><li>Mapeamento dos Povos e Comunidades Tradicionais</li></ul></div>
+<div><h4>Repositórios e memória</h4><ul class="lista-g"><li>Repositório Nacional de Bens Culturais Digitalizados</li><li>Arquivo Digital das Manifestações Imateriais</li><li>Biblioteca Digital do Livro Brasileiro</li><li>Repositório de Memórias Orais Afro-Brasileiras e Indígenas</li></ul></div>
+<div><h4>Dados abertos e pesquisa</h4><ul class="lista-g"><li>Portal de Dados Abertos Culturais</li><li>API Pública da Cultura Brasileira</li><li>Pacotes de Dados para Pesquisa Acadêmica</li></ul></div>
+<div><h4>Publicações periódicas</h4><ul class="lista-g"><li>Anuário da Cultura Brasileira</li><li>Relatórios Bienais de Avaliação do PNC</li><li>Relatórios Setoriais por Linguagem</li><li>Boletins de Conjuntura Cultural</li></ul></div>
+<div><h4>Apoio à gestão pública</h4><ul class="lista-g"><li>Apoio ao Planejamento Municipal de Cultura</li><li>Calculadora de Impacto Econômico da Cultura</li><li>Painel de Gestão de Editais e Programas</li><li>Sistema de Avaliação de Políticas Culturais</li></ul></div>
+<div><h4>Trabalhadores e agentes</h4><ul class="lista-g"><li>Carteira Digital do Trabalhador Cultural</li><li>Observatório das Condições de Trabalho na Cultura</li><li>Mapa de Agentes Culturais</li></ul></div>
+<div><h4>Cidadania cultural</h4><ul class="lista-g"><li>Painel de Transparência do Fundo Nacional de Cultura</li><li>Índice de Acessibilidade Cultural por Município</li><li>Plataforma de Participação e Controle Social do PNC</li></ul></div>
+<div><h4>Prospecção e inovação</h4><ul class="lista-g"><li>Radar de Tendências Culturais</li><li>Inteligência Competitiva da Economia Criativa</li><li>Simulador de Impacto de Políticas Culturais</li></ul></div>
+</div>
+</div>
+
+<div class="quadro"><header><span class="num">06</span><h2 class="titulo">Próximos passos sugeridos</h2></header>
+<ol class="lista-g" style="max-width:70ch">
+<li>Apresentar à Coordenação-Geral e ao Comitê Gestor do SNIIC para validação conceitual.</li>
+<li>Levar à Comissão Intergestores Tripartite, ao Conselho Nacional de Política Cultural e aos fóruns de gestores, para pactuar a matriz de responsabilidades.</li>
+<li>Começar pelas etapas 1 e 2 e por pilotos com estados e municípios de portes diferentes, aproveitando o Padrão de Dados já iniciado com a PNAB.</li>
+<li>Construir ontologia e governança em processo aberto, com universidades, vinculadas e comunidades tradicionais.</li>
+</ol>
+</div>
+
+<p class="fonte-dado" style="margin-top:40px">Fonte: <i>Modelagem do Sistema Nacional de Informações e Indicadores Culturais (SNIIC)</i>, versão 1, FCI e Lab Livre/UnB, novembro de 2026, no âmbito do TED nº 01/2026/SGE/SE/MINC. Esta página é um resumo; o documento completo tem a fundamentação e o passo a passo de cada etapa. <span class="lac">LACUNA</span> link público para o documento completo.</p>
+</div></section>
+<footer class="rodape">
+  <div class="wrap">
+    <div class="logos">
+      <img src="logo/unb-light-fulfilled.svg" alt="UnB">
+      <img src="logo/lab-livre-white.svg" alt="Lab Livre">
+      <img src="logo/govhub-white.svg" alt="Gov Hub">
+      <img src="logo/cultura_negativo-defeso.svg" alt="Ministério da Cultura">
+    </div>
+    <div class="rod-txt">
+      <span>TED nº 01/2026/SGE/SE/MINC · Universidade de Brasília · Lab Livre · Gov Hub BR</span>
+      <span>Site gerado com apoio de inteligência artificial (Claude, da Anthropic) · <a href="https://github.com/GovHub-br/data-application-minc">Código no GitHub</a></span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
