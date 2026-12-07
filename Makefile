@@ -98,7 +98,7 @@ docs-collect: $(DOCS_PY)
 	cd $(DOCS_DIR) && PYTHONPATH=. .venv/bin/python -m tooling.collect
 
 docs-build: $(DOCS_PY)
-	cd $(DOCS_DIR) && PYTHONPATH=. .venv/bin/python -m tooling.build
+	$(DOCS_PY) $(DOCS_DIR)/web/build.py
 
 docs-serve: docs-build
 	@echo "→ http://localhost:8000"

@@ -26,9 +26,6 @@ PLUGINS_DIR = ROOT_DIR / "plugins"
 SRC_DIR = DOCS_DIR / "src"
 DATA_DIR = SRC_DIR / "_data"
 DIAGRAMAS_DIR = SRC_DIR / "_diagramas"
-TEMPLATES_DIR = SRC_DIR / "templates"
-ASSETS_DIR = SRC_DIR / "assets"
-SITE_DIR = DOCS_DIR / "site"
 
 CURADORIA = SRC_DIR / "dominios.yml"
 

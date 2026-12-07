@@ -454,3 +454,85 @@ models:
           População residente no Censo 2022 (SIDRA 4709, variável 93). Nula para
           município sem linha no Censo.
         data_type: numeric
+  - name: int_siconfi_transferegov
+    description: >
+      Camada Intermediate — os planos de ação do Fundo a Fundo (TransfereGov,
+      silver_plano_acao_minc) com o programa (silver_programa_minc) e o ente
+      recebedor do SICONFI (silver_entes), pelo código IBGE.
+
+
+      Cruza as fontes e não decide nada: qual programa é PNAB Ciclo 1 ou 2 e
+      qual situação do plano conta como adesão é regra e fica na Gold. Plano
+      sem ente no SICONFI fica com as colunas do ente nulas.
+
+      GRÃO: uma linha por plano de ação (id_plano_acao).
+    config:
+      tags:
+        - intermediate
+        - siconfi
+        - transferegov
+    meta:
+      openmetadata:
+        domain: Cultura.Repasse Federativo
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: id_plano_acao
+        description: Identificador do plano de ação no TransfereGov. Chave do modelo.
+        data_type: bigint
+        tests:
+          - not_null
+          - unique
+      - name: id_programa
+        description: "Identificador do programa no TransfereGov. Exemplos: 60, 61 e 62 são a PNAB Ciclo 1; 111 e 112, a PNAB Ciclo 2."
+        data_type: bigint
+        tests:
+          - not_null
+      - name: codigo_programa
+        description: Código do programa no TransfereGov (14 dígitos).
+        data_type: bigint
+      - name: nome_programa
+        description: Nome do programa, como o TransfereGov escreve.
+        data_type: text
+      - name: ano_programa
+        description: Ano do programa no TransfereGov.
+        data_type: integer
+      - name: situacao_plano_acao
+        description: >
+          Situação do plano no TransfereGov (AUTORIZADO, ADITIVACAO_SOLICITADA,
+          EM_REPLANEJAMENTO, REJEITADO, EM_ELABORACAO etc.), sem filtro.
+        data_type: text
+      - name: valor_total_plano_acao
+        description: >
+          Valor total do plano de ação, em reais nominais. É a coluna que o
+          Painel PNAB soma como "Valor do Plano".
+        data_type: numeric
+      - name: cod_ibge
+        description: >
+          Código IBGE do ente recebedor, 2 dígitos no estado e 7 no município.
+          O relationships com silver_entes é warn, e não error: o left join
+          mantém o plano sem ente, e o teste só avisa quando isso acontece.
+        data_type: bigint
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_entes')
+                field: cod_ibge
+              config:
+                severity: warn
+      - name: tipo_ente
+        description: Tipo do ente recebedor no TransfereGov ('ESTADO' ou 'MUNICIPIO').
+        data_type: text
+      - name: ente
+        description: Nome do ente em silver_entes.
+        data_type: text
+      - name: sigla_uf
+        description: Sigla da UF do ente.
+        data_type: text
+      - name: esfera
+        description: Esfera do ente em silver_entes ('E', 'D' ou 'M').
+        data_type: text
+      - name: regiao
+        description: Sigla da região em silver_entes ('NO', 'NE', 'CO', 'SE', 'SU').
+        data_type: text
