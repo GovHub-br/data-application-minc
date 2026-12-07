@@ -1,4 +1,5 @@
-"""Planilhas do portal de dados abertos do MinC (dados.cultura.gov.br, CKAN).
+"""Planilhas do portal de dados abertos do MinC (dados.cultura.gov.br, CKAN):
+a lista de entes do SNC e o cadastro de bibliotecas do SNBP.
 
 O primeiro recurso é a "Lista de municípios que compõem o SNC", o export da
 Plataforma do Sistema Nacional de Cultura que os scripts do Eixo 1 do Cultura
@@ -47,6 +48,43 @@ Postgres corta o nome sem avisar. No Parquet elas têm o nome inteiro; em
 - ``participou_de_algum_programa_de_formacao_de_gestores_e_conselheiros_culturais``
   vira ``participou_de_algum_programa_de_formacao_de_gestores_e_conselhe``.
 
+O segundo recurso é o "Cadastro de Bibliotecas SNBP 2025-2026", do conjunto
+"Mapa das Bibliotecas Públicas" (Sistema Nacional de Bibliotecas Públicas),
+uma linha por biblioteca pública ou comunitária: região, UF, município,
+vínculo, tipo, nome, endereço, bairro e CEP. É a fonte aberta do que o Eixo 5
+conta como bibliotecas por município (``03_processamento_sefli.R``).
+
+Conferido em 25/11/2026, na versão publicada em 03/07/2026: 4.691 linhas, 9
+colunas, 3.748 do tipo "PÚBLICA" e 943 "COMUNITÁRIA".
+
+**Não é a planilha do Eixo 5.** O script do Eixo 5 lê
+``bibliotecas_base_final.xlsx``, que não está versionada. Contra a saída dele
+(``Bibliotecas_SEFLI_Consolidado.csv``, 4.366 bibliotecas), esta versão tem
+4.687 bibliotecas em municípios da MUNIC, a mesma contagem em 5.059 dos 5.570
+municípios, mais bibliotecas em 379 e menos em 132. É o mesmo cadastro em
+outra versão ou recorte: os números do capítulo não saem daqui sem conferir.
+
+**O dicionário publicado descreve outro arquivo.** Ele fala de um CSV com 8
+campos e 4.693 registros, com a UF por extenso. O XLSX tem 9 colunas (a
+primeira é ``Região``) e 4.691 linhas. A UF vem por extenso ("MINAS GERAIS")
+e não há código IBGE do município: o cruzamento com outras bases é pelo nome
+do município e da UF, como o Eixo 5 faz. Mesmo com as duas correções de
+grafia do script do Eixo 5, quatro nomes não casam com a MUNIC:
+``LAFAYETE COUTINHO``/BA, ``LAGEDO DO TABOCAL``/BA, ``VALENTIM GENTIL SP``/SP
+e ``FERNANDO DE NORONHA``/PE.
+
+**Não há identificador.** Nenhuma coluna é única: o nome da biblioteca se
+repete em 372 linhas. A chave é ``uf``, ``nome_municipio`` e
+``nome_da_biblioteca``, única nessa versão. A unicidade é conferida sem
+espaço sobrando e sem diferença de caixa (``_comparavel``), para que a mesma
+biblioteca escrita duas vezes com um espaço a mais não passe como duas; o
+valor gravado continua como veio, e 126 nomes da versão de 03/07/2026 têm
+espaço sobrando, a tirar na silver. Se uma versão futura repetir a
+combinação, a carga falha e a chave precisa ser revista.
+
+**Endereço.** Biblioteca comunitária pode funcionar na casa de quem a mantém,
+então endereço, bairro e CEP estão em ``DADOS_SENSIVEIS``.
+
 ``RECURSOS`` lista cada planilha pelo id do recurso no CKAN. A URL e a versão
 vêm do ``package_show``: o CKAN troca a URL quando o arquivo é republicado, e
 a versão é o dia do ``last_modified`` do recurso. Sem ``last_modified`` a
@@ -74,9 +112,10 @@ COLUNA_VERSAO = "versao"
 class Recurso:
     conjunto: str
     recurso_id: str
-    # Coluna que identifica a linha; a conversão falha se ela vier vazia ou
-    # repetida, porque aí a planilha publicada mudou de forma.
-    chave: str
+    # Colunas que identificam a linha, juntas; a conversão falha se alguma
+    # vier vazia ou se a combinação se repetir, porque aí a planilha publicada
+    # mudou de forma.
+    chave: tuple[str, ...]
     minimo_de_linhas: int
 
 
@@ -84,10 +123,18 @@ RECURSOS: dict[str, Recurso] = {
     "snc_entes": Recurso(
         "sistema-nacional-de-cultura",
         "7b9f3c2a-03ed-4e6c-ac9a-d63f5ed47472",
-        chave="cod_ibge",
+        chave=("cod_ibge",),
         # 27 UFs e cerca de 5,6 mil municípios; bem menos que isso é arquivo
         # cortado.
         minimo_de_linhas=5_000,
+    ),
+    "snbp_bibliotecas": Recurso(
+        "sistema-nacional-de-bibliotecas-publicas-snbp",
+        "c8d4adaa-63fb-40f1-b9a5-0aebd07af280",
+        # Não há identificador; ver a docstring do módulo.
+        chave=("uf", "nome_municipio", "nome_da_biblioteca"),
+        # 4.691 na versão de 03/07/2026.
+        minimo_de_linhas=4_000,
     ),
 }
 
@@ -108,6 +155,9 @@ DADOS_SENSIVEIS: dict[str, dict[str, tuple[str, ...]]] = {
             "cnpj_do_fundo_de_cultura",
         ),
         "nome de pessoa": ("prefeito", "gestor_de_cultura"),
+        "endereço": ("endereco", "bairro", "cep"),
+    },
+    "snbp_bibliotecas": {
         "endereço": ("endereco", "bairro", "cep"),
     },
 }
@@ -177,30 +227,44 @@ def linhas_da_planilha(conteudo: bytes) -> list[list[Any]]:
     return linhas
 
 
+def _comparavel(valor: str | None) -> str:
+    """O valor sem espaço nas pontas ou repetido e sem diferença de caixa, só
+    para comparar chaves: "Biblioteca X " e "BIBLIOTECA X" são a mesma."""
+    return " ".join((valor or "").split()).casefold()
+
+
 def registros(
     recurso: Recurso, linhas: list[list[Any]], versao: str
 ) -> list[dict[str, str | None]]:
-    """Uma linha por ente, com o cabeçalho normalizado e a versão do arquivo.
+    """Um registro por linha, com o cabeçalho normalizado e a versão do arquivo.
 
-    Falha se faltar a coluna-chave, se ela vier vazia ou repetida, ou se vier
-    menos linha que o esperado: em qualquer desses casos o arquivo publicado
-    não é mais o que a carga conhece.
+    Falha se faltar uma coluna da chave, se uma delas vier vazia, se a
+    combinação se repetir, ou se vier menos linha que o esperado: em qualquer
+    desses casos o arquivo publicado não é mais o que a carga conhece. A
+    repetição é conferida sem espaço sobrando e sem diferença de caixa; os
+    valores dos registros não mudam. O erro não mostra o valor da chave, que
+    pode ser nome ou endereço.
     """
     if not linhas:
         raise ValueError("planilha vazia")
     colunas = normalizar_colunas(linhas[0])
     if COLUNA_VERSAO in colunas:
         raise ValueError(f"a planilha já tem coluna {COLUNA_VERSAO}")
-    if recurso.chave not in colunas:
-        raise ValueError(f"a planilha não tem a coluna {recurso.chave}: {colunas[:8]}")
+    faltando = [c for c in recurso.chave if c not in colunas]
+    if faltando:
+        raise ValueError(
+            f"a planilha não tem a coluna {', '.join(faltando)}: {colunas[:8]}"
+        )
     saida = [
         {**r, COLUNA_VERSAO: versao} for r in linhas_para_registros(colunas, linhas[1:])
     ]
-    chaves = [r[recurso.chave] for r in saida]
-    if any(c is None for c in chaves):
-        raise ValueError(f"{recurso.chave} vazio em alguma linha")
-    if len(set(chaves)) != len(chaves):
-        raise ValueError(f"{recurso.chave} repetido na planilha")
+    nome_chave = " + ".join(recurso.chave)
+    chaves = [tuple(r[c] for c in recurso.chave) for r in saida]
+    if any(None in c for c in chaves):
+        raise ValueError(f"{nome_chave} vazio em alguma linha")
+    comparaveis = {tuple(_comparavel(v) for v in c) for c in chaves}
+    if len(comparaveis) != len(chaves):
+        raise ValueError(f"{nome_chave} repetido na planilha")
     if len(saida) < recurso.minimo_de_linhas:
         raise ValueError(
             f"{len(saida)} linhas, esperava ao menos {recurso.minimo_de_linhas}"

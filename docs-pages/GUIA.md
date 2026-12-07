@@ -1,6 +1,7 @@
 # docs-pages
 
-Site de documentação dos dados do MinC, publicado no GitHub Pages.
+Site de documentação dos dados do MinC, publicado no GitHub Pages, com a
+identidade Lab Livre.
 
 Existe porque o `dbt docs` não serve ao público deste projeto. Ele é um catálogo
 técnico — fala de materialização, contrato e SQL compilado — e quem precisa
@@ -14,105 +15,93 @@ para citá-lo sem errar.
 make docs-serve
 ```
 
-O primeiro `make docs-*` cria um virtualenv em `docs-pages/.venv` com `jinja2` e
+O primeiro `make docs-*` cria um virtualenv em `docs-pages/.venv` só com
 `pyyaml`. **Não é preciso ter Airflow, dbt, Poetry nem acesso ao banco.**
 
 | Comando | O que faz | Precisa de rede |
 |---|---|---|
 | `make docs-collect` | Atualiza o acervo em `src/_data/` lendo o repositório | sim (git, gh) |
-| `make docs-build` | Renderiza o site em `docs-pages/site/` | **não** |
-| `make docs-serve` | Build e servidor em `localhost:8000` | não |
+| `make docs-build` | Busca os PRs aceitos, regenera as páginas de dados e monta `docs-pages/site/` | só para os PRs; sem rede, usa o `prs.json` versionado |
+| `make docs-serve` | Build e servidor em `localhost:8000` | idem |
 | `make docs-clean` | Apaga o site e o virtualenv | não |
 
-`docs-collect` e `docs-build` são separados de propósito: o build no CI nunca
-depende de rede nem de banco, e o diff de uma coleta mostra exatamente o que
-mudou no repositório desde a última.
+## Publicação e atualização automática
+
+**O site publicado é o da branch `site`.** Para mudar o site, faça commit e push
+direto nela, sem PR para a `main`:
+
+```bash
+git switch site && git pull
+# edite docs-pages/web/ e rode make docs-serve para conferir
+git commit -am "docs(site): ..." && git push
+```
+
+O workflow `.github/workflows/docs-pages.yaml` sempre constrói a partir da
+`site` e publica `docs-pages/site/`. Ele roda a cada push na `site`, a cada push
+na `main` (todo merge) e uma vez por dia, às 6h de Brasília. Por isso **"Últimas
+entregas", na página Técnico, se atualiza sozinha**: o build pede ao GitHub os
+20 PRs aceitos mais recentes.
+
+O acervo (`src/_data/`) não se atualiza sozinho. Para levar ao site o estado
+novo dos modelos e DAGs, traga a `main` para a `site` (`git merge origin/main`)
+e rode `make docs-collect` nela.
 
 ## Estrutura
 
 ```
 docs-pages/
 ├── tooling/
-│   ├── collect.py       orquestra os coletores
-│   ├── collectors/      dbt, DAGs e entregas — leem o repo, nunca o banco
-│   ├── dados.py         cruza acervo com curadoria e calcula as métricas
-│   ├── linhagem.py      gera o SVG do caminho de cada tabela gold
-│   └── build.py         renderiza os templates
+│   ├── collect.py         orquestra os coletores
+│   └── collectors/        dbt, DAGs e entregas — leem o repo, nunca o banco
 ├── src/
-│   ├── _data/           acervo coletado (JSON, versionado)
-│   ├── dominios.yml     ← O ÚNICO ARQUIVO ESCRITO À MÃO
-│   ├── templates/       Jinja2, uma página por template
-│   └── assets/tema.css
-└── site/                saída do build (ignorada pelo git)
+│   ├── _data/             acervo coletado (JSON, versionado)
+│   └── dominios.yml       curadoria dos conjuntos de dados
+├── web/                   o site
+│   ├── index.html         ← escritos à mão
+│   ├── diagnostico.html   ←   (o topo e o rodapé de todas as páginas vêm daqui)
+│   ├── documentos.html    ←
+│   ├── tecnico.html       gerado por gera_tecnico.py   (acervo + prs.json)
+│   ├── eixos.html         gerado por gera_eixos.py     (textos do script + mapeamentos-pnc.txt)
+│   ├── conjuntos.html     gerado por gera_conjuntos.py (dominios.yml + acervo)
+│   ├── site.css, tokens.css, logo/
+│   ├── oficiais/          anexos dos relatórios do TED, com capa Lab Livre
+│   ├── refazer/           scripts que põem a capa Lab Livre nos anexos
+│   └── build.py           monta o site
+└── site/                  saída do build (ignorada pelo git)
 ```
 
-## De onde vem cada dado
-
-| Coletor | Lê | Como |
-|---|---|---|
-| `dbt_models.py` | `dbt/minc/models/**/*.sql` e `schema.yml` | regex nos `ref()`/`source()`, YAML nas descrições — **sem dbt instalado** |
-| `airflow_dags.py` | `dags/data_ingest/**` e `plugins/cliente_*.py` | `ast`, parse estático — **sem importar Airflow** |
-| `entregas.py` | histórico de commits e PRs | `git` e `gh` |
-
-Nada vem do banco. Nada é digitado num template.
-
 ## O que você edita
-
-**`src/dominios.yml`.** É a curadoria: o que cada conjunto de dados significa,
-que perguntas responde e o que é preciso saber antes de citar seus números.
-Tudo o mais é lido do repositório.
-
-Se um **número** está errado no site, a correção nunca é no texto — é no
-coletor ou no código que ele lê. Se uma **explicação** está errada, é no
-`dominios.yml`.
-
-## Onde mexer, por sintoma
 
 | O que você quer | Onde |
 |---|---|
 | Números do site estão velhos | `make docs-collect` — não edite texto |
-| Reescrever o que um conjunto significa | `dominios.yml` → `contexto`, `o_que_faz` |
-| Mudar as perguntas que um conjunto responde | `dominios.yml` → `perguntas` |
-| Acrescentar uma ressalva sobre um número | `dominios.yml` → `armadilhas` |
-| Incluir um conjunto novo | novo item em `dominios.yml` → `dominios` |
-| Texto de abertura de uma página | o `.j2` correspondente em `templates/` |
-| Aparência, espaçamento, cor | `assets/tema.css` → tokens `--esp-*` e as cores do topo |
-| Aparência dos diagramas de linhagem | `tooling/linhagem.py` e as regras `.lin-*` do CSS |
-| Uma métrica nova na página | `tooling/dados.py` → `metricas` |
+| Reescrever o que um conjunto significa | `src/dominios.yml` → `contexto`, `o_que_faz` |
+| Perguntas ou ressalvas de um conjunto | `src/dominios.yml` → `perguntas`, `armadilhas` |
+| Eixo de um conjunto novo | `web/gera_conjuntos.py` → `EIXO` |
+| Storytelling e situação de cada eixo | `web/gera_eixos.py` → `EIXOS` e `HIST` |
+| Metas mapeadas por eixo | reexportar o Google Doc "Mapeamentos - PNC" para `web/mapeamentos-pnc.txt` |
+| Diagnóstico ("Da política ao dado") | `web/diagnostico.html` |
+| Anexo novo ou data de entrega | `web/documentos.html` e o PDF em `web/oficiais/` (capa com `refazer/capas.py`) |
+| Menu, topo ou rodapé | `web/diagnostico.html`, `index.html` e `documentos.html`; depois `make docs-build` |
+| Aparência | `web/site.css` e `web/tokens.css` |
 
-## Quando o build falha
+Se um **número** está errado no site, a correção nunca é no texto — é no
+coletor ou no código que ele lê. Se uma **explicação** está errada, é no
+`dominios.yml` ou no texto da página.
 
-| Mensagem | Causa |
-|---|---|
-| `acervo vazio` | falta rodar `make docs-collect` |
-| `falta a curadoria` | `src/dominios.yml` ausente ou movido |
-| `domínio 'x' não casou nenhum modelo` | o `slug` não bate com a pasta em `models/`, nenhuma gold tem a `meta:` dele e ele não declara `tags:`. Quase sempre erro de digitação. Se os modelos dividem a pasta com outro domínio, declare a tag dbt deles em `tags:`; se ainda não há modelo, declare `sem_modelos: true` |
-| `domínio 'x' declara a tag 'y', que nenhum modelo tem` | a tag em `tags:` no `dominios.yml` não aparece em nenhum `schema*.yml`. Confira a grafia dos dois lados. O coletor só lê os `schema*.yml`: tag posta no `+tags` do `dbt_project.yml` ou no `{{ config(tags=...) }}` do SQL não conta |
-| `domínio 'x' declara a tag 'y', que marca camada, eixo ou meta` | tags como `silver`, `gold`, `eixo1` ou `meta5` cobrem modelos de muitas pastas e não servem para separar um domínio. Declare uma tag específica dos modelos dele |
-| `link quebrado` | um `href` aponta para página que não existe |
-| `'x' is undefined` | o template usa variável que `dados.py` não fornece |
-| `domínios sem curadoria` | aviso, não erro: existe pasta em `models/` sem entrada no `dominios.yml`, e ela fica fora do site |
+Ao mudar `site.css`, aumente o `?v=` do link nas páginas, senão o navegador de
+quem já visitou continua com o CSS antigo.
 
 ## Regras
 
-1. **Nunca digite um número num template.** Se o número que você quer não
-   existe, ele se calcula em `dados.py` e o template consome. Número escrito à
-   mão mente na primeira mudança do repositório, e ninguém percebe.
+1. **Nunca edite à mão as páginas geradas** (`tecnico.html`, `eixos.html`,
+   `conjuntos.html`). O próximo build sobrescreve.
 2. **Nunca edite `src/_data/*.json` à mão.** A próxima coleta sobrescreve, e o
    número passa a mentir em silêncio.
 3. **Commite o acervo junto.** Os JSONs são versionados: sem eles, o CI não
    reproduz o site.
-4. **Rode `make docs-serve` antes de commitar.** O build falha de propósito em
-   link interno quebrado — erro que passaria batido na revisão.
+4. **Rode `make docs-serve` antes de commitar** e abra as páginas alteradas.
 5. **Toda ressalva conhecida vira `armadilhas`.** Um número sem o seu limite ao
    lado é um número que vai ser citado errado.
-6. **Escreva o problema antes da solução.** "Ninguém sabia se a cota estava
-   sendo cumprida" explica mais que "modelagem dimensional das cotas".
-
-## Antes de considerar pronto
-
-- [ ] `make docs-serve` roda sem erro e você abriu as páginas alteradas
-- [ ] Nenhum número foi digitado à mão
-- [ ] O acervo está no commit, se você rodou a coleta
-- [ ] O texto novo diz o que o conjunto resolve, não o que o código faz
-- [ ] Todo conjunto com número sensível tem a sua `armadilhas` preenchida
+6. **Nada de dado pessoal nos anexos publicados.** Tudo em `web/oficiais/` é
+   público.
