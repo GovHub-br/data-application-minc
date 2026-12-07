@@ -110,7 +110,7 @@ def coletar() -> dict[str, Any]:
             dags.append(
                 {
                     "arquivo": arquivo.name,
-                    "caminho": str(arquivo.relative_to(ROOT_DIR)),
+                    "caminho": arquivo.relative_to(ROOT_DIR).as_posix(),
                     "fonte": fonte,
                     "dag_id": info.get("funcao", arquivo.stem),
                     "descricao": info.get("descricao", ""),

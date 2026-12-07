@@ -161,7 +161,7 @@ def coletar() -> dict[str, Any]:
                 "dominio": dominio,
                 "camada": camada,
                 "meta": int(meta_produto.group(1)) if meta_produto else None,
-                "caminho": str(arquivo.relative_to(MODELS_DIR.parents[2])),
+                "caminho": arquivo.relative_to(MODELS_DIR.parents[2]).as_posix(),
                 "descricao": meta.get("descricao", ""),
                 "colunas": meta.get("colunas", []),
                 "colunas_descritas": sum(
