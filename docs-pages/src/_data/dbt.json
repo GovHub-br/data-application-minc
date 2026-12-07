@@ -5522,6 +5522,28 @@
       "linhas_sql": 6
     },
     {
+      "nome": "bronze_cnefe_2022",
+      "dominio": "ibge",
+      "camada": "bronze",
+      "meta": null,
+      "caminho": "dbt/minc/models/ibge/bronze_cnefe_2022.sql",
+      "descricao": "Camada Bronze — cópia fiel de seeds.ibge_cnefe_2022, sem cast, filtro nem join (ADR 0010). Uma linha por endereço numa espécie; toda coluna chega como texto.",
+      "colunas": [],
+      "colunas_descritas": 0,
+      "testes": 0,
+      "tags": [
+        "bronze",
+        "cnefe",
+        "ibge"
+      ],
+      "materializacao": "",
+      "depende_de": [],
+      "sources": [
+        "ibge.cnefe_2022"
+      ],
+      "linhas_sql": 7
+    },
+    {
       "nome": "bronze_composicao_au",
       "dominio": "ibge",
       "camada": "bronze",
@@ -6320,6 +6342,101 @@
       ],
       "sources": [],
       "linhas_sql": 37
+    },
+    {
+      "nome": "silver_cnefe_2022",
+      "dominio": "ibge",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/ibge/silver_cnefe_2022.sql",
+      "descricao": "Camada Silver — os endereços de estabelecimento de ensino e de outras finalidades que o recenseador encontrou no Censo 2022, tipados. Uma linha por endereço numa espécie, e não por estabelecimento: o mesmo endereço aparece uma vez em cada espécie que tem, e a linha traz um nome só, mesmo quando no endereço há mais de um estabelecimento. A espécie 6 reúne tudo o que não é domicílio, escola, saúde, agropecuária, religião ou obra: a tabela não diz quais estabelecimentos são culturais. Lida de bronze_cnefe_2022.",
+      "colunas": [
+        {
+          "nome": "cod_unico_endereco",
+          "descricao": "Código único do endereço no CNEFE. Sozinho não identifica a linha: com cod_especie, sim (teste cnefe_2022_endereco_especie_unico)."
+        },
+        {
+          "nome": "cod_especie",
+          "descricao": "Espécie do endereço, pelo dicionário do IBGE: 4 é estabelecimento de ensino (e não \"em funcionamento\", como diz o README do Eixo 5) e 6 é estabelecimento de outras finalidades."
+        },
+        {
+          "nome": "cod_uf",
+          "descricao": "Código IBGE da UF, 2 dígitos."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF, tirada da pasta do FTP do IBGE."
+        },
+        {
+          "nome": "cod_municipio",
+          "descricao": "Código IBGE do município, 7 dígitos (macro codigo_municipio_ibge)."
+        },
+        {
+          "nome": "cod_setor",
+          "descricao": "Código do setor censitário de 2022, 16 caracteres; o último é o P de setor provisório. Texto, por causa da letra."
+        },
+        {
+          "nome": "cep",
+          "descricao": "CEP, 8 dígitos. Texto, para manter o zero à esquerda."
+        },
+        {
+          "nome": "dsc_localidade",
+          "descricao": "Localidade (bairro, vila, comunidade), sem acento."
+        },
+        {
+          "nome": "nom_tipo_seglogr",
+          "descricao": "Tipo do logradouro (RUA, AVENIDA, RODOVIA...)."
+        },
+        {
+          "nome": "nom_titulo_seglogr",
+          "descricao": "Título do logradouro (GENERAL, SAO, DOUTOR...). Nulo quando não há."
+        },
+        {
+          "nome": "nom_seglogr",
+          "descricao": "Nome do logradouro, sem acento."
+        },
+        {
+          "nome": "num_endereco",
+          "descricao": "Número no logradouro. Nulo no endereço sem número, que a origem grava como 0 com o modificador SN."
+        },
+        {
+          "nome": "dsc_modificador",
+          "descricao": "Modificador do número (SN quando não há número, KM, A, B...)."
+        },
+        {
+          "nome": "latitude",
+          "descricao": "Latitude, em graus decimais. A precisão depende de nv_geo_coord."
+        },
+        {
+          "nome": "longitude",
+          "descricao": "Longitude, em graus decimais. A precisão depende de nv_geo_coord."
+        },
+        {
+          "nome": "nv_geo_coord",
+          "descricao": "Nível de geocodificação, pelo dicionário do IBGE: 1 é a coordenada original do endereço no Censo 2022; 2, a coordenada modificada (apartamentos num mesmo número); 3, a estimada (endereço sem coordenada ou com coordenada inválida); 4, a da face de quadra; 5, a da localidade; 6, a do setor censitário."
+        },
+        {
+          "nome": "dsc_estabelecimento",
+          "descricao": "Nome do estabelecimento, como o recenseador escreveu, sem acento e sem padronização."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga da UF."
+        }
+      ],
+      "colunas_descritas": 18,
+      "testes": 12,
+      "tags": [
+        "cnefe",
+        "ibge",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_cnefe_2022"
+      ],
+      "sources": [],
+      "linhas_sql": 57
     },
     {
       "nome": "silver_composicao_au",
@@ -77613,11 +77730,11 @@
       }
     },
     "ibge": {
-      "modelos": 70,
-      "testes": 39,
+      "modelos": 72,
+      "testes": 51,
       "camadas": {
-        "bronze": 35,
-        "silver": 35
+        "bronze": 36,
+        "silver": 36
       }
     },
     "ibge_sidra": {
@@ -81166,6 +81283,10 @@
         {
           "nome": "composicao_au",
           "descricao": "Aba \"Composição - Aglomerações Urban\" da composição dos recortes metropolitanos 2025 (IBGE, Composicao_RM_2025.xlsx), uma linha por município em cada subcategoria de aglomeração urbana, toda coluna em texto, gravada pela ibge_territorial_dag (ADR 0012)."
+        },
+        {
+          "nome": "cnefe_2022",
+          "descricao": "Endereços do CNEFE do Censo 2022 (IBGE, um ZIP por município no FTP) das espécies 4 (estabelecimento de ensino) e 6 (estabelecimento de outras finalidades), só com as 16 colunas que o Eixo 5 lê, toda coluna em texto, gravados pela ibge_cnefe_2022_dag (ADR 0012). Cada UF substitui a si mesma. Uma linha por endereço numa espécie."
         }
       ]
     },
@@ -81193,9 +81314,9 @@
     }
   ],
   "totais": {
-    "modelos": 980,
-    "testes": 1590,
-    "com_descricao": 979,
-    "sources": 824
+    "modelos": 982,
+    "testes": 1602,
+    "com_descricao": 981,
+    "sources": 825
   }
 }

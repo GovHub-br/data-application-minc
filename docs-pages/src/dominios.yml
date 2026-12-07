@@ -466,7 +466,9 @@ dominios:
   - slug: cnefe
     rotulo: Endereços de estabelecimentos do Censo 2022
     subtitulo: Escolas e estabelecimentos de outras finalidades que o recenseador encontrou em cada município
-    sem_modelos: true
+    # Os modelos moram em models/ibge/, ao lado da MUNIC e da ESTADIC: a tag
+    # cnefe separa os dois deste domínio.
+    tags: [cnefe]
     contexto: |
       O Eixo 5 do Cultura em Números procura equipamentos culturais que não
       aparecem nos registros administrativos, como centros culturais e
@@ -483,9 +485,12 @@ dominios:
       que o eixo lê: o código do endereço, o setor censitário, o CEP, o
       logradouro, as coordenadas e o nome do estabelecimento. Confere, para
       cada UF, se vieram todos os municípios e se o número de endereços
-      dessas espécies é o mesmo no arquivo, no staging e no banco. Ainda não
-      há tabela de uso final: a busca dos equipamentos culturais pelo nome é
-      uma regra do Eixo 5 e vai ser feita na etapa seguinte.
+      dessas espécies é o mesmo no arquivo, no staging e no banco. A
+      silver_cnefe_2022 dá a cada coluna o seu tipo: códigos e números como
+      números, coordenadas como decimais, e o CEP e o setor censitário como
+      texto, porque um tem zero à esquerda e o outro termina com uma letra.
+      Ainda não há tabela de uso final: a busca dos equipamentos culturais
+      pelo nome é uma regra do Eixo 5 e vai ser feita na etapa seguinte.
     perguntas:
       - Que estabelecimentos o Censo 2022 encontrou em cada município e setor censitário?
       - Onde fica cada um, pelas coordenadas do Censo?
@@ -505,8 +510,10 @@ dominios:
       linha traz um nome só, mesmo quando o IBGE marca que no endereço há
       mais de um estabelecimento (essa marca fica só no arquivo original), e
       o mesmo estabelecimento pode aparecer em endereços vizinhos, que o
-      eixo junta quando o nome se repete a menos de 50 metros. O nome é o que o recenseador escreveu, sem acento e sem
-      padronização. As coordenadas variam de precisão: a coluna
+      eixo junta quando o nome se repete a menos de 50 metros. O nome é o
+      que o recenseador escreveu, sem acento e sem padronização. Endereço sem
+      número chega como número 0 com o modificador SN; na silver o número
+      fica nulo e o SN fica. As coordenadas variam de precisão: a coluna
       nv_geo_coord diz se ela é do endereço, da face de quadra, da
       localidade ou só do setor censitário. O CNEFE é um retrato de 2022 e
       não é atualizado. As outras espécies e colunas do arquivo, como os
