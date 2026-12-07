@@ -32,8 +32,13 @@ staging é gravado. A DAG retoma pelo staging.
 - ``size=1000`` volta 520 do Cloudflare depois de 30 segundos; ``size=200``
   volta em 16. ``POR_PAGINA`` fica em 100.
 - A API cai e corta resposta: das primeiras sete consultas de teste, uma voltou
-  vazia e uma passou de 120 segundos. Daí o retry, a pausa entre chamadas e o
-  limite de chamadas por run na DAG.
+  sem corpo (nem JSON havia) e uma passou de 120 segundos. Daí o retry, que
+  também cobre resposta 200 sem JSON, a pausa entre chamadas e o limite de
+  chamadas por run na DAG.
+- Zero diário é confirmado com uma segunda consulta antes de valer: num mês
+  antigo, um zero falso fecharia o mês vazio sem alerta, porque a conferência
+  passaria (0 = 0). Nunca vimos a API devolver zero falso; a consulta a mais
+  custa uma chamada por janela vazia.
 - Recusa com 403 o ``User-Agent`` padrão do Python: o cliente manda o próprio.
 
 **Duplicata é do índice, não da paginação.** Um diário recoletado pelo Querido
@@ -186,6 +191,17 @@ def excedeu_falhas(tentadas: int, falhas: int) -> bool:
     return falhas > max(FALHAS_TOLERADAS, FRACAO_DE_FALHAS_TOLERADA * tentadas)
 
 
+def falha_de_rede(exc: BaseException) -> bool:
+    """Se ``exc`` é a API fora ou instável, a única falha que o run tolera.
+
+    Status transitório e resposta sem JSON (``ErroTransitorio``, já depois das
+    novas tentativas) e erro de conexão ou de tempo. Todo o resto (400, 403,
+    resposta em outro formato, conferência que não fecha, erro ao gravar no
+    MinIO) se repete no run seguinte e precisa de alguém.
+    """
+    return isinstance(exc, (ErroTransitorio, httpx.TransportError))
+
+
 def tabela_seeds(tema: str) -> str:
     """``querido_diario_<tema>``: uma tabela por tema em ``seeds``."""
     if tema not in TEMAS:
@@ -315,6 +331,10 @@ def a_coletar(
     já foram coletadas (os meses recentes, que mantêm a tabela em dia), depois
     as nunca coletadas, da mais antiga para a mais nova. ``temas`` e ``anos``
     restringem; vazios, valem todos.
+
+    Com ``refazer``, as já coletadas vão da coleta mais antiga para a mais nova:
+    um recorte que não cabe num run continua, no seguinte, pelo que ainda não
+    foi refeito, em vez de recomeçar do mês mais novo.
     """
     desconhecidos = set(temas) - set(TEMAS)
     if desconhecidos:
@@ -331,6 +351,8 @@ def a_coletar(
                 novas.append(particao)
             elif refazer or not particao.fechada(coletada_em):
                 abertas.append(particao)
+    if refazer:
+        return sorted(abertas, key=lambda p: (coletadas[p], p)) + novas
     return sorted(abertas, reverse=True) + novas
 
 
@@ -426,7 +448,7 @@ def stagings(
 
 
 class ErroTransitorio(Exception):
-    """Status que vale tentar de novo (``STATUS_TRANSITORIO``)."""
+    """Resposta que vale tentar de novo: ``STATUS_TRANSITORIO``, ou 200 sem JSON."""
 
 
 class ColetaInconsistente(Exception):
@@ -465,8 +487,9 @@ class ClienteQueridoDiario:
     chamadas.
 
     ``TENTATIVAS`` tentativas, esperando 5, 25 e 125 s entre elas, em
-    ``STATUS_TRANSITORIO`` e em erro de rede. Outro status de erro falha na
-    primeira. ``chamadas`` conta as requisições, para a DAG limitar o run.
+    ``STATUS_TRANSITORIO``, em resposta sem JSON (a API às vezes corta o corpo)
+    e em erro de rede. Outro status de erro falha na primeira. ``chamadas``
+    conta as requisições, para a DAG limitar o run.
     """
 
     def __init__(
@@ -504,6 +527,13 @@ class ClienteQueridoDiario:
         if resposta.status_code in STATUS_TRANSITORIO:
             raise ErroTransitorio(f"{resposta.status_code} em {resposta.request.url}")
         resposta.raise_for_status()
+        try:
+            json.loads(resposta.content)
+        except ValueError:
+            raise ErroTransitorio(
+                f"resposta sem JSON ({len(resposta.content)} bytes) em "
+                f"{resposta.request.url}"
+            ) from None
         return resposta
 
     def pagina(self, querystring: str, janela: Janela, offset: int) -> Pagina:
@@ -568,7 +598,7 @@ class Coleta:
             vistos = {
                 p["total_gazettes"]
                 for p in self.paginas
-                if p["janela"] == janela["janela"]
+                if p["janela"] == janela["janela"] and not p.get("reconsulta")
             }
             if vistos != {janela["total"]}:
                 erros.append(
@@ -615,7 +645,8 @@ def coletar(
 
     ``gravar_pagina(pagina, numero)`` grava a resposta no raw e devolve a key.
     Toda resposta é gravada, também a que só serviu para descobrir que a janela
-    precisa ser dividida: o raw é o que a API respondeu.
+    precisa ser dividida e o zero que foi confirmado de novo: o raw é o que a
+    API respondeu.
     """
     coleta = Coleta(particao)
     linhas: list[dict[str, str | None]] = []
@@ -627,6 +658,21 @@ def coletar(
         pagina = cliente.pagina(querystring, janela, 0)
         numero += 1
         key = gravar_pagina(pagina, numero)
+        if pagina.total == 0:
+            # Zero só vale confirmado: ver "Zero diário" na docstring do módulo.
+            coleta.paginas.append(
+                {
+                    "janela": str(janela),
+                    "offset": 0,
+                    "url": pagina.url,
+                    "key": key,
+                    "total_gazettes": 0,
+                    "reconsulta": True,
+                }
+            )
+            pagina = cliente.pagina(querystring, janela, 0)
+            numero += 1
+            key = gravar_pagina(pagina, numero)
         total = pagina.total
         if total > MAX_POR_JANELA and janela.dias > 1:
             coleta.paginas.append(

@@ -339,6 +339,80 @@ def test_resposta_sem_gazettes_falha(sem_espera: list[float]) -> None:
         cliente.pagina("museu", janela, 0)
 
 
+def test_resposta_sem_json_e_tentada_de_novo(sem_espera: list[float]) -> None:
+    # A API às vezes devolve 200 sem corpo: é instabilidade, não formato novo.
+    respostas = iter(
+        [b"", b"<html>erro</html>", b'{"total_gazettes": 0, "gazettes": []}']
+    )
+    api = httpx.MockTransport(lambda r: httpx.Response(200, content=next(respostas)))
+    janela = qd.Janela(date(2024, 3, 1), date(2024, 3, 31))
+    with qd.ClienteQueridoDiario(api) as cliente:
+        assert cliente.pagina("museu", janela, 0).total == 0
+        assert cliente.chamadas == 3
+
+    sempre_vazia = httpx.MockTransport(lambda r: httpx.Response(200, content=b""))
+    with (
+        qd.ClienteQueridoDiario(sempre_vazia) as cliente,
+        pytest.raises(qd.ErroTransitorio, match="sem JSON"),
+    ):
+        cliente.pagina("museu", janela, 0)
+    assert cliente.chamadas == qd.TENTATIVAS
+
+
+def test_so_erro_de_rede_e_falha_de_rede() -> None:
+    pedido = httpx.Request("GET", qd.URL_API)
+    assert qd.falha_de_rede(qd.ErroTransitorio("503"))
+    assert qd.falha_de_rede(httpx.ReadTimeout("lento", request=pedido))
+    assert not qd.falha_de_rede(qd.ColetaInconsistente("não fecha"))
+    assert not qd.falha_de_rede(
+        httpx.HTTPStatusError("400", request=pedido, response=httpx.Response(400))
+    )
+    assert not qd.falha_de_rede(ValueError("a resposta não tem a lista 'gazettes'"))
+
+
+def test_zero_so_vale_confirmado(sem_espera: list[float]) -> None:
+    diarios = [_diario(date(2024, 3, 5), i) for i in range(2)]
+    pedidos: list[httpx.Request] = []
+    # A primeira resposta diz zero; a segunda, a verdade.
+    respostas = iter([[], diarios])
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        pedidos.append(request)
+        achados = next(respostas)
+        return httpx.Response(
+            200, json={"total_gazettes": len(achados), "gazettes": achados}
+        )
+
+    gravadas: dict[str, bytes] = {}
+    with qd.ClienteQueridoDiario(httpx.MockTransport(responder)) as cliente:
+        coleta, linhas = qd.coletar(
+            cliente, qd.Particao(2024, 3, "museu"), _HOJE, _gravador(gravadas)
+        )
+    assert coleta.total == len(linhas) == 2
+    # As duas respostas ficam no raw, e o zero descartado não quebra a conferência.
+    assert len(gravadas) == 2 and coleta.paginas[0]["reconsulta"]
+
+    # Zero confirmado vale: duas chamadas, nenhuma linha.
+    with qd.ClienteQueridoDiario(_api([], [])) as cliente:
+        coleta, linhas = qd.coletar(
+            cliente, qd.Particao(2024, 3, "museu"), _HOJE, _gravador({})
+        )
+    assert coleta.total == len(linhas) == 0 and cliente.chamadas == 2
+
+
+def test_refazer_segue_da_coleta_mais_antiga() -> None:
+    # Um run de refazer parou no meio: os meses refeitos têm coleta nova e vão
+    # para o fim da fila; o próximo run começa pelo que ainda não foi refeito.
+    antiga = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    refeita = datetime(2026, 11, 30, tzinfo=timezone.utc)
+    coletadas = {
+        qd.Particao(2020, m, "museu"): (refeita if m >= 7 else antiga)
+        for m in range(1, 13)
+    }
+    pendentes = qd.a_coletar(_HOJE, coletadas, temas=["museu"], anos=[2020], refazer=True)
+    assert [p.mes for p in pendentes] == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+
 @pytest.mark.skipif(
     os.environ.get("QUERIDO_DIARIO_REDE") != "1",
     reason="consulta a API de verdade; rode com QUERIDO_DIARIO_REDE=1",

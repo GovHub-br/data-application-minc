@@ -6,14 +6,15 @@ do OpenMetadata, que só existe na imagem do Airflow: como em
 ``docker_build``, que executa a suíte dentro da imagem.
 
 O que importa aqui: a coleta retoma pelo staging (não refaz mês fechado), uma
-partição que falha não grava staging nem para as outras, e a carga só leva ao
-banco o staging que o controle ainda não tem.
+partição que falha não grava staging nem para as outras, só falha de rede é
+tolerada e conta para "API fora", e a carga só leva ao banco o staging que o
+controle ainda não tem, ou que foi regravado depois da carga.
 """
 
 import importlib.util
 import json
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -120,13 +121,13 @@ class _MinioFalso:
         return self.objetos[key]
 
 
-def _api(falha_em: str | None = None) -> httpx.MockTransport:
-    """Dois diários em cada mês; ``falha_em`` (AAAA-MM) responde 400."""
+def _api(*falha_em: str, status: int = 400) -> httpx.MockTransport:
+    """Dois diários em cada mês; os meses ``falha_em`` (AAAA-MM) respondem ``status``."""
 
     def responder(request: httpx.Request) -> httpx.Response:
         desde = request.url.params["published_since"]
-        if falha_em and desde.startswith(falha_em):
-            return httpx.Response(400)
+        if any(desde.startswith(m) for m in falha_em):
+            return httpx.Response(status)
         dia = date.fromisoformat(desde)
         diarios = [
             {
@@ -191,11 +192,84 @@ def test_coleta_grava_raw_coleta_e_staging_e_retoma(modulo: Any) -> None:
 
 def test_particao_que_falha_nao_grava_staging_e_as_outras_seguem(modulo: Any) -> None:
     minio = _MinioFalso()
-    with _com(_patches(minio, _api(falha_em="2026-03"))):
+    with _com(_patches(minio, _api("2026-03"))):
         resumo = modulo._coletar(_PARAMS, _RUN, _AGORA)
     assert resumo["coletadas"] == 11 and resumo["falhas"] == 1
     assert "museu/2026-03" in resumo["exemplos_de_falha"][0]
     assert qd.key_staging(qd.Particao(2026, 3, "museu"), _RUN) not in minio.parquets
+    # A que falhou continua nunca coletada: é o que diz se a primeira carga acabou.
+    assert resumo["nunca_coletadas_no_fim"] == 1
+
+
+def test_erro_permanente_nao_para_a_coleta_nem_e_tolerado(modulo: Any) -> None:
+    # Seis meses com 400: não é a API fora, a coleta segue até o fim, e o run
+    # fica vermelho mesmo abaixo do limite de falhas de rede.
+    meses = [f"2026-{m:02d}" for m in range(1, 7)]
+    minio = _MinioFalso()
+    with _com(_patches(minio, _api(*meses))):
+        resumo = modulo._coletar(_PARAMS, _RUN, _AGORA)
+    assert resumo["parada"] == "fim" and resumo["coletadas"] == 6
+    assert resumo["falhas_permanentes"] == 6 and resumo["falhas_de_rede"] == 0
+    with pytest.raises(Exception, match="não é de rede"):
+        modulo._veredito(resumo, _CARGA_OK)
+
+
+def test_cinco_falhas_de_rede_seguidas_param_a_coleta(
+    modulo: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import retry_helpers
+
+    monkeypatch.setattr(retry_helpers.time, "sleep", lambda _s: None)
+    meses = [f"2026-{m:02d}" for m in range(1, 7)]
+    minio = _MinioFalso()
+    with _com(_patches(minio, _api(*meses, status=503))):
+        resumo = modulo._coletar(_PARAMS, _RUN, _AGORA)
+    assert resumo["parada"] == "5 falhas de rede seguidas"
+    assert resumo["falhas_de_rede"] == 5 and resumo["coletadas"] == 0
+
+
+def test_conferencia_que_nao_fecha_e_tentada_de_novo_no_run(modulo: Any) -> None:
+    # Março declara 3 na primeira coleta e manda 2 (um diário indexado no meio
+    # da paginação); na segunda, fecha.
+    declarou: list[int] = []
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        desde = request.url.params["published_since"]
+        diarios = [
+            {"territory_id": "1", "url": f"u/{desde}/{i}", "scraped_at": "s"}
+            for i in range(2)
+        ]
+        total = 2
+        if desde.startswith("2026-03") and not declarou:
+            declarou.append(3)
+            total = 3
+        return httpx.Response(200, json={"total_gazettes": total, "gazettes": diarios})
+
+    minio = _MinioFalso()
+    with _com(_patches(minio, httpx.MockTransport(responder))):
+        resumo = modulo._coletar(_PARAMS, _RUN, _AGORA)
+    assert resumo["coletadas"] == 12 and resumo["falhas"] == 0
+    marco = qd.Particao(2026, 3, "museu")
+    segunda = _RUN + modulo._SEGUNDA_TENTATIVA
+    assert qd.key_staging(marco, segunda) in minio.parquets
+    assert qd.key_staging(marco, _RUN) not in minio.parquets
+    assert qd.key_coleta_do_staging(qd.key_staging(marco, segunda)) in minio.objetos
+
+
+def test_coletar_usa_a_hora_real_e_nao_a_data_do_run(dag: Any, modulo: Any) -> None:
+    # Um clear em dezembro de um run de março: o mês vai até hoje, não até março.
+    vistos: list[datetime] = []
+    with (
+        patch.object(modulo, "_params", return_value=_PARAMS),
+        patch.object(
+            datalakehouse,
+            "run_atual",
+            return_value=(_RUN, datetime(2026, 3, 15, tzinfo=timezone.utc)),
+        ),
+        patch.object(modulo, "_coletar", lambda p, r, agora: vistos.append(agora)),
+    ):
+        dag.get_task("coletar").python_callable()
+    assert vistos[0] > datetime(2026, 3, 16, tzinfo=timezone.utc)
 
 
 def test_carga_leva_so_o_staging_que_o_controle_nao_tem(modulo: Any) -> None:
@@ -206,10 +280,16 @@ def test_carga_leva_so_o_staging_que_o_controle_nao_tem(modulo: Any) -> None:
 
     marco = qd.Particao(2026, 3, "museu")
     ja = {
-        ("museu", f"2026-{m:02d}"): qd.key_staging(qd.Particao(2026, m, "museu"), _RUN)
+        ("museu", f"2026-{m:02d}"): (
+            qd.key_staging(qd.Particao(2026, m, "museu"), _RUN),
+            _AGORA,
+        )
         for m in range(1, 13)
         if m != 3
     }
+    # Abril foi regravado na mesma key depois da carga (clear do coletar).
+    abril = qd.key_staging(qd.Particao(2026, 4, "museu"), _RUN)
+    minio.quando[abril] = _AGORA + timedelta(hours=1)
     substituidas: list[tuple[str, int]] = []
     registradas: list[dict[str, Any]] = []
 
@@ -244,8 +324,8 @@ def test_carga_leva_so_o_staging_que_o_controle_nao_tem(modulo: Any) -> None:
     ):
         resumo = modulo._carregar(float("inf"))
 
-    assert substituidas == [(marco.periodo, 2)]
-    assert resumo["carregadas"] == 1 and not resumo["divergentes"]
+    assert substituidas == [(marco.periodo, 2), ("2026-04", 2)]
+    assert resumo["carregadas"] == 2 and not resumo["divergentes"]
     assert (
         registradas[0]["entidade"] == "museu" and registradas[0]["periodo"] == "2026-03"
     )
@@ -257,9 +337,11 @@ def _coleta(**extra: Any) -> dict[str, Any]:
     base = {
         "tentadas": 100,
         "falhas": 0,
-        "inconsistentes": 0,
+        "falhas_de_rede": 0,
+        "falhas_permanentes": 0,
         "exemplos_de_falha": [],
         "restantes": 0,
+        "nunca_coletadas_no_fim": 0,
         "parada": "fim",
     }
     return {**base, **extra}
@@ -269,28 +351,34 @@ _CARGA_OK: dict[str, Any] = {"falhas": 0, "exemplos_de_falha": [], "divergentes"
 
 
 def test_falha_de_rede_abaixo_do_tolerado_nao_pinta_o_run(modulo: Any) -> None:
-    modulo._veredito(_coleta(falhas=3), _CARGA_OK)
+    modulo._veredito(_coleta(falhas=3, falhas_de_rede=3), _CARGA_OK)
 
 
 def test_falha_de_rede_acima_do_tolerado_pinta_o_run(modulo: Any) -> None:
     # 8 de 12, como no run de 07/12/2026: passa de 10? Não; de 5% de 12? Sim,
     # mas o mínimo é 10. 11 de 12 passa.
-    modulo._veredito(_coleta(tentadas=12, falhas=8), _CARGA_OK)
+    modulo._veredito(_coleta(tentadas=12, falhas=8, falhas_de_rede=8), _CARGA_OK)
     with pytest.raises(Exception, match="falharam na rede"):
-        modulo._veredito(_coleta(tentadas=12, falhas=11), _CARGA_OK)
+        modulo._veredito(_coleta(tentadas=12, falhas=11, falhas_de_rede=11), _CARGA_OK)
     with pytest.raises(Exception, match="falharam na rede"):
-        modulo._veredito(_coleta(tentadas=1_000, falhas=51), _CARGA_OK)
+        modulo._veredito(_coleta(tentadas=1_000, falhas=51, falhas_de_rede=51), _CARGA_OK)
 
 
 def test_conferencia_que_nao_fecha_pinta_o_run_sempre(modulo: Any) -> None:
     with pytest.raises(Exception, match="conferência"):
-        modulo._veredito(_coleta(falhas=1, inconsistentes=1), _CARGA_OK)
+        modulo._veredito(_coleta(falhas=1, falhas_permanentes=1), _CARGA_OK)
 
 
 def test_api_fora_pinta_o_run_mesmo_com_poucas_tentativas(modulo: Any) -> None:
-    with pytest.raises(Exception, match="falhas seguidas"):
+    with pytest.raises(Exception, match="falhas de rede seguidas"):
         modulo._veredito(
-            _coleta(tentadas=5, falhas=5, parada="5 falhas seguidas"), _CARGA_OK
+            _coleta(
+                tentadas=5,
+                falhas=5,
+                falhas_de_rede=5,
+                parada="5 falhas de rede seguidas",
+            ),
+            _CARGA_OK,
         )
 
 

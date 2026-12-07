@@ -17,13 +17,15 @@ a marca de partição concluída. Cada run começa pelo que já está no staging
 coleta de novo os meses ainda abertos (coletados há menos de 90 dias do fim do
 mês, porque o Querido Diário indexa diário atrasado) e segue pelos nunca
 coletados, do mais antigo ao mais novo, até ``max_run_minutes`` ou
-``max_chamadas``. O que sobra fica para o próximo run.
+``max_chamadas``. O que sobra fica para o próximo run. "Hoje" é a hora real da
+coleta, não o ``logical_date`` do run: um clear dias depois coleta o mês até
+o dia em que roda, e não até o dia do run original.
 
 **Primeira carga.** São 13 temas em uns 144 meses, perto de 1.900 partições.
 Em 02/12/2026 um run de 100 minutos coletou 252 (2015 e o começo de 2016, a
 maioria com uma página só); os anos recentes têm mais páginas por mês. Conte
-com 8 a 10 runs: dispare à mão até o ``conferir`` dizer que não resta partição
-nunca coletada. Depois, cada run semanal refaz só os meses abertos: os últimos
+com 8 a 10 runs: dispare à mão até o log do ``conferir`` dizer "0 partição(ões)
+nunca coletada(s)". Depois, cada run semanal refaz só os meses abertos: os últimos
 quatro, uns 52 com os 13 temas.
 
 **Carga.** ``carregar_seeds`` carrega toda partição cujo staging mais recente
@@ -32,17 +34,24 @@ tema, ``periodo`` o mês): na tabela do tema, ``DELETE`` do mês e ``COPY`` na
 mesma transação, com ``_mes`` (``AAAA-MM``) como período. Uma tabela por tema,
 como pede a issue 219: os temas se sobrepõem (o mesmo diário aparece em mais
 de um) e são lidos um a um pelo Eixo 3. Reexecutar não duplica, e uma carga
-que falhou é refeita no run seguinte. A conferência (total da API, linhas do
+que falhou é refeita no run seguinte. Um staging regravado (clear do
+``coletar`` depois da carga) é carregado de novo, porque a hora de gravação
+passou da que o controle registrou. A conferência (total da API, linhas do
 Parquet e do banco) vai para a mesma tabela de controle. A carga é rápida:
 252 partições em 20 segundos.
 
 **Falhas.** Uma partição que falha não grava staging e volta no próximo run;
-as outras seguem. Cada uma custa uns 3 minutos de novas tentativas (5, 25 e 125
-segundos de espera). O ``conferir`` deixa o run vermelho quando: alguma
-partição não fechou a conferência (é o dado que está errado); as falhas de
-rede passam do tolerado (``cliente_querido_diario.excedeu_falhas``: 10, ou 5%
-das tentadas); cinco falhas seguidas pararam a coleta (a API está fora); ou a
-carga falhou ou divergiu. Falha de rede abaixo do tolerado só vai para o log.
+as outras seguem. Falha de rede (``cliente_querido_diario.falha_de_rede``) custa
+uns 3 minutos de novas tentativas (5, 25 e 125 segundos de espera). Partição
+que não fecha a conferência é coletada de novo uma vez, no mesmo run, antes de
+contar como falha: num mês aberto, um diário indexado entre duas páginas muda o
+total sem haver nada errado. O ``conferir`` deixa o run vermelho quando:
+alguma partição falhou por erro que não é de rede (conferência que não fechou
+duas vezes, 400, 403, resposta em outro formato, gravação no MinIO), porque
+esse erro se repete no run seguinte; as falhas de rede passam do tolerado
+(``cliente_querido_diario.excedeu_falhas``: 10, ou 5% das tentadas); cinco
+falhas de rede seguidas pararam a coleta (a API está fora); ou a carga falhou
+ou divergiu. Falha de rede abaixo do tolerado só vai para o log.
 
 **Limites.** ``total_gazettes`` satura em 10.000; o mês com mais de mil diários
 é dividido ao meio até caber. O índice repete diário recoletado (mesma
@@ -51,7 +60,9 @@ uma vez por município (mesma ``url``, outro ``territory_id``): entram como
 vieram, e deduplicar é da silver. O que o Querido Diário indexa depois que um
 mês fechou não entra, como o município que passa a ser coberto com anos de
 diários para trás: uma vez por ano, rode com ``refazer``, recortando por
-``anos``.
+``anos``. Se o recorte não couber num run, dispare de novo com os mesmos
+parâmetros: ``refazer`` segue da coleta mais antiga para a mais nova, e o run
+seguinte continua pelo que ainda não foi refeito.
 
 Semanal por padrão, domingo à 00:00 (Variable ``dynamic_schedules``). Conexões
 ``minio_datalakehouse`` e a do Postgres de ``get_postgres_conn``.
@@ -83,6 +94,10 @@ _MAX_RUN_MINUTES = 100
 _FALHAS_SEGUIDAS = 5
 _EXEMPLOS = 20
 _LOTE_CONTROLE = 100
+# Sufixo do run_id na segunda tentativa de uma partição que não fechou a
+# conferência: as keys da segunda tentativa não sobrescrevem as da primeira.
+_SEGUNDA_TENTATIVA = "__2"
+_PARADA_API_FORA = f"{_FALHAS_SEGUIDAS} falhas de rede seguidas"
 
 default_args = {
     "owner": "MinC",
@@ -109,6 +124,17 @@ def _stagings() -> dict[qd.Particao, qd.Staging]:
 
 
 def _coletar_particao(
+    cliente: qd.ClienteQueridoDiario, particao: qd.Particao, run_id: str, agora: datetime
+) -> int:
+    """Coleta uma partição e, se a conferência não fechar, tenta mais uma vez."""
+    try:
+        return _gravar_particao(cliente, particao, run_id, agora)
+    except qd.ColetaInconsistente as exc:
+        logging.warning("%s %s; coletando a partição de novo", _LOG, exc)
+        return _gravar_particao(cliente, particao, run_id + _SEGUNDA_TENTATIVA, agora)
+
+
+def _gravar_particao(
     cliente: qd.ClienteQueridoDiario, particao: qd.Particao, run_id: str, agora: datetime
 ) -> int:
     """Coleta, confere e grava uma partição: páginas, ``coleta.json`` e Parquet."""
@@ -138,7 +164,8 @@ def _coletar(params: dict[str, Any], run_id: str, agora: datetime) -> dict[str, 
     logging.info(
         "%s %d partição(ões) a coletar, %d nunca coletada(s)", _LOG, len(pendentes), nunca
     )
-    feitas, diarios, falhas, seguidas, inconsistentes = 0, 0, [], 0, 0
+    feitas, diarios, falhas, seguidas, de_rede = 0, 0, [], 0, 0
+    coletadas_agora: set[qd.Particao] = set()
     parada = "fim"
     with qd.ClienteQueridoDiario(pausa_s=float(params["pausa_s"])) as cliente:
         for particao in pendentes:
@@ -151,18 +178,23 @@ def _coletar(params: dict[str, Any], run_id: str, agora: datetime) -> dict[str, 
             try:
                 diarios += _coletar_particao(cliente, particao, run_id, agora)
             except Exception as exc:
-                # A API cai e corta resposta, e a conferência pode não fechar: a
-                # partição fica sem staging e volta no próximo run. As outras seguem.
+                # A partição fica sem staging e volta no próximo run; as outras
+                # seguem. Só falha de rede conta para "API fora": um erro
+                # permanente se repetiria nas mesmas partições a cada run e
+                # pararia a coleta sempre no mesmo lugar.
                 falhas.append(f"{particao.chave}: {type(exc).__name__}: {exc}"[:300])
-                inconsistentes += isinstance(exc, qd.ColetaInconsistente)
-                seguidas += 1
                 logging.warning("%s %s", _LOG, falhas[-1])
+                if not qd.falha_de_rede(exc):
+                    continue
+                de_rede += 1
+                seguidas += 1
                 if seguidas >= _FALHAS_SEGUIDAS:
-                    parada = f"{_FALHAS_SEGUIDAS} falhas seguidas"
+                    parada = _PARADA_API_FORA
                     break
                 continue
             seguidas = 0
             feitas += 1
+            coletadas_agora.add(particao)
             if feitas % 50 == 0:
                 logging.info(
                     "%s %d de %d partições, %d chamadas",
@@ -180,17 +212,23 @@ def _coletar(params: dict[str, Any], run_id: str, agora: datetime) -> dict[str, 
         "chamadas": chamadas,
         "tentadas": feitas + len(falhas),
         "falhas": len(falhas),
-        "inconsistentes": inconsistentes,
+        "falhas_de_rede": de_rede,
+        "falhas_permanentes": len(falhas) - de_rede,
         "exemplos_de_falha": falhas[:_EXEMPLOS],
         "restantes": len(pendentes) - feitas - len(falhas),
+        # Inclui as que falharam neste run: é o número que diz se a primeira
+        # carga terminou (no recorte de temas e anos do run).
+        "nunca_coletadas_no_fim": sum(
+            1 for p in pendentes if p not in coletadas and p not in coletadas_agora
+        ),
         "parada": parada,
     }
     logging.info("%s coleta: %s", _LOG, resumo)
     return resumo
 
 
-def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], str]:
-    """``(tema, mês) -> key_staging`` do que a tabela de controle já tem."""
+def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], tuple[str, datetime]]:
+    """``(tema, mês) -> (key_staging, dt_ingest)`` do que o controle já tem."""
     import psycopg2
 
     controle = f"{schemas.SCHEMA_SEEDS}.{seeds_carga.tabela_controle(_FONTE)}"
@@ -200,10 +238,23 @@ def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], str]:
         if not existe or existe[0] is None:
             return {}
         cursor.execute(
-            f"SELECT entidade, periodo, key_staging FROM {controle} "  # noqa: S608
+            f"SELECT entidade, periodo, key_staging, dt_ingest FROM {controle} "  # noqa: S608
             "WHERE linhas_origem = linhas_carregadas"
         )
-        return {(str(e), str(p)): str(k) for e, p, k in cursor.fetchall()}
+        return {(str(e), str(p)): (str(k), d) for e, p, k, d in cursor.fetchall()}
+
+
+def _carregado(staging: qd.Staging, controle: tuple[str, datetime] | None) -> bool:
+    """Se o controle já tem este staging, e não uma versão anterior dele.
+
+    A key só depende de tema, mês e ``run_id``: um clear do ``coletar`` depois
+    da carga regrava o Parquet na mesma key. A hora de gravação é o que mostra
+    que ele mudou (``dt_ingest`` do controle é a do staging carregado).
+    """
+    if controle is None:
+        return False
+    key, dt_ingest = controle
+    return key == staging.key and staging.gravado_em <= dt_ingest
 
 
 def _carga(particao: qd.Particao, staging: qd.Staging, conn_str: str) -> dict[str, Any]:
@@ -243,7 +294,7 @@ def _carregar(prazo: float) -> dict[str, Any]:
     pendentes = [
         (p, s)
         for p, s in sorted(_stagings().items())
-        if feitas.get((p.tema, p.periodo)) != s.key
+        if not _carregado(s, feitas.get((p.tema, p.periodo)))
     ]
     cargas: list[dict[str, Any]] = []
     lote: list[dict[str, Any]] = []
@@ -289,9 +340,14 @@ def _veredito(coleta: dict[str, Any], carga: dict[str, Any]) -> None:
     """Loga o resumo e falha se algo não pode passar em silêncio.
 
     Falha de rede abaixo do tolerado (``qd.excedeu_falhas``) só vai para o log:
-    a partição volta no próximo run. Conferência que não fecha, cinco falhas
-    seguidas e carga que falhou ou divergiu deixam o run vermelho sempre.
+    a partição volta no próximo run. Falha que não é de rede, cinco falhas de
+    rede seguidas e carga que falhou ou divergiu deixam o run vermelho sempre.
     """
+    logging.info(
+        "%s %d partição(ões) nunca coletada(s) no recorte do run",
+        _LOG,
+        coleta["nunca_coletadas_no_fim"],
+    )
     if coleta["restantes"]:
         logging.info(
             "%s parou por %s: %d partição(ões) ficam para o próximo run",
@@ -299,14 +355,15 @@ def _veredito(coleta: dict[str, Any], carga: dict[str, Any]) -> None:
             coleta["parada"],
             coleta["restantes"],
         )
-    rede = coleta["falhas"] - coleta["inconsistentes"]
+    rede = coleta["falhas_de_rede"]
     motivos = []
-    if coleta["inconsistentes"]:
+    if coleta["falhas_permanentes"]:
         motivos.append(
-            f"{coleta['inconsistentes']} partição(ões) não fecharam a conferência"
+            f"{coleta['falhas_permanentes']} partição(ões) falharam por erro que não "
+            "é de rede (conferência que não fechou, status 4xx, formato, gravação)"
         )
-    if coleta["parada"] == f"{_FALHAS_SEGUIDAS} falhas seguidas":
-        motivos.append(f"a coleta parou em {_FALHAS_SEGUIDAS} falhas seguidas")
+    if coleta["parada"] == _PARADA_API_FORA:
+        motivos.append(f"a coleta parou em {_PARADA_API_FORA}")
     elif qd.excedeu_falhas(coleta["tentadas"], rede):
         motivos.append(f"{rede} de {coleta['tentadas']} partições falharam na rede")
     elif rede:
@@ -389,8 +446,10 @@ def querido_diario_dag() -> None:
     @task(execution_timeout=timedelta(hours=2))
     def coletar() -> dict[str, Any]:
         """Coleta as partições pendentes no raw e no staging, até o limite do run."""
-        run_id, agora = datalakehouse.run_atual()
-        return _coletar(_params(), run_id, agora.astimezone(timezone.utc))
+        # Só o run_id: a data do run (logical_date) não serve de "hoje" num
+        # clear dias depois, nem num ambiente que agenda por intervalo.
+        run_id, _ = datalakehouse.run_atual()
+        return _coletar(_params(), run_id, datetime.now(timezone.utc))
 
     @task(
         execution_timeout=timedelta(hours=2),
