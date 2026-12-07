@@ -190,7 +190,9 @@ dominios:
   - slug: snbp
     rotulo: Bibliotecas públicas e comunitárias
     subtitulo: O cadastro do Sistema Nacional de Bibliotecas Públicas, como o portal do MinC o publica
-    sem_modelos: true
+    # A bronze e a silver moram em models/dados_cultura/, que não é o domínio:
+    # a tag dbt junta os modelos no card, como no SNC.
+    tags: [snbp]
     contexto: |
       O Eixo 5 do Cultura em Números conta as bibliotecas de cada município
       para mostrar onde elas existem e onde faltam. O script do eixo lia uma
@@ -202,9 +204,10 @@ dominios:
       Todo mês, baixa o cadastro do portal, uma linha por biblioteca pública
       ou comunitária, com região, estado, município, vínculo (municipal,
       estadual, distrital ou comunitária), tipo, nome e endereço, e guarda
-      cada versão que encontra ao lado das anteriores. Ainda não há tabela de
-      uso final: o cadastro está carregado no schema seeds e espera o modelo
-      que vai tratá-lo.
+      cada versão que encontra ao lado das anteriores. A silver
+      (dados_cultura.silver_snbp_bibliotecas) acrescenta a sigla da UF, apara
+      os nomes e deixa o endereço de fora. Ainda não há código IBGE do
+      município nem contagem por município: os dois vêm depois.
     perguntas:
       - Quantas bibliotecas públicas e comunitárias há em cada município?
       - Quais municípios não têm nenhuma biblioteca cadastrada?
@@ -226,7 +229,8 @@ dominios:
       perde esses casos se ninguém os corrigir. Uma biblioteca é reconhecida
       pelo estado, município e nome juntos; a carga confere que essa
       combinação não se repete, sem contar espaço sobrando nem maiúscula,
-      mas grava o nome como veio, e há nomes com espaço sobrando: compare
+      mas grava o nome como veio, e há nomes com espaço sobrando. A silver
+      já entrega os nomes aparados; quem ler o seeds ou a bronze compara
       depois de tirar o espaço. Duas grafias que diferem em mais que isso
       (um acento, uma abreviação) ainda passam como duas bibliotecas. O
       dicionário de dados publicado no portal descreve outro arquivo, com
