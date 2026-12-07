@@ -224,6 +224,53 @@ dominios:
       federal. E a escolha do que é patrimônio, arquivo ou memória não está
       nestas tabelas: elas trazem todas as normas, do tema ou não.
 
+  - slug: querido_diario
+    rotulo: Diários oficiais municipais
+    subtitulo: Os atos municipais sobre patrimônio, achados pela busca do Querido Diário
+    contexto: |
+      O Eixo 3 do Cultura em Números procura nos diários oficiais dos
+      municípios os atos sobre patrimônio, arquivos, acervos e memória:
+      tombamentos, conselhos e fundos municipais de patrimônio, arquivos
+      públicos, museus. Quem reúne esses diários é o Querido Diário, da Open
+      Knowledge Brasil. O script do eixo fazia a busca a partir do computador
+      de quem o rodava e deixou a coleta incompleta, porque a API é lenta e
+      corta as respostas longas.
+    o_que_faz: |
+      Toda semana, busca no Querido Diário cada um dos 13 temas do Resultado
+      5, mês a mês, de 2015 até hoje, e guarda as respostas como vieram. A
+      primeira carga leva vários runs: cada um coleta até o limite de tempo e
+      de chamadas e o seguinte continua de onde parou. Os meses recentes são
+      buscados de novo a cada semana até 90 dias depois de acabarem, porque
+      o Querido Diário indexa diários com atraso. Cada tema tem sua tabela,
+      seeds.querido_diario_<tema> (seeds.querido_diario_tombamento, por
+      exemplo), com um diário por linha e os trechos que casaram com a busca.
+    perguntas:
+      - Em que municípios os diários oficiais falam de tombamento, de conselho ou de fundo de patrimônio?
+      - Como a menção a cada tema mudou de ano para ano?
+      - Que trecho do diário fez o município aparecer na busca?
+    sistemas: [Querido Diário]
+    armadilhas: |
+      Aparecer na busca não quer dizer ter a política: o diário cita o termo,
+      e é preciso ler o trecho para saber se é um ato de patrimônio. Um mesmo
+      diário aparece na tabela de cada tema que o encontrou, então somar as
+      tabelas conta o mesmo diário mais de uma vez. O próprio Querido Diário
+      repete diários que coletou de novo, com o mesmo endereço e outra data
+      de coleta: em março de 2024, 7 de 181 diários de um tema vinham em
+      dobro. Já o diário de uma associação de municípios é um arquivo só, que
+      aparece uma vez para cada município, com o mesmo endereço. Para contar
+      diários, deduplique pelo município e pelo endereço juntos
+      (territory_id e url): só pelo endereço, municípios somem. O Querido Diário não cobre todos os
+      municípios, e a cobertura cresce com o tempo: menos menções em 2015
+      podem ser menos municípios cobertos, não menos atos. Quando passa a
+      cobrir um município, o Querido Diário indexa anos de diários dele para
+      trás, mas um mês só é buscado de novo até 90 dias depois de acabar:
+      esses diários antigos só entram quando a busca é refeita, o que está
+      previsto para uma vez por ano. Até lá, os anos antigos ficam com menos
+      diários do que o Querido Diário já tem. A busca é por
+      termo, com e sem acento, e os temas com prefixo (tomba*, arqueol*)
+      pegam também palavras de outro assunto. Os trechos são texto de diário
+      oficial e trazem nome e às vezes CPF de pessoas citadas nos atos.
+
   - slug: palmares
     rotulo: Comunidades quilombolas certificadas
     subtitulo: As certidões de autodefinição que a Fundação Cultural Palmares emitiu

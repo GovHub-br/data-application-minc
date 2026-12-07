@@ -77,6 +77,10 @@ FONTE_ANCINE = "ancine"
 # por colecao, seeds.<fonte>_<entidade>.
 FONTE_IPHAN = "iphan"
 FONTE_IBRAM = "ibram"
+# Diarios oficiais municipais do Querido Diario (Open Knowledge Brasil), a
+# busca dos temas de patrimonio do Resultado 5 do Eixo 3 (querido_diario_dag):
+# raw/querido_diario/<tema>/ e seeds.querido_diario_diarios.
+FONTE_QUERIDO_DIARIO = "querido_diario"
 
 # ---------------------------------------------------------------------------
 # senado (senado_legislacao_dag)
