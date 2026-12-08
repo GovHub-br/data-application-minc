@@ -36,9 +36,11 @@ como pede a issue 219: os temas se sobrepõem (o mesmo diário aparece em mais
 de um) e são lidos um a um pelo Eixo 3. Reexecutar não duplica, e uma carga
 que falhou é refeita no run seguinte. Um staging regravado (clear do
 ``coletar`` depois da carga) é carregado de novo, porque a hora de gravação
-passou da que o controle registrou. A conferência (total da API, linhas do
-Parquet e do banco) vai para a mesma tabela de controle. A carga é rápida:
-252 partições em 20 segundos.
+passou da que o controle registrou. Coleta vazia não substitui um mês que o
+banco tem com diários: diário publicado não some do índice, então é a API
+errando, e a carga da partição falha (``MesEsvaziou``). A conferência (total
+da API, linhas do Parquet e do banco) vai para a mesma tabela de controle. A
+carga é rápida: 252 partições em 20 segundos.
 
 **Falhas.** Uma partição que falha não grava staging e volta no próximo run;
 as outras seguem. Falha de rede (``cliente_querido_diario.falha_de_rede``) custa
@@ -227,8 +229,8 @@ def _coletar(params: dict[str, Any], run_id: str, agora: datetime) -> dict[str, 
     return resumo
 
 
-def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], tuple[str, datetime]]:
-    """``(tema, mês) -> (key_staging, dt_ingest)`` do que o controle já tem."""
+def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], tuple[str, datetime, int]]:
+    """``(tema, mês) -> (key_staging, dt_ingest, linhas_carregadas)`` do controle."""
     import psycopg2
 
     controle = f"{schemas.SCHEMA_SEEDS}.{seeds_carga.tabela_controle(_FONTE)}"
@@ -238,13 +240,15 @@ def _ja_carregadas(conn_str: str) -> dict[tuple[str, str], tuple[str, datetime]]
         if not existe or existe[0] is None:
             return {}
         cursor.execute(
-            f"SELECT entidade, periodo, key_staging, dt_ingest FROM {controle} "  # noqa: S608
-            "WHERE linhas_origem = linhas_carregadas"
+            "SELECT entidade, periodo, key_staging, dt_ingest, linhas_carregadas "
+            f"FROM {controle} WHERE linhas_origem = linhas_carregadas"  # noqa: S608
         )
-        return {(str(e), str(p)): (str(k), d) for e, p, k, d in cursor.fetchall()}
+        return {
+            (str(e), str(p)): (str(k), d, int(n)) for e, p, k, d, n in cursor.fetchall()
+        }
 
 
-def _carregado(staging: qd.Staging, controle: tuple[str, datetime] | None) -> bool:
+def _carregado(staging: qd.Staging, controle: tuple[str, datetime, int] | None) -> bool:
     """Se o controle já tem este staging, e não uma versão anterior dele.
 
     A key só depende de tema, mês e ``run_id``: um clear do ``coletar`` depois
@@ -253,12 +257,30 @@ def _carregado(staging: qd.Staging, controle: tuple[str, datetime] | None) -> bo
     """
     if controle is None:
         return False
-    key, dt_ingest = controle
+    key, dt_ingest, _ = controle
     return key == staging.key and staging.gravado_em <= dt_ingest
 
 
-def _carga(particao: qd.Particao, staging: qd.Staging, conn_str: str) -> dict[str, Any]:
+class MesEsvaziou(Exception):
+    """Coleta vazia para um mês que o banco tem com diários: não substitui."""
+
+
+def _carga(
+    particao: qd.Particao, staging: qd.Staging, conn_str: str, antes: int = 0
+) -> dict[str, Any]:
+    """Substitui o mês no banco pelo staging e devolve a linha do controle.
+
+    ``antes`` é quantos diários o controle registra para o mês. Diário publicado
+    não some do Querido Diário, então uma coleta vazia para um mês que tinha
+    diários é a API errando (mesmo com o zero confirmado por segunda consulta):
+    a carga falha, o banco fica com a coleta anterior e o run fica vermelho.
+    """
     df = datalakehouse.ler_parquet(staging.key)
+    if df.empty and antes:
+        raise MesEsvaziou(
+            f"a coleta veio vazia e o banco tem {antes} diário(s) do mês; mantida a "
+            "carga anterior. Confira a API e rode com refazer no tema e no ano"
+        )
     # Partição sem diário vira Parquet só com dt_ingest: as colunas vêm daqui,
     # para o DELETE do período valer também quando o mês esvaziou.
     df = df.reindex(columns=[*qd.COLUNAS, "dt_ingest"])
@@ -303,7 +325,8 @@ def _carregar(prazo: float) -> dict[str, Any]:
         if time.monotonic() >= prazo:
             break
         try:
-            carga = _carga(particao, staging, conn_str)
+            anterior = feitas.get((particao.tema, particao.periodo))
+            carga = _carga(particao, staging, conn_str, anterior[2] if anterior else 0)
         except Exception as exc:
             falhas.append(f"{particao.chave}: {type(exc).__name__}: {exc}"[:300])
             logging.warning("%s %s", _LOG, falhas[-1])

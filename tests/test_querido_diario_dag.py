@@ -283,6 +283,7 @@ def test_carga_leva_so_o_staging_que_o_controle_nao_tem(modulo: Any) -> None:
         ("museu", f"2026-{m:02d}"): (
             qd.key_staging(qd.Particao(2026, m, "museu"), _RUN),
             _AGORA,
+            2,
         )
         for m in range(1, 13)
         if m != 3
@@ -331,6 +332,38 @@ def test_carga_leva_so_o_staging_que_o_controle_nao_tem(modulo: Any) -> None:
     )
     assert registradas[0]["linhas_origem"] == 2
     assert registradas[0]["key_raw"] == qd.key_coleta(marco, _RUN)
+
+
+def test_coleta_vazia_nao_esvazia_mes_que_tinha_diarios(modulo: Any) -> None:
+    # A API devolveu zero duas vezes (zero confirmado) para um mês que o banco
+    # tem com 30 diários: a carga falha e o banco fica como estava.
+    vazio = pd.DataFrame(columns=[*qd.COLUNAS, "dt_ingest"])
+    particao = qd.Particao(2024, 3, "museu")
+    staging = qd.Staging(particao, qd.key_staging(particao, _RUN), _AGORA)
+    substituidas: list[str] = []
+    with (
+        patch.object(modulo.datalakehouse, "ler_parquet", return_value=vazio),
+        patch.object(
+            modulo.seeds_carga,
+            "substituir_periodo",
+            lambda *a, **k: substituidas.append(a[5]) or 0,
+        ),
+    ):
+        with pytest.raises(modulo.MesEsvaziou, match="30 diário"):
+            modulo._carga(particao, staging, "postgres://falso", antes=30)
+    assert not substituidas
+
+
+def test_carga_que_falha_pinta_o_run(modulo: Any) -> None:
+    with pytest.raises(Exception, match="carga"):
+        modulo._veredito(
+            _coleta(),
+            {
+                **_CARGA_OK,
+                "falhas": 1,
+                "exemplos_de_falha": ["museu/2024-03: MesEsvaziou: ..."],
+            },
+        )
 
 
 def _coleta(**extra: Any) -> dict[str, Any]:
