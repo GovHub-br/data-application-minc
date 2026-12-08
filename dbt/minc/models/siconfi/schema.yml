@@ -484,3 +484,415 @@ models:
       - name: fetched_at
         description: Quando a página foi buscada na API, em UTC.
         data_type: timestamp
+
+  - name: silver_rgf
+    description: >
+      Camada Silver — Relatório de Gestão Fiscal (/rgf), tipado. Uma linha
+      por item da API: ente, exercício, período, anexo, poder, coluna e conta
+      (código e texto), com o valor.
+
+      GRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada
+      requisição.
+    config:
+      tags:
+        - silver
+        - siconfi
+      meta:
+        status: Active
+        origem_dados: 'bronze_rgf + bronze_siconfi_paginas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_pagina_id || '|' || _item"
+    columns:
+      - name: exercicio
+        description: Ano do exercício.
+        data_type: integer
+        tests:
+          - not_null
+      - name: periodo
+        description: Período do RGF (quadrimestre ou semestre, conforme a periodicidade).
+        data_type: integer
+      - name: periodicidade
+        description: "'Q' (quadrimestral) ou 'S' (semestral), como a API manda."
+        data_type: text
+      - name: anexo
+        description: Anexo do RGF, como 'RGF-Anexo 01'.
+        data_type: text
+      - name: cod_ibge
+        description: Código IBGE do ente (2 dígitos o estado e o DF, 7 o município).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: uf
+        description: Sigla da UF do ente.
+        data_type: text
+      - name: esfera
+        description: Esfera do ente, como na silver_entes.
+        data_type: text
+      - name: instituicao
+        description: Nome da instituição que declarou.
+        data_type: text
+      - name: populacao
+        description: População do ente informada no relatório.
+        data_type: bigint
+      - name: co_poder
+        description: Poder que declarou (E, L, J, M, D), como a API manda.
+        data_type: text
+      - name: rotulo
+        description: Rótulo da linha no relatório.
+        data_type: text
+      - name: coluna
+        description: Coluna do anexo.
+        data_type: text
+      - name: cod_conta
+        description: Código da conta do anexo.
+        data_type: text
+      - name: conta
+        description: Texto da conta.
+        data_type: text
+      - name: valor
+        description: Valor em reais. Valor que não é número vira nulo.
+        data_type: numeric
+      - name: _pagina_id
+        description: A página de onde o item veio (pagina_id de bronze_siconfi_paginas).
+        data_type: text
+      - name: _item
+        description: Posição do item na página, a partir de 1.
+        data_type: integer
+      - name: request_hash
+        description: Hash da requisição (endpoint e parâmetros) da página.
+        data_type: text
+      - name: run_id
+        description: Run da ingestão que buscou a página, o da tentativa que vale.
+        data_type: text
+      - name: fetched_at
+        description: Quando a página foi buscada na API, em UTC.
+        data_type: timestamp
+
+  - name: silver_msc_controle
+    description: >
+      Camada Silver — Matriz de Saldos Contábeis, classes de controle
+      (/msc_controle), tipada. Uma linha por item da API, com as mesmas colunas da
+      silver_msc_orcamentaria que a API manda para estas classes (não há
+      natureza_receita).
+
+      GRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada
+      requisição. A MSC não tem chave natural.
+
+      OS CÓDIGOS FICAM COMO TEXTO, como a API manda: o zero à esquerda é parte do
+      código.
+    config:
+      tags:
+        - silver
+        - siconfi
+      meta:
+        status: Active
+        origem_dados: 'bronze_msc_controle + bronze_siconfi_paginas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_pagina_id || '|' || _item"
+    columns:
+      - name: cod_ibge
+        description: Código IBGE do ente (2 dígitos o estado e o DF, 7 o município).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: exercicio
+        description: Ano do exercício.
+        data_type: integer
+        tests:
+          - not_null
+      - name: mes_referencia
+        description: Mês da matriz (12 é dezembro, o saldo do ano).
+        data_type: integer
+      - name: data_referencia
+        description: Último dia do mês da matriz.
+        data_type: date
+      - name: tipo_matriz
+        description: "'MSCC' (agregada) ou 'MSCE' (de encerramento)."
+        data_type: text
+      - name: classe_conta
+        description: Classe do plano de contas (7 e 8 são as de controle).
+        data_type: integer
+      - name: tipo_valor
+        description: "'beginning_balance', 'period_change' ou 'ending_balance'."
+        data_type: text
+      - name: conta_contabil
+        description: Conta contábil do PCASP, 9 dígitos.
+        data_type: text
+      - name: natureza_conta
+        description: "Natureza do saldo: 'D' devedora, 'C' credora."
+        data_type: text
+      - name: poder_orgao
+        description: Código de poder e órgão.
+        data_type: text
+      - name: funcao
+        description: Função de governo, 2 dígitos. Nula nas contas que não a informam.
+        data_type: text
+      - name: subfuncao
+        description: Subfunção de governo, 3 dígitos.
+        data_type: text
+      - name: educacao_saude
+        description: Marcador de despesa com educação e saúde.
+        data_type: text
+      - name: natureza_despesa
+        description: Natureza da despesa, 8 dígitos.
+        data_type: text
+      - name: ano_fonte_recursos
+        description: Indicador do exercício da fonte (1 corrente, 2 anteriores), como a API manda.
+        data_type: integer
+      - name: fonte_recursos
+        description: Fonte de recursos, como a API manda (a codificação muda em 2023).
+        data_type: text
+      - name: complemento_fonte
+        description: Complemento da fonte.
+        data_type: text
+      - name: ano_inscricao
+        description: Ano de inscrição em restos a pagar.
+        data_type: integer
+      - name: entrada_msc
+        description: Identificador da entrega da MSC no SICONFI.
+        data_type: bigint
+      - name: valor
+        description: Valor do saldo, em reais. Valor que não é número vira nulo.
+        data_type: numeric
+      - name: _pagina_id
+        description: A página de onde o item veio (pagina_id de bronze_siconfi_paginas).
+        data_type: text
+      - name: _item
+        description: Posição do item na página, a partir de 1.
+        data_type: integer
+      - name: request_hash
+        description: Hash da requisição (endpoint e parâmetros) da página.
+        data_type: text
+      - name: run_id
+        description: Run da ingestão que buscou a página, o da tentativa que vale.
+        data_type: text
+      - name: fetched_at
+        description: Quando a página foi buscada na API, em UTC.
+        data_type: timestamp
+
+  - name: silver_msc_patrimonial
+    description: >
+      Camada Silver — Matriz de Saldos Contábeis, classes patrimoniais
+      (/msc_patrimonial), tipada. Uma linha por item da API: ente, mês, matriz,
+      classe, conta contábil, poder e órgão, fonte e os indicadores de atributo
+      financeiro ou permanente e de dívida consolidada, com o valor.
+
+      GRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada
+      requisição. A MSC não tem chave natural.
+
+      OS CÓDIGOS FICAM COMO TEXTO, como a API manda.
+    config:
+      tags:
+        - silver
+        - siconfi
+      meta:
+        status: Active
+        origem_dados: 'bronze_msc_patrimonial + bronze_siconfi_paginas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_pagina_id || '|' || _item"
+    columns:
+      - name: cod_ibge
+        description: Código IBGE do ente (2 dígitos o estado e o DF, 7 o município).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: exercicio
+        description: Ano do exercício.
+        data_type: integer
+        tests:
+          - not_null
+      - name: mes_referencia
+        description: Mês da matriz (12 é dezembro, o saldo do ano).
+        data_type: integer
+      - name: data_referencia
+        description: Último dia do mês da matriz.
+        data_type: date
+      - name: tipo_matriz
+        description: "'MSCC' (agregada) ou 'MSCE' (de encerramento)."
+        data_type: text
+      - name: classe_conta
+        description: Classe do plano de contas (1 a 4 são as patrimoniais).
+        data_type: integer
+      - name: tipo_valor
+        description: "'beginning_balance', 'period_change' ou 'ending_balance'."
+        data_type: text
+      - name: conta_contabil
+        description: Conta contábil do PCASP, 9 dígitos.
+        data_type: text
+      - name: natureza_conta
+        description: "Natureza do saldo: 'D' devedora, 'C' credora."
+        data_type: text
+      - name: poder_orgao
+        description: Código de poder e órgão.
+        data_type: text
+      - name: ano_fonte_recursos
+        description: Indicador do exercício da fonte (1 corrente, 2 anteriores), como a API manda.
+        data_type: integer
+      - name: fonte_recursos
+        description: Fonte de recursos, como a API manda (a codificação muda em 2023).
+        data_type: text
+      - name: complemento_fonte
+        description: Complemento da fonte.
+        data_type: text
+      - name: financeiro_permanente
+        description: Indicador de atributo financeiro ou permanente da conta, como a API manda ('1' ou '2').
+        data_type: text
+      - name: divida_consolidada
+        description: Indicador de dívida consolidada, como a API manda. Quase sempre nulo.
+        data_type: text
+      - name: entrada_msc
+        description: Identificador da entrega da MSC no SICONFI.
+        data_type: bigint
+      - name: valor
+        description: Valor do saldo, em reais. Valor que não é número vira nulo.
+        data_type: numeric
+      - name: _pagina_id
+        description: A página de onde o item veio (pagina_id de bronze_siconfi_paginas).
+        data_type: text
+      - name: _item
+        description: Posição do item na página, a partir de 1.
+        data_type: integer
+      - name: request_hash
+        description: Hash da requisição (endpoint e parâmetros) da página.
+        data_type: text
+      - name: run_id
+        description: Run da ingestão que buscou a página, o da tentativa que vale.
+        data_type: text
+      - name: fetched_at
+        description: Quando a página foi buscada na API, em UTC.
+        data_type: timestamp
+
+  - name: silver_extrato_entregas
+    description: >
+      Camada Silver — extrato de entregas do SICONFI (/extrato_entregas),
+      tipado. Uma linha por entrega: ente, exercício, período e entregável (MSC
+      agregada e de encerramento, RREO, RGF e DCA), com a situação e a data dela.
+
+      PARA QUE SERVE: saber se um ente entregou a matriz ou o relatório de um
+      período antes de ler a falta dele como zero.
+    config:
+      tags:
+        - silver
+        - siconfi
+      meta:
+        status: Active
+        origem_dados: 'bronze_extrato_entregas + bronze_siconfi_paginas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_pagina_id || '|' || _item"
+    columns:
+      - name: cod_ibge
+        description: Código IBGE do ente (2 dígitos o estado e o DF, 7 o município).
+        data_type: bigint
+        tests:
+          - not_null
+      - name: instituicao
+        description: Nome da instituição que entregou.
+        data_type: text
+      - name: populacao
+        description: População do ente.
+        data_type: bigint
+      - name: exercicio
+        description: Ano do exercício.
+        data_type: integer
+        tests:
+          - not_null
+      - name: periodicidade
+        description: Periodicidade da entrega ('M', 'B', 'Q', 'S' ou 'A'), como a API manda.
+        data_type: text
+      - name: periodo
+        description: Período da entrega (mês, bimestre, quadrimestre...).
+        data_type: integer
+      - name: entregavel
+        description: O que foi entregue, como 'MSC Agregada', 'Relatório Resumido de Execução Orçamentária' ou 'Balanço Anual (DCA)'.
+        data_type: text
+      - name: tipo_relatorio
+        description: Tipo do relatório ('P' ou 'S'), como a API manda. Nulo nas entregas de MSC e DCA.
+        data_type: text
+      - name: status_relatorio
+        description: Situação do relatório ('HO' ou 'RE'), como a API manda. Nulo nas entregas de MSC e DCA.
+        data_type: text
+      - name: forma_envio
+        description: Forma de envio, como 'CSV'.
+        data_type: text
+      - name: data_status
+        description: Quando a entrega chegou à situação informada.
+        data_type: timestamp with time zone
+      - name: _pagina_id
+        description: A página de onde o item veio (pagina_id de bronze_siconfi_paginas).
+        data_type: text
+      - name: _item
+        description: Posição do item na página, a partir de 1.
+        data_type: integer
+      - name: request_hash
+        description: Hash da requisição (endpoint e parâmetros) da página.
+        data_type: text
+      - name: run_id
+        description: Run da ingestão que buscou a página, o da tentativa que vale.
+        data_type: text
+      - name: fetched_at
+        description: Quando a página foi buscada na API, em UTC.
+        data_type: timestamp
+
+  - name: silver_siconfi_anexos_relatorios
+    description: >
+      Camada Silver — catálogo dos anexos da DCA e do QDCC no SICONFI
+      (/anexos-relatorios), por esfera. Uma linha por anexo.
+    config:
+      tags:
+        - silver
+        - siconfi
+      meta:
+        status: Active
+        origem_dados: 'bronze_siconfi_anexos_relatorios + bronze_siconfi_paginas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier3
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "_pagina_id || '|' || _item"
+    columns:
+      - name: demonstrativo
+        description: "Demonstrativo ('DCA' ou 'QDCC')."
+        data_type: text
+      - name: esfera
+        description: Esfera a que o anexo se aplica.
+        data_type: text
+      - name: anexo
+        description: Nome do anexo, como a API manda.
+        data_type: text
+      - name: _pagina_id
+        description: A página de onde o item veio (pagina_id de bronze_siconfi_paginas).
+        data_type: text
+      - name: _item
+        description: Posição do item na página, a partir de 1.
+        data_type: integer
+      - name: request_hash
+        description: Hash da requisição (endpoint e parâmetros) da página.
+        data_type: text
+      - name: run_id
+        description: Run da ingestão que buscou a página, o da tentativa que vale.
+        data_type: text
+      - name: fetched_at
+        description: Quando a página foi buscada na API, em UTC.
+        data_type: timestamp

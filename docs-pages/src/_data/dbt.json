@@ -75415,6 +75415,216 @@
       "linhas_sql": 104
     },
     {
+      "nome": "silver_extrato_entregas",
+      "dominio": "siconfi",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/siconfi/silver_extrato_entregas.sql",
+      "descricao": "Camada Silver — extrato de entregas do SICONFI (/extrato_entregas), tipado. Uma linha por entrega: ente, exercício, período e entregável (MSC agregada e de encerramento, RREO, RGF e DCA), com a situação e a data dela.\nPARA QUE SERVE: saber se um ente entregou a matriz ou o relatório de um período antes de ler a falta dele como zero.",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+        },
+        {
+          "nome": "instituicao",
+          "descricao": "Nome da instituição que entregou."
+        },
+        {
+          "nome": "populacao",
+          "descricao": "População do ente."
+        },
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "periodicidade",
+          "descricao": "Periodicidade da entrega ('M', 'B', 'Q', 'S' ou 'A'), como a API manda."
+        },
+        {
+          "nome": "periodo",
+          "descricao": "Período da entrega (mês, bimestre, quadrimestre...)."
+        },
+        {
+          "nome": "entregavel",
+          "descricao": "O que foi entregue, como 'MSC Agregada', 'Relatório Resumido de Execução Orçamentária' ou 'Balanço Anual (DCA)'."
+        },
+        {
+          "nome": "tipo_relatorio",
+          "descricao": "Tipo do relatório ('P' ou 'S'), como a API manda. Nulo nas entregas de MSC e DCA."
+        },
+        {
+          "nome": "status_relatorio",
+          "descricao": "Situação do relatório ('HO' ou 'RE'), como a API manda. Nulo nas entregas de MSC e DCA."
+        },
+        {
+          "nome": "forma_envio",
+          "descricao": "Forma de envio, como 'CSV'."
+        },
+        {
+          "nome": "data_status",
+          "descricao": "Quando a entrega chegou à situação informada."
+        },
+        {
+          "nome": "_pagina_id",
+          "descricao": "A página de onde o item veio (pagina_id de bronze_siconfi_paginas)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do item na página, a partir de 1."
+        },
+        {
+          "nome": "request_hash",
+          "descricao": "Hash da requisição (endpoint e parâmetros) da página."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da ingestão que buscou a página, o da tentativa que vale."
+        },
+        {
+          "nome": "fetched_at",
+          "descricao": "Quando a página foi buscada na API, em UTC."
+        }
+      ],
+      "colunas_descritas": 16,
+      "testes": 3,
+      "tags": [
+        "siconfi",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_extrato_entregas",
+        "bronze_siconfi_paginas"
+      ],
+      "sources": [],
+      "linhas_sql": 48
+    },
+    {
+      "nome": "silver_msc_controle",
+      "dominio": "siconfi",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/siconfi/silver_msc_controle.sql",
+      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes de controle (/msc_controle), tipada. Uma linha por item da API, com as mesmas colunas da silver_msc_orcamentaria que a API manda para estas classes (não há natureza_receita).\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda: o zero à esquerda é parte do código.",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+        },
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "mes_referencia",
+          "descricao": "Mês da matriz (12 é dezembro, o saldo do ano)."
+        },
+        {
+          "nome": "data_referencia",
+          "descricao": "Último dia do mês da matriz."
+        },
+        {
+          "nome": "tipo_matriz",
+          "descricao": "'MSCC' (agregada) ou 'MSCE' (de encerramento)."
+        },
+        {
+          "nome": "classe_conta",
+          "descricao": "Classe do plano de contas (7 e 8 são as de controle)."
+        },
+        {
+          "nome": "tipo_valor",
+          "descricao": "'beginning_balance', 'period_change' ou 'ending_balance'."
+        },
+        {
+          "nome": "conta_contabil",
+          "descricao": "Conta contábil do PCASP, 9 dígitos."
+        },
+        {
+          "nome": "natureza_conta",
+          "descricao": "Natureza do saldo: 'D' devedora, 'C' credora."
+        },
+        {
+          "nome": "poder_orgao",
+          "descricao": "Código de poder e órgão."
+        },
+        {
+          "nome": "funcao",
+          "descricao": "Função de governo, 2 dígitos. Nula nas contas que não a informam."
+        },
+        {
+          "nome": "subfuncao",
+          "descricao": "Subfunção de governo, 3 dígitos."
+        },
+        {
+          "nome": "educacao_saude",
+          "descricao": "Marcador de despesa com educação e saúde."
+        },
+        {
+          "nome": "natureza_despesa",
+          "descricao": "Natureza da despesa, 8 dígitos."
+        },
+        {
+          "nome": "ano_fonte_recursos",
+          "descricao": "Indicador do exercício da fonte (1 corrente, 2 anteriores), como a API manda."
+        },
+        {
+          "nome": "fonte_recursos",
+          "descricao": "Fonte de recursos, como a API manda (a codificação muda em 2023)."
+        },
+        {
+          "nome": "complemento_fonte",
+          "descricao": "Complemento da fonte."
+        },
+        {
+          "nome": "ano_inscricao",
+          "descricao": "Ano de inscrição em restos a pagar."
+        },
+        {
+          "nome": "entrada_msc",
+          "descricao": "Identificador da entrega da MSC no SICONFI."
+        },
+        {
+          "nome": "valor",
+          "descricao": "Valor do saldo, em reais. Valor que não é número vira nulo."
+        },
+        {
+          "nome": "_pagina_id",
+          "descricao": "A página de onde o item veio (pagina_id de bronze_siconfi_paginas)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do item na página, a partir de 1."
+        },
+        {
+          "nome": "request_hash",
+          "descricao": "Hash da requisição (endpoint e parâmetros) da página."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da ingestão que buscou a página, o da tentativa que vale."
+        },
+        {
+          "nome": "fetched_at",
+          "descricao": "Quando a página foi buscada na API, em UTC."
+        }
+      ],
+      "colunas_descritas": 25,
+      "testes": 3,
+      "tags": [
+        "siconfi",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_msc_controle",
+        "bronze_siconfi_paginas"
+      ],
+      "sources": [],
+      "linhas_sql": 59
+    },
+    {
       "nome": "silver_msc_orcamentaria",
       "dominio": "siconfi",
       "camada": "silver",
@@ -75542,6 +75752,220 @@
       "linhas_sql": 62
     },
     {
+      "nome": "silver_msc_patrimonial",
+      "dominio": "siconfi",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/siconfi/silver_msc_patrimonial.sql",
+      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes patrimoniais (/msc_patrimonial), tipada. Uma linha por item da API: ente, mês, matriz, classe, conta contábil, poder e órgão, fonte e os indicadores de atributo financeiro ou permanente e de dívida consolidada, com o valor.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda.",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+        },
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "mes_referencia",
+          "descricao": "Mês da matriz (12 é dezembro, o saldo do ano)."
+        },
+        {
+          "nome": "data_referencia",
+          "descricao": "Último dia do mês da matriz."
+        },
+        {
+          "nome": "tipo_matriz",
+          "descricao": "'MSCC' (agregada) ou 'MSCE' (de encerramento)."
+        },
+        {
+          "nome": "classe_conta",
+          "descricao": "Classe do plano de contas (1 a 4 são as patrimoniais)."
+        },
+        {
+          "nome": "tipo_valor",
+          "descricao": "'beginning_balance', 'period_change' ou 'ending_balance'."
+        },
+        {
+          "nome": "conta_contabil",
+          "descricao": "Conta contábil do PCASP, 9 dígitos."
+        },
+        {
+          "nome": "natureza_conta",
+          "descricao": "Natureza do saldo: 'D' devedora, 'C' credora."
+        },
+        {
+          "nome": "poder_orgao",
+          "descricao": "Código de poder e órgão."
+        },
+        {
+          "nome": "ano_fonte_recursos",
+          "descricao": "Indicador do exercício da fonte (1 corrente, 2 anteriores), como a API manda."
+        },
+        {
+          "nome": "fonte_recursos",
+          "descricao": "Fonte de recursos, como a API manda (a codificação muda em 2023)."
+        },
+        {
+          "nome": "complemento_fonte",
+          "descricao": "Complemento da fonte."
+        },
+        {
+          "nome": "financeiro_permanente",
+          "descricao": "Indicador de atributo financeiro ou permanente da conta, como a API manda ('1' ou '2')."
+        },
+        {
+          "nome": "divida_consolidada",
+          "descricao": "Indicador de dívida consolidada, como a API manda. Quase sempre nulo."
+        },
+        {
+          "nome": "entrada_msc",
+          "descricao": "Identificador da entrega da MSC no SICONFI."
+        },
+        {
+          "nome": "valor",
+          "descricao": "Valor do saldo, em reais. Valor que não é número vira nulo."
+        },
+        {
+          "nome": "_pagina_id",
+          "descricao": "A página de onde o item veio (pagina_id de bronze_siconfi_paginas)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do item na página, a partir de 1."
+        },
+        {
+          "nome": "request_hash",
+          "descricao": "Hash da requisição (endpoint e parâmetros) da página."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da ingestão que buscou a página, o da tentativa que vale."
+        },
+        {
+          "nome": "fetched_at",
+          "descricao": "Quando a página foi buscada na API, em UTC."
+        }
+      ],
+      "colunas_descritas": 22,
+      "testes": 3,
+      "tags": [
+        "siconfi",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_msc_patrimonial",
+        "bronze_siconfi_paginas"
+      ],
+      "sources": [],
+      "linhas_sql": 57
+    },
+    {
+      "nome": "silver_rgf",
+      "dominio": "siconfi",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/siconfi/silver_rgf.sql",
+      "descricao": "Camada Silver — Relatório de Gestão Fiscal (/rgf), tipado. Uma linha por item da API: ente, exercício, período, anexo, poder, coluna e conta (código e texto), com o valor.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição.",
+      "colunas": [
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "periodo",
+          "descricao": "Período do RGF (quadrimestre ou semestre, conforme a periodicidade)."
+        },
+        {
+          "nome": "periodicidade",
+          "descricao": "'Q' (quadrimestral) ou 'S' (semestral), como a API manda."
+        },
+        {
+          "nome": "anexo",
+          "descricao": "Anexo do RGF, como 'RGF-Anexo 01'."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF do ente."
+        },
+        {
+          "nome": "esfera",
+          "descricao": "Esfera do ente, como na silver_entes."
+        },
+        {
+          "nome": "instituicao",
+          "descricao": "Nome da instituição que declarou."
+        },
+        {
+          "nome": "populacao",
+          "descricao": "População do ente informada no relatório."
+        },
+        {
+          "nome": "co_poder",
+          "descricao": "Poder que declarou (E, L, J, M, D), como a API manda."
+        },
+        {
+          "nome": "rotulo",
+          "descricao": "Rótulo da linha no relatório."
+        },
+        {
+          "nome": "coluna",
+          "descricao": "Coluna do anexo."
+        },
+        {
+          "nome": "cod_conta",
+          "descricao": "Código da conta do anexo."
+        },
+        {
+          "nome": "conta",
+          "descricao": "Texto da conta."
+        },
+        {
+          "nome": "valor",
+          "descricao": "Valor em reais. Valor que não é número vira nulo."
+        },
+        {
+          "nome": "_pagina_id",
+          "descricao": "A página de onde o item veio (pagina_id de bronze_siconfi_paginas)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do item na página, a partir de 1."
+        },
+        {
+          "nome": "request_hash",
+          "descricao": "Hash da requisição (endpoint e parâmetros) da página."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da ingestão que buscou a página, o da tentativa que vale."
+        },
+        {
+          "nome": "fetched_at",
+          "descricao": "Quando a página foi buscada na API, em UTC."
+        }
+      ],
+      "colunas_descritas": 20,
+      "testes": 3,
+      "tags": [
+        "siconfi",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_rgf",
+        "bronze_siconfi_paginas"
+      ],
+      "sources": [],
+      "linhas_sql": 42
+    },
+    {
       "nome": "silver_rreo",
       "dominio": "siconfi",
       "camada": "silver",
@@ -75643,6 +76067,61 @@
       ],
       "sources": [],
       "linhas_sql": 45
+    },
+    {
+      "nome": "silver_siconfi_anexos_relatorios",
+      "dominio": "siconfi",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/siconfi/silver_siconfi_anexos_relatorios.sql",
+      "descricao": "Camada Silver — catálogo dos anexos da DCA e do QDCC no SICONFI (/anexos-relatorios), por esfera. Uma linha por anexo.",
+      "colunas": [
+        {
+          "nome": "demonstrativo",
+          "descricao": "Demonstrativo ('DCA' ou 'QDCC')."
+        },
+        {
+          "nome": "esfera",
+          "descricao": "Esfera a que o anexo se aplica."
+        },
+        {
+          "nome": "anexo",
+          "descricao": "Nome do anexo, como a API manda."
+        },
+        {
+          "nome": "_pagina_id",
+          "descricao": "A página de onde o item veio (pagina_id de bronze_siconfi_paginas)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do item na página, a partir de 1."
+        },
+        {
+          "nome": "request_hash",
+          "descricao": "Hash da requisição (endpoint e parâmetros) da página."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da ingestão que buscou a página, o da tentativa que vale."
+        },
+        {
+          "nome": "fetched_at",
+          "descricao": "Quando a página foi buscada na API, em UTC."
+        }
+      ],
+      "colunas_descritas": 8,
+      "testes": 1,
+      "tags": [
+        "siconfi",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_siconfi_anexos_relatorios",
+        "bronze_siconfi_paginas"
+      ],
+      "sources": [],
+      "linhas_sql": 37
     },
     {
       "nome": "bronze_execucao_orcamentaria",
@@ -77812,11 +78291,11 @@
       }
     },
     "siconfi": {
-      "modelos": 13,
-      "testes": 10,
+      "modelos": 18,
+      "testes": 23,
       "camadas": {
         "bronze": 10,
-        "silver": 3
+        "silver": 8
       }
     },
     "siop": {
@@ -80985,6 +81464,17 @@
       ]
     },
     {
+      "nome": "cultura_viva",
+      "schema": "seeds",
+      "descricao": "",
+      "tabelas": [
+        {
+          "nome": "pontos_de_cultura",
+          "descricao": "Os Pontos de Cultura do Mapa da Cultura (mapa.cultura.gov.br): os agentes com o selo 6, \"Ponto de Cultura\", um por linha, com os campos públicos pedidos pelo cliente (cliente_cultura_viva.CAMPOS). Cada carga substitui a tabela inteira. Cerca de um quarto dos pontos, quase todos certificados em 2025 e 2026, vem sem geo_municipio_cod; ver a docstring do cliente antes de contar por município."
+        }
+      ]
+    },
+    {
       "nome": "ibram",
       "schema": "seeds",
       "descricao": "",
@@ -81314,9 +81804,9 @@
     }
   ],
   "totais": {
-    "modelos": 982,
-    "testes": 1602,
-    "com_descricao": 981,
-    "sources": 825
+    "modelos": 987,
+    "testes": 1615,
+    "com_descricao": 986,
+    "sources": 826
   }
 }
