@@ -323,7 +323,9 @@ dominios:
   - slug: ancine_salas
     rotulo: Salas de cinema
     subtitulo: O cadastro de salas de exibição e complexos que a ANCINE publica
-    sem_modelos: true
+    # Os modelos moram em models/ancine/, ao lado da captação: a tag ancine_salas
+    # separa os dois deste domínio.
+    tags: [ancine_salas]
     contexto: |
       O Eixo 5 do Cultura em Números conta as salas de cinema em
       funcionamento em cada município. O script do eixo lia uma planilha da
@@ -335,9 +337,11 @@ dominios:
       ANCINE publica nos dados abertos e guarda cada versão que encontra ao
       lado das anteriores. A versão é a data em que a ANCINE alterou o
       arquivo, a mesma que o portal de dados abertos mostra. Buscar de novo a
-      mesma versão a substitui. Ainda não há tabela de uso final: o cadastro
-      está carregado no schema seeds e espera o modelo que vai contar as
-      salas.
+      mesma versão a substitui. A silver_salas_exibicao fica só com a versão
+      mais recente, dá a cada coluna o seu tipo (data, número ou sim e não) e
+      deixa de fora o CNPJ, o nome do exibidor e o endereço do complexo, que
+      a contagem de salas não usa. Ainda não há tabela de uso final: contar
+      as salas por município é a etapa seguinte.
     perguntas:
       - Quantas salas de cinema estão em funcionamento em cada município e em cada estado?
       - Quantos municípios têm ao menos uma sala de cinema funcionando?
@@ -354,19 +358,21 @@ dominios:
       retrato atual, filtre a maior versao. O registro da sala vem vazio nas
       salas que a ANCINE marcou como não encontradas; dentro de uma versão,
       quem identifica a sala é a coluna linha, o número da linha no arquivo.
-      O arquivo não traz o código IBGE: o município vem só por nome e UF do
-      complexo, em maiúsculas, e juntar com outras bases por município exige
-      casar o nome antes. Na versão de 06/11/2026, comparando sem acento com a
+      Na silver, sim e não viram verdadeiro e falso, o "HTTP://" sozinho que
+      o cadastro usa como página vazia e o "NAO INFORMADO" da operação usual
+      viram nulos, e as datas viram datas. O arquivo não traz o código IBGE:
+      o município vem só por nome e UF do complexo, em maiúsculas, e juntar
+      com outras bases por município exige casar o nome antes. Na versão de 06/11/2026, comparando sem acento com a
       lista de municípios do IBGE, só Campos dos Goitacazes (RJ), com 5 salas
       em funcionamento, não casa: o IBGE escreve Goytacazes. As 25 linhas sem
       município são todas de salas fora de funcionamento. Datas vêm como
-      dd/mm/aaaa e números como texto, do jeito que estão no arquivo. Cinemas
+      dd/mm/aaaa e números como texto na tabela do seeds e na bronze. Cinemas
       itinerantes também fazem parte do cadastro. O cadastro traz ainda o
       CNPJ da sala e do exibidor, o nome do exibidor, que em microempresas
       costuma ser o nome de uma pessoa, e o endereço do complexo. São dados
-      públicos de empresas e ficam na tabela como vieram, mas a contagem de
-      salas não usa essas colunas: quem for publicar ou cruzar a tabela
-      decide antes o que fazer com elas.
+      públicos de empresas e ficam como vieram na tabela do seeds e na
+      bronze, mas não na silver: quem precisar deles para publicar ou cruzar
+      decide antes o que fazer com eles.
 
   - slug: iphan
     rotulo: Patrimônio imaterial e diversidade linguística
@@ -385,9 +391,10 @@ dominios:
       coleção vira uma tabela própria, porque cada uma tem o próprio
       formulário: juntar todas numa tabela só deixaria a maior parte das
       colunas vazia em cada linha. Cada busca substitui a coleção inteira, e
-      confere se o número de itens trazidos bate com o que a API declara. Ainda
-      não há tabela de uso final: os campos do formulário estão guardados como
-      vieram, e abri-los em colunas é a etapa seguinte.
+      confere se o número de itens trazidos bate com o que a API declara.
+      Depois, a silver de cada coleção abre o formulário: um campo por coluna,
+      com número e data já tipados quando todos os valores preenchidos são
+      número ou data, e as respostas de múltipla escolha como lista.
     perguntas:
       - Quais bens culturais imateriais estão registrados, e com que documentos e ações de salvaguarda?
       - Que referências culturais, grupos e detentores o INRC inventariou, e em que territórios?
@@ -396,16 +403,22 @@ dominios:
     armadilhas: |
       Só entra o que está publicado: rascunho, item privado e item na lixeira
       não saem na API pública, e algumas coleções do INRC têm mais itens
-      privados que publicados. Os campos do formulário ficam juntos na coluna
-      metadata, e o vazio aparece de dois jeitos: texto vazio ou o valor
-      lógico false, resto do sistema, que não quer dizer "não" (o script do
-      eixo o escrevia como a palavra "False"). Um termo de lista (a categoria do bem, por exemplo) vem com o nome dentro,
-      e um campo que aponta para outro item traz só o número desse item, que
-      fica em outra coleção. As datas de criação e de modificação estão como
-      texto, cada acervo num formato: "21/09/2026" no Bem Brasileiro, "19 de
-      outubro de 2026" no INRC, "outubro 22, 2026" no INDL. As datas digitadas
-      no formulário vêm como ano-mês-dia ou como dia/mês/ano. A data de criação
-      é a do cadastro no sistema, não a do registro do bem nem a da pesquisa.
+      privados que publicados. Na bronze, os campos do formulário ficam juntos
+      na coluna metadata, e o vazio aparece de dois jeitos: texto vazio ou o
+      valor lógico false, resto do sistema, que não quer dizer "não" (o script
+      do eixo o escrevia como a palavra "False"). Na silver, os dois viram
+      vazio. Um campo que aponta para outro item traz o nome desse item, que
+      fica em outra coleção. As datas de criação e de modificação vêm em três
+      formatos, um por acervo ("21/09/2026", "19 de outubro de 2026" e
+      "outubro 22, 2026"), e a silver converte os três. Campo de data digitado
+      à mão com formatos misturados (ano sozinho, data por extenso) fica como
+      texto. A data de criação é a do cadastro no sistema, não a do registro do
+      bem nem a da pesquisa. A silver tem os campos do formulário que existiam
+      quando foi feita: campo novo só aparece quando ela for refeita. O INRC e
+      o INDL trazem nome, gênero, data de nascimento e contato de detentores,
+      pesquisadores e pessoas de referência, marcados como dado pessoal no
+      catálogo. A silver de projetos do INRC deixa de fora o projeto de teste
+      da equipe do Iphan.
       As coleções do INRC são numeradas no nome ("06 - Bem Cultural"), e a
       numeração não é a do endereço ("05-identificacao-bem-cultural"): a tabela
       segue o endereço. Os acervos ainda recebem coleções novas; quando aparece
@@ -427,8 +440,9 @@ dominios:
       Cada coleção é uma tabela, cada busca substitui a coleção inteira e
       confere o número de itens com o que a API declara. As outras coleções do
       cadastro (agentes de participação social, pesquisa anual, gestão de
-      risco) ficam de fora. Ainda não há tabela de uso final: os campos do
-      formulário estão guardados como vieram.
+      risco) ficam de fora. Depois, a silver de cada coleção abre o
+      formulário: um campo por coluna, com número, data e coordenada já
+      tipados, e as respostas de múltipla escolha como lista.
     perguntas:
       - Quantos museus estão cadastrados, de que tipo e em que municípios?
       - Que pontos de memória existem, e com que temática?
@@ -438,19 +452,63 @@ dominios:
       Só entra o que está publicado: museu em rascunho ou privado não aparece.
       Nos Pontos de Memória, a data de criação é a da carga em lote, feita em
       poucos dias, e não a do cadastro do ponto: não serve para série
-      histórica. Os campos do formulário ficam juntos na coluna metadata, com o
-      vazio como texto vazio ou como o valor lógico false, que não quer dizer
-      "não"; termo de lista vem com o nome dentro, e campo que aponta para
-      outro museu traz só o número dele. As datas de criação e de
-      modificação estão como texto, no formato dia/mês/ano. O cadastro traz
-      contatos (e-mail, telefone, nome do responsável), marcados como dado
-      pessoal no catálogo. O site pontosdememoria.museus.gov.br e a Brasiliana
+      histórica. No cadastro de museus, muitos campos vêm com o marcador
+      "- NÃO INFORMADO -", que a silver transforma em vazio: conte as
+      respostas sobre o total de museus sabendo que vazio é "não respondeu",
+      e não "não". Campo que aponta para outro museu traz só o número dele, e
+      o município vem pelo nome, às vezes com a UF entre parênteses (Rio
+      Negro (Paraná)), sem código IBGE. A silver tem os campos do formulário
+      que existiam quando foi feita: campo novo no cadastro só aparece quando
+      ela for refeita. O cadastro traz contatos (e-mail, telefone, endereço,
+      nome do responsável), marcados como dado pessoal no catálogo. O site pontosdememoria.museus.gov.br e a Brasiliana
       Museus são outros sistemas e não estão aqui.
+
+  - slug: cultura_viva
+    rotulo: Pontos de Cultura
+    subtitulo: Os Pontos de Cultura da Rede Cultura Viva, como o Mapa da Cultura os mostra
+    sem_modelos: true
+    contexto: |
+      O Eixo 5 do Cultura em Números conta os Pontos de Cultura de cada
+      município, para mostrar onde a Política Nacional Cultura Viva chegou e
+      onde não chegou. O script do eixo lia uma tabela que já chegava
+      agregada por município, sem a lista de pontos por trás e sem registro
+      de como foi feita. O portal de dados abertos do MinC publica uma lista
+      de pontos, mas desatualizada e sem dizer quais são reconhecidos.
+    o_que_faz: |
+      Todo mês, pede ao Mapa da Cultura (mapa.cultura.gov.br) todos os
+      agentes com o selo "Ponto de Cultura", que é como a plataforma marca o
+      ponto reconhecido pelo Ministério, e guarda a resposta como veio: nome,
+      tipo, datas de cadastro e o município, quando o cadastro o tem. Cada
+      carga substitui a lista inteira, então o ponto que perdeu o selo sai da
+      tabela. Ainda não há tabela de uso final: a lista está carregada no
+      schema seeds e espera o modelo que vai tratá-la.
+    perguntas:
+      - Quantos Pontos de Cultura reconhecidos existem, e em quais municípios?
+      - Quais municípios não têm nenhum Ponto de Cultura?
+      - Como o número de pontos cresceu ao longo dos anos de cadastro?
+    sistemas: [Mapa da Cultura]
+    armadilhas: |
+      Cerca de um quarto dos pontos vem sem município. São quase todos os
+      certificados em 2025 e 2026, que entraram no cadastro sem endereço, e
+      a informação não existe em outro lugar da plataforma: nem o formulário
+      da certificação a tem para a maioria deles. Contar pontos por município
+      com esta tabela deixa os mais novos de fora, e a ausência se concentra
+      onde a política mais cresceu. A coluna parent traz o responsável pelo
+      ponto, cujo cadastro às vezes tem o município e pode servir de
+      aproximação, desde que isso fique dito. O Mapa não mostra quando o
+      selo foi dado nem até quando vale: no banco da plataforma, a data de
+      validade do selo está vencida em quase todos os pontos, então ela não
+      serve para separar ponto ativo de inativo. A contagem não é a mesma do
+      capítulo do Eixo 5, que usou outra base, e muda todo mês, porque o
+      cadastro é vivo. Nos poucos pontos do tipo Individual, o nome é o de
+      uma pessoa, e está marcado como dado pessoal no catálogo.
 
   - slug: cnefe
     rotulo: Endereços de estabelecimentos do Censo 2022
     subtitulo: Escolas e estabelecimentos de outras finalidades que o recenseador encontrou em cada município
-    sem_modelos: true
+    # Os modelos moram em models/ibge/, ao lado da MUNIC e da ESTADIC: a tag
+    # cnefe separa os dois deste domínio.
+    tags: [cnefe]
     contexto: |
       O Eixo 5 do Cultura em Números procura equipamentos culturais que não
       aparecem nos registros administrativos, como centros culturais e
@@ -467,9 +525,12 @@ dominios:
       que o eixo lê: o código do endereço, o setor censitário, o CEP, o
       logradouro, as coordenadas e o nome do estabelecimento. Confere, para
       cada UF, se vieram todos os municípios e se o número de endereços
-      dessas espécies é o mesmo no arquivo, no staging e no banco. Ainda não
-      há tabela de uso final: a busca dos equipamentos culturais pelo nome é
-      uma regra do Eixo 5 e vai ser feita na etapa seguinte.
+      dessas espécies é o mesmo no arquivo, no staging e no banco. A
+      silver_cnefe_2022 dá a cada coluna o seu tipo: códigos e números como
+      números, coordenadas como decimais, e o CEP e o setor censitário como
+      texto, porque um tem zero à esquerda e o outro termina com uma letra.
+      Ainda não há tabela de uso final: a busca dos equipamentos culturais
+      pelo nome é uma regra do Eixo 5 e vai ser feita na etapa seguinte.
     perguntas:
       - Que estabelecimentos o Censo 2022 encontrou em cada município e setor censitário?
       - Onde fica cada um, pelas coordenadas do Censo?
@@ -489,8 +550,10 @@ dominios:
       linha traz um nome só, mesmo quando o IBGE marca que no endereço há
       mais de um estabelecimento (essa marca fica só no arquivo original), e
       o mesmo estabelecimento pode aparecer em endereços vizinhos, que o
-      eixo junta quando o nome se repete a menos de 50 metros. O nome é o que o recenseador escreveu, sem acento e sem
-      padronização. As coordenadas variam de precisão: a coluna
+      eixo junta quando o nome se repete a menos de 50 metros. O nome é o
+      que o recenseador escreveu, sem acento e sem padronização. Endereço sem
+      número chega como número 0 com o modificador SN; na silver o número
+      fica nulo e o SN fica. As coordenadas variam de precisão: a coluna
       nv_geo_coord diz se ela é do endereço, da face de quadra, da
       localidade ou só do setor censitário. O CNEFE é um retrato de 2022 e
       não é atualizado. As outras espécies e colunas do arquivo, como os
