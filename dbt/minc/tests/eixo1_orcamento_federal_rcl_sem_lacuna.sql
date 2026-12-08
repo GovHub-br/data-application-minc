@@ -1,8 +1,9 @@
--- Todo exercício do gasto federal anterior à var
--- eixo1_orcamento_federal_rcl_siconfi_desde tem a RCL do Tesouro. Sem este
--- teste, um ano que sumisse da carga do Tesouro deixaria a participação nula
--- em silêncio, porque as golds mantêm o exercício sem RCL. Quando o ramo do
--- SICONFI entrar na gold-base, o filtro de ano sai daqui.
+-- Todo exercício do gasto federal tem a RCL da União: do Tesouro antes da var
+-- eixo1_orcamento_federal_rcl_siconfi_desde, do RREO do SICONFI dela em
+-- diante. Sem este teste, um ano que sumisse de uma das cargas deixaria a
+-- participação nula em silêncio, porque as golds mantêm o exercício sem RCL.
+-- O último exercício do gasto é a var eixo1_orcamento_federal_ultimo_ano: ao
+-- subi-la, o RREO do 6º bimestre desse ano precisa estar carregado.
 select ano, valor_empenhado
 from {{ ref("eixo1_orcamento_federal_impacto_rcl") }}
-where rcl is null and ano < {{ var("eixo1_orcamento_federal_rcl_siconfi_desde", 2018) }}
+where rcl is null
