@@ -5176,7 +5176,7 @@
         "int_ancine_bbagil_salic"
       ],
       "sources": [],
-      "linhas_sql": 234
+      "linhas_sql": 238
     },
     {
       "nome": "eixo2_meta5_primeiro_acesso_agente",
@@ -75420,15 +75420,15 @@
       "camada": "silver",
       "meta": null,
       "caminho": "dbt/minc/models/siconfi/silver_msc_orcamentaria.sql",
-      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes orçamentárias (/msc_orcamentaria), tipada. Uma linha por item da API: ente, exercício, mês, matriz (MSCC agregada, MSCE de encerramento), classe, tipo de valor, conta contábil e as informações complementares, com o valor e a natureza do saldo.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural: duas linhas podem ter a mesma conta e as mesmas informações complementares com valores diferentes.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda (função '13', fonte '1500', complemento '1001', conta '622130100'): o zero à esquerda é parte do código. A MSC não traz a UF do ente; ela vem de silver_entes, pelo cod_ibge, em int_bacen_bbagil_siconfi.\nPARA QUE SERVE: a conta 62213 (crédito empenhado), credora, de dezembro, classe 6, saldo final, é o empenho de estados e municípios que eixo1_orcamento_empenho_cultura filtra por função e classifica por fonte.",
+      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes orçamentárias (/msc_orcamentaria), tipada. Uma linha por item da API: ente, exercício, mês, matriz (MSCC agregada, MSCE de encerramento), classe, tipo de valor, conta contábil e as informações complementares, com o valor e a natureza do saldo.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural: duas linhas podem ter a mesma conta e as mesmas informações complementares com valores diferentes.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda (função '13', fonte '1500', complemento '1001', conta '622130100'): o zero à esquerda é parte do código. A MSC não traz a UF do ente; ela vem de silver_entes, pelo cod_ibge, em int_bacen_bbagil_siconfi.\nPARA QUE SERVE: a conta 62213 (crédito empenhado), credora, de dezembro, classe 6, saldo final, é o empenho de estados e municípios que eixo1_orcamento_empenho_cultura filtra por função e classifica por fonte.\nTESTES: é view sobre ~170 milhões de itens, e cada teste recalcula a view inteira (uns 45 minutos). Por isso há um teste só, siconfi_msc_orcamentaria_ente_e_exercicio, e nenhum unique declarado: a macro siconfi_tentativa_valida já devolve uma linha por (_pagina_id, _item), o que siconfi_tentativa_valida_casos testa, e o mesmo unique roda em silver_entes e silver_rreo, que usam a macro e são baratas.",
       "colunas": [
         {
           "nome": "cod_ibge",
-          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município). Nunca nulo: conferido por siconfi_msc_orcamentaria_ente_e_exercicio."
         },
         {
           "nome": "exercicio",
-          "descricao": "Ano do exercício."
+          "descricao": "Ano do exercício. Nunca nulo: conferido por siconfi_msc_orcamentaria_ente_e_exercicio."
         },
         {
           "nome": "mes_referencia",
@@ -75528,7 +75528,7 @@
         }
       ],
       "colunas_descritas": 26,
-      "testes": 3,
+      "testes": 0,
       "tags": [
         "siconfi",
         "silver"
@@ -77813,7 +77813,7 @@
     },
     "siconfi": {
       "modelos": 13,
-      "testes": 10,
+      "testes": 7,
       "camadas": {
         "bronze": 10,
         "silver": 3
@@ -80985,6 +80985,17 @@
       ]
     },
     {
+      "nome": "cultura_viva",
+      "schema": "seeds",
+      "descricao": "",
+      "tabelas": [
+        {
+          "nome": "pontos_de_cultura",
+          "descricao": "Os Pontos de Cultura do Mapa da Cultura (mapa.cultura.gov.br): os agentes com o selo 6, \"Ponto de Cultura\", um por linha, com os campos públicos pedidos pelo cliente (cliente_cultura_viva.CAMPOS). Cada carga substitui a tabela inteira. Cerca de um quarto dos pontos, quase todos certificados em 2025 e 2026, vem sem geo_municipio_cod; ver a docstring do cliente antes de contar por município."
+        }
+      ]
+    },
+    {
       "nome": "ibram",
       "schema": "seeds",
       "descricao": "",
@@ -81315,8 +81326,8 @@
   ],
   "totais": {
     "modelos": 982,
-    "testes": 1602,
+    "testes": 1599,
     "com_descricao": 981,
-    "sources": 825
+    "sources": 826
   }
 }
