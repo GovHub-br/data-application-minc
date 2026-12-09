@@ -536,3 +536,89 @@ models:
       - name: regiao
         description: Sigla da região em silver_entes ('NO', 'NE', 'CO', 'SE', 'SU').
         data_type: text
+
+  - name: int_dados_cultura_ibge
+    description: >
+      Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com
+      o código IBGE do município (silver_areas_territoriais_mun), casado pelo
+      nome sem acento e caixa e pela sigla da UF.
+
+
+      Cruza as duas fontes e não decide nada: qual versão do arquivo vale e a
+      contagem por município ficam na Gold. Nome repetido na mesma UF no IBGE
+      não casa, para não multiplicar linhas. As grafias do SNBP que não casam
+      pelo nome estão num de-para no modelo (origem_municipio 'alias'); na
+      versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município.
+      Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null
+      falha até ela entrar no de-para.
+
+
+      GRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.
+    config:
+      tags:
+        - intermediate
+        - dados_cultura
+        - snbp
+        - ibge
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: >-
+            sigla_uf || '|' || upper(nome_municipio) || '|' ||
+            upper(nome_da_biblioteca) || '|' || versao
+    columns:
+      - name: regiao
+        description: Grande região, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: uf
+        description: UF por extenso, em maiúsculas, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: sigla_uf
+        description: Sigla da UF, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: nome_municipio
+        description: Nome do município como o SNBP escreve, em maiúsculas.
+        data_type: text
+      - name: vinculo
+        description: Esfera de vínculo da biblioteca, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: tipo_biblioteca
+        description: PÚBLICA ou COMUNITÁRIA, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: nome_da_biblioteca
+        description: Nome da biblioteca, como em silver_snbp_bibliotecas.
+        data_type: text
+      - name: versao
+        description: Versão do arquivo no portal, como em silver_snbp_bibliotecas.
+        data_type: date
+      - name: dt_ingest
+        description: Momento da carga pela dados_cultura_dag, em texto.
+        data_type: text
+      - name: origem_municipio
+        description: >
+          Como o município casou: 'nome' (nome sem acento e caixa e UF),
+          'alias' (de-para de grafia no modelo) ou 'sem_municipio'.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['nome', 'alias', 'sem_municipio']
+      - name: cod_municipio
+        description: >
+          Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun.
+          Nulo só quando a grafia não casa nem pelo de-para, e aí o teste falha.
+        data_type: bigint
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('silver_areas_territoriais_mun')
+                field: cd_mun
+      - name: nome_municipio_ibge
+        description: Nome oficial do município em silver_areas_territoriais_mun.
+        data_type: text
