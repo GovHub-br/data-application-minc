@@ -155,17 +155,22 @@ class SiconfiClient:
         logger.warning("[siconfi] retry HTTP em %.2fs (tentativa %s)", wait_s, attempt)
         time.sleep(wait_s)
 
-    def iter_pages(self, endpoint: str, params: dict[str, Any]) -> Iterator[SiconfiPage]:
+    def iter_pages(
+        self, endpoint: str, params: dict[str, Any], page_limit: int | None = None
+    ) -> Iterator[SiconfiPage]:
         """Itera o envelope ORDS usando ``hasMore`` e ``offset``.
 
         O tamanho real padrão do servidor já variou (a documentação cita 5 mil
         e a resposta atual de ``/entes`` informa 6 mil), por isso o limite é
         enviado explicitamente e o avanço usa a quantidade realmente recebida.
+        ``page_limit`` troca o limite do cliente só nesta consulta; o
+        ``request_hash`` não muda, porque não inclui ``offset`` nem ``limit``.
         """
+        limit = page_limit or self.page_limit
         offset = 0
         base_params = {k: v for k, v in params.items() if v is not None}
         while True:
-            page_params = {**base_params, "offset": offset, "limit": self.page_limit}
+            page_params = {**base_params, "offset": offset, "limit": limit}
             payload, headers = self._get(endpoint, page_params)
             raw_items = payload.get("items", [])
             if not isinstance(raw_items, list) or not all(

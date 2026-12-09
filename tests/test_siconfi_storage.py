@@ -35,6 +35,7 @@ from cliente_siconfi import (
 )
 from siconfi_storage import (
     VALID_ENDPOINTS,
+    conferir_referencia,
     entidade,
     entity_ids_do_raw,
     envelope_da_pagina,
@@ -251,6 +252,78 @@ def test_entes_vem_do_raw_do_ultimo_refresh(bucket: _BucketFalso) -> None:
     prefixo = f"raw/siconfi/entes/ano=2026/mes=10/dia=20/{_RUN_NA_KEY}/"
     assert entity_ids_do_raw(prefixo) == [53, 3550308]
     assert entity_ids_do_raw(None) == []
+
+
+# ── conferência das tabelas de referência ────────────────────────────────
+
+_PREFIXO_ENTES = f"raw/siconfi/entes/ano=2026/mes=10/dia=20/{_RUN_NA_KEY}/"
+_PREFIXO_ANEXOS = f"raw/siconfi/anexos_relatorios/ano=2026/mes=10/dia=20/{_RUN_NA_KEY}/"
+
+
+def _entes(*codigos: int) -> list[dict[str, Any]]:
+    return [{"cod_ibge": codigo, "ente": f"ente {codigo}"} for codigo in codigos]
+
+
+def test_referencia_de_entes_certa_passa(bucket: _BucketFalso) -> None:
+    persist_page(_page("entes", _entes(1, 53, 3550308)), _RUN, _DATA)
+    assert conferir_referencia("entes", _PREFIXO_ENTES) is None
+
+
+def test_entes_repetidos_entre_paginas_sao_recusados(bucket: _BucketFalso) -> None:
+    """O caso de 08/12/2026: a página 2 repetiu entes da página 1."""
+    persist_page(_page("entes", _entes(1, 2, 3), offset=0), _RUN, _DATA)
+    persist_page(_page("entes", _entes(2, 3), offset=3), _RUN, _DATA)
+
+    motivo = conferir_referencia("entes", _PREFIXO_ENTES)
+
+    assert motivo is not None
+    assert "2 cod_ibge repetidos em 5 itens (3 distintos)" in motivo
+    assert "exemplos: 2, 3" in motivo
+
+
+def test_ente_sem_cod_ibge_e_recusado(bucket: _BucketFalso) -> None:
+    persist_page(_page("entes", [*_entes(1), {"ente": "sem código"}]), _RUN, _DATA)
+    assert conferir_referencia("entes", _PREFIXO_ENTES) == "1 de 2 itens sem cod_ibge"
+
+
+def test_pasta_sem_item_e_recusada(bucket: _BucketFalso) -> None:
+    persist_page(_page("entes", []), _RUN, _DATA)
+    assert conferir_referencia("entes", _PREFIXO_ENTES) == (
+        f"nenhum item em {_PREFIXO_ENTES}"
+    )
+
+
+def test_so_le_a_pasta_do_run(bucket: _BucketFalso) -> None:
+    """Os mesmos entes em outro run não contam como repetição."""
+    persist_page(_page("entes", _entes(1, 53)), _RUN, _DATA)
+    persist_page(_page("entes", _entes(1, 53)), "outro-run", _DATA)
+    assert conferir_referencia("entes", _PREFIXO_ENTES) is None
+
+
+def test_anexo_repetido_e_recusado_pelo_conteudo(bucket: _BucketFalso) -> None:
+    anexo = {"esfera": "M", "demonstrativo": "RREO", "anexo": "RREO-Anexo 03"}
+    outro = {**anexo, "anexo": "RREO-Anexo 01"}
+    persist_page(_page("anexos-relatorios", [anexo, outro]), _RUN, _DATA)
+    assert conferir_referencia("anexos-relatorios", _PREFIXO_ANEXOS) is None
+
+    persist_page(_page("anexos-relatorios", [anexo, anexo]), _RUN, _DATA)
+    motivo = conferir_referencia("anexos-relatorios", _PREFIXO_ANEXOS)
+    assert motivo is not None and motivo.startswith("1 itens repetidos em 2 itens")
+
+
+def test_pagina_de_entes_dividida_em_partes_e_lida_inteira(bucket: _BucketFalso) -> None:
+    entes = [
+        {"cod_ibge": codigo, "ente": "x" * 40} for codigo in range(1000000, 1000060)
+    ]
+    with patch.object(siconfi_storage.datalakehouse, "LIMITE_OBJETO_BYTES", _LIMITE):
+        persist_page(_page("entes", entes), _RUN, _DATA)
+    assert len(raw_keys("entes", _PREFIXO_ENTES)) > 1
+    assert conferir_referencia("entes", _PREFIXO_ENTES) is None
+
+    with patch.object(siconfi_storage.datalakehouse, "LIMITE_OBJETO_BYTES", _LIMITE):
+        persist_page(_page("entes", [*entes, entes[0]]), _RUN, _DATA)
+    motivo = conferir_referencia("entes", _PREFIXO_ENTES)
+    assert motivo is not None and motivo.startswith("1 cod_ibge repetidos")
 
 
 class _ControleFalso:
