@@ -190,7 +190,9 @@ dominios:
   - slug: snbp
     rotulo: Bibliotecas públicas e comunitárias
     subtitulo: O cadastro do Sistema Nacional de Bibliotecas Públicas, como o portal do MinC o publica
-    sem_modelos: true
+    # A bronze e a silver moram em models/dados_cultura/, que não é o domínio:
+    # a tag dbt junta os modelos no card, como no SNC.
+    tags: [snbp]
     contexto: |
       O Eixo 5 do Cultura em Números conta as bibliotecas de cada município
       para mostrar onde elas existem e onde faltam. O script do eixo lia uma
@@ -202,9 +204,10 @@ dominios:
       Todo mês, baixa o cadastro do portal, uma linha por biblioteca pública
       ou comunitária, com região, estado, município, vínculo (municipal,
       estadual, distrital ou comunitária), tipo, nome e endereço, e guarda
-      cada versão que encontra ao lado das anteriores. Ainda não há tabela de
-      uso final: o cadastro está carregado no schema seeds e espera o modelo
-      que vai tratá-lo.
+      cada versão que encontra ao lado das anteriores. A silver
+      (dados_cultura.silver_snbp_bibliotecas) acrescenta a sigla da UF, apara
+      os nomes e deixa o endereço de fora. Ainda não há código IBGE do
+      município nem contagem por município: os dois vêm depois.
     perguntas:
       - Quantas bibliotecas públicas e comunitárias há em cada município?
       - Quais municípios não têm nenhuma biblioteca cadastrada?
@@ -226,7 +229,8 @@ dominios:
       perde esses casos se ninguém os corrigir. Uma biblioteca é reconhecida
       pelo estado, município e nome juntos; a carga confere que essa
       combinação não se repete, sem contar espaço sobrando nem maiúscula,
-      mas grava o nome como veio, e há nomes com espaço sobrando: compare
+      mas grava o nome como veio, e há nomes com espaço sobrando. A silver
+      já entrega os nomes aparados; quem ler o seeds ou a bronze compara
       depois de tirar o espaço. Duas grafias que diferem em mais que isso
       (um acento, uma abreviação) ainda passam como duas bibliotecas. O
       dicionário de dados publicado no portal descreve outro arquivo, com
@@ -469,6 +473,45 @@ dominios:
       ela for refeita. O cadastro traz contatos (e-mail, telefone, endereço,
       nome do responsável), marcados como dado pessoal no catálogo. O site pontosdememoria.museus.gov.br e a Brasiliana
       Museus são outros sistemas e não estão aqui.
+
+  - slug: cultura_viva
+    rotulo: Pontos de Cultura
+    subtitulo: Os Pontos de Cultura da Rede Cultura Viva, como o Mapa da Cultura os mostra
+    contexto: |
+      O Eixo 5 do Cultura em Números conta os Pontos de Cultura de cada
+      município, para mostrar onde a Política Nacional Cultura Viva chegou e
+      onde não chegou. O script do eixo lia uma tabela que já chegava
+      agregada por município, sem a lista de pontos por trás e sem registro
+      de como foi feita. O portal de dados abertos do MinC publica uma lista
+      de pontos, mas desatualizada e sem dizer quais são reconhecidos.
+    o_que_faz: |
+      Todo mês, pede ao Mapa da Cultura (mapa.cultura.gov.br) todos os
+      agentes com o selo "Ponto de Cultura", que é como a plataforma marca o
+      ponto reconhecido pelo Ministério, e guarda a resposta como veio: nome,
+      tipo, datas de cadastro e o município, quando o cadastro o tem. Cada
+      carga substitui a lista inteira, então o ponto que perdeu o selo sai da
+      tabela. A silver (cultura_viva.silver_pontos_de_cultura) tipa as datas,
+      separa coletivos de individuais e traz o código IBGE do município
+      quando o Mapa o mostra. Ainda não há contagem por município.
+    perguntas:
+      - Quantos Pontos de Cultura reconhecidos existem, e em quais municípios?
+      - Quais municípios não têm nenhum Ponto de Cultura?
+      - Como o número de pontos cresceu ao longo dos anos de cadastro?
+    sistemas: [Mapa da Cultura]
+    armadilhas: |
+      Cerca de um quarto dos pontos vem sem município. São quase todos os
+      certificados em 2025 e 2026, e na maioria o cadastro tem o endereço,
+      mas com a localização marcada como privada: a API pública não o
+      mostra. O banco da plataforma tem o município de quase todos eles, e
+      completar a tabela por lá é o próximo passo. Até lá, contar pontos
+      por município com esta tabela deixa os mais novos de fora, e a
+      ausência se concentra onde a política mais cresceu. O Mapa não mostra quando o
+      selo foi dado nem até quando vale: no banco da plataforma, a data de
+      validade do selo está vencida em quase todos os pontos, então ela não
+      serve para separar ponto ativo de inativo. A contagem não é a mesma do
+      capítulo do Eixo 5, que usou outra base, e muda todo mês, porque o
+      cadastro é vivo. Nos poucos pontos do tipo Individual, o nome é o de
+      uma pessoa, e está marcado como dado pessoal no catálogo.
 
   - slug: cnefe
     rotulo: Endereços de estabelecimentos do Censo 2022

@@ -77,6 +77,9 @@ FONTE_ANCINE = "ancine"
 # por colecao, seeds.<fonte>_<entidade>.
 FONTE_IPHAN = "iphan"
 FONTE_IBRAM = "ibram"
+# Pontos de Cultura da Rede Cultura Viva, pela API do Mapa da Cultura
+# (cultura_viva_dag): seeds.cultura_viva_pontos_de_cultura.
+FONTE_CULTURA_VIVA = "cultura_viva"
 
 # ---------------------------------------------------------------------------
 # senado (senado_legislacao_dag)
