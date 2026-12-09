@@ -19542,6 +19542,79 @@
       "linhas_sql": 197
     },
     {
+      "nome": "int_dados_cultura_ibge",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_dados_cultura_ibge.sql",
+      "descricao": "Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com o código IBGE do município (silver_areas_territoriais_mun), casado pelo nome sem acento e caixa e pela sigla da UF.\n\nCruza as duas fontes e não decide nada: qual versão do arquivo vale e a contagem por município ficam na Gold. Nome repetido na mesma UF no IBGE não casa, para não multiplicar linhas. As grafias do SNBP que não casam pelo nome estão num de-para no modelo (origem_municipio 'alias'); na versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município. Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null falha até ela entrar no de-para.\n\nGRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.",
+      "colunas": [
+        {
+          "nome": "regiao",
+          "descricao": "Grande região, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "uf",
+          "descricao": "UF por extenso, em maiúsculas, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "sigla_uf",
+          "descricao": "Sigla da UF, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "nome_municipio",
+          "descricao": "Nome do município como o SNBP escreve, em maiúsculas."
+        },
+        {
+          "nome": "vinculo",
+          "descricao": "Esfera de vínculo da biblioteca, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "tipo_biblioteca",
+          "descricao": "PÚBLICA ou COMUNITÁRIA, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "nome_da_biblioteca",
+          "descricao": "Nome da biblioteca, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão do arquivo no portal, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga pela dados_cultura_dag, em texto."
+        },
+        {
+          "nome": "origem_municipio",
+          "descricao": "Como o município casou: 'nome' (nome sem acento e caixa e UF), 'alias' (de-para de grafia no modelo) ou 'sem_municipio'."
+        },
+        {
+          "nome": "cod_municipio",
+          "descricao": "Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun. Nulo só quando a grafia não casa nem pelo de-para, e aí o teste falha."
+        },
+        {
+          "nome": "nome_municipio_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        }
+      ],
+      "colunas_descritas": 12,
+      "testes": 5,
+      "tags": [
+        "dados_cultura",
+        "ibge",
+        "intermediate",
+        "snbp"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_areas_territoriais_mun",
+        "silver_snbp_bibliotecas"
+      ],
+      "sources": [],
+      "linhas_sql": 94
+    },
+    {
       "nome": "int_ibge_sidra_siconfi",
       "dominio": "intermediate",
       "camada": "intermediate",
@@ -77956,10 +78029,10 @@
       }
     },
     "intermediate": {
-      "modelos": 5,
-      "testes": 16,
+      "modelos": 6,
+      "testes": 21,
       "camadas": {
-        "intermediate": 5
+        "intermediate": 6
       }
     },
     "iphan": {
@@ -81527,9 +81600,9 @@
     }
   ],
   "totais": {
-    "modelos": 986,
-    "testes": 1611,
-    "com_descricao": 985,
+    "modelos": 987,
+    "testes": 1616,
+    "com_descricao": 986,
     "sources": 826
   }
 }

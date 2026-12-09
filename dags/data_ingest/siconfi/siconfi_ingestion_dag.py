@@ -54,6 +54,25 @@ da API com um limitador em memória. Catálogo e schema vêm das Variables
 ``siconfi_trino_target_catalog`` (padrão ``dw``) e ``siconfi_trino_control_schema``
 (padrão ``control``).
 
+Tabelas de referência (``/entes`` e ``/anexos-relatorios``): baixadas de novo a
+cada ``reference_refresh_hours``. O ``/entes`` vem numa página só (``limit`` de
+6.000 para 5.598 entes): paginando, a API não tem ordem estável, e em 08/12/2026
+a página 2 repetiu 598 entes da página 1. Depois de gravar, o refresh relê a
+pasta do run no raw (``siconfi_storage.conferir_referencia``) e só é marcado se
+passar: cada ente uma vez, nenhum sem ``cod_ibge``. Se não passar, o
+planejamento continua com a pasta anterior, o refresh segue vencido e o próximo
+run busca de novo; a task ``conferir_referencias`` deixa o run vermelho com o
+motivo, sem travar o planejamento nem a ingestão dos fatos.
+
+A recusa protege o planejamento, não a ``silver_entes``. A pasta recusada fica
+no raw (o raw recebe toda resposta), a carga da bronze lê todo o raw sem
+olhar o controle de refresh, e a ``silver_entes`` fica com o run mais
+recente de cada requisição, que é o recusado. Aí o ``unique`` e o ``not_null``
+de ``cod_ibge`` na silver param a cosmos antes de o erro chegar às golds. Ela
+volta sozinha: o refresh recusado segue vencido, o run seguinte (a DAG roda de
+hora em hora) busca de novo numa pasta nova, e, vindo certa, essa pasta passa a
+ser a mais recente na silver depois da próxima bronze.
+
 Cada entidade tem uma task ``anunciar_<entidade>`` que roda mesmo se a ingestão
 falhou e emite o Asset ``raw/siconfi/<entidade>`` com a pasta do run no
 ``extra``, mas só quando a pasta tem arquivo. É o que vai disparar a carga da
@@ -88,6 +107,7 @@ from schedule_loader import get_dynamic_schedule
 from siconfi_controle import SiconfiControle, controle_do_airflow
 from siconfi_storage import (
     FONTE,
+    conferir_referencia,
     entidade,
     entity_ids_do_raw,
     ingerir_endpoint,
@@ -126,6 +146,11 @@ _DEFAULT_ARGS = {"owner": "MinC", "retries": 2, "retry_delay": timedelta(minutes
 _PLAN_FLUSH_SIZE = 5000
 # Tabelas de referência, atualizadas a cada ``reference_refresh_hours``.
 _REFERENCE_ENDPOINTS = ("anexos-relatorios", "entes")
+# Limite de página próprio de uma tabela de referência. Os 5.598 entes cabem
+# numa página só, e sem segunda página não há sobreposição entre páginas. O
+# /anexos-relatorios fica com o limite da config: tem 168 itens, e com limit de
+# 10.000 a API respondeu 504 em 09/12/2026.
+_REFERENCE_PAGE_LIMITS = {"entes": 6000}
 # Teto do ``max_run_minutes``: abaixo do ``execution_timeout`` das tasks.
 _MAX_RUN_MINUTES = 110
 
@@ -168,29 +193,57 @@ def _asset(endpoint: str) -> Any:
 
 def _refresh_reference(
     controle: SiconfiControle, config: dict[str, Any], run_id: str, data: datetime
-) -> dict[str, int | None]:
-    """Itens gravados por tabela de referência; ``None`` quando não venceu."""
+) -> dict[str, dict[str, Any]]:
+    """Refresh das tabelas de referência que venceram.
+
+    Devolve ``itens`` (gravados por tabela; ``None`` quando não venceu) e
+    ``recusados`` (tabela -> motivo, quando a conferência do raw não passou).
+    O refresh recusado não é marcado: para o planejamento, a referência
+    anterior continua valendo, e o próximo run busca de novo, numa pasta nova.
+    A pasta recusada ainda chega à silver_entes (ver a docstring do módulo).
+    """
     client = _client(config)
-    result: dict[str, int | None] = {}
+    itens: dict[str, Any] = {}
+    recusados: dict[str, Any] = {}
     try:
         for endpoint in _REFERENCE_ENDPOINTS:
             if not controle.reference_due(
                 endpoint, int(config["reference_refresh_hours"])
             ):
-                result[endpoint] = None
+                itens[endpoint] = None
                 continue
-            result[endpoint] = sum(
+            itens[endpoint] = sum(
                 persist_page(page, run_id, data)
-                for page in client.iter_pages(endpoint, {})
+                for page in client.iter_pages(
+                    endpoint, {}, page_limit=_REFERENCE_PAGE_LIMITS.get(endpoint)
+                )
             )
-            # Só depois da última página: o planejamento lê os entes desta
-            # pasta, e uma pasta pela metade deixaria entes de fora.
-            controle.mark_reference_refreshed(
-                endpoint, prefixo_raw_do_run(endpoint, run_id, data), run_id
-            )
+            prefixo = prefixo_raw_do_run(endpoint, run_id, data)
+            # O planejamento lê os entes desta pasta: ela só vale depois de
+            # completa e conferida no raw.
+            motivo = conferir_referencia(endpoint, prefixo)
+            if motivo:
+                logger.error("[siconfi] refresh de %s recusado: %s", endpoint, motivo)
+                recusados[endpoint] = motivo
+                continue
+            controle.mark_reference_refreshed(endpoint, prefixo, run_id)
     finally:
         client.close()
-    return result
+    return {"itens": itens, "recusados": recusados}
+
+
+def _conferir_referencias(resultado: dict[str, dict[str, Any]]) -> None:
+    """Deixa a task vermelha quando algum refresh foi recusado."""
+    recusados = resultado.get("recusados") or {}
+    if recusados:
+        motivos = "; ".join(
+            f"{endpoint}: {motivo}" for endpoint, motivo in recusados.items()
+        )
+        raise AirflowFailException(
+            f"refresh de referência recusado ({motivos}). O planejamento segue "
+            "com a referência anterior e o próximo run busca de novo; até lá, a "
+            "pasta recusada chega à silver e o teste dela para a cosmos."
+        )
 
 
 def _entity_ids(controle: SiconfiControle, config: dict[str, Any]) -> list[int]:
@@ -320,9 +373,13 @@ def falhar_se_algo_falhou() -> None:
 )
 def siconfi_ingestion_dag() -> None:
     @task
-    def refresh_reference_data() -> dict[str, int | None]:
+    def refresh_reference_data() -> dict[str, dict[str, Any]]:
         run_id, data = _run()
         return _refresh_reference(_controle(), _config(), run_id, data)
+
+    @task
+    def conferir_referencias(resultado: dict[str, dict[str, Any]]) -> None:
+        _conferir_referencias(resultado)
 
     @task
     def plan_extrato() -> int:
@@ -352,6 +409,9 @@ def siconfi_ingestion_dag() -> None:
     planned_facts = plan_facts()
     tarefas: list[Any] = [preparar, refresh, extrato, ingest_extrato, planned_facts]
     preparar >> refresh >> extrato >> ingest_extrato >> planned_facts
+    # Ao lado da cadeia: um refresh recusado deixa o run vermelho, mas o
+    # planejamento segue com a referência anterior.
+    tarefas.append(conferir_referencias(refresh))
     for endpoint in _REFERENCE_ENDPOINTS:
         tarefas.append(refresh >> anuncio(endpoint))
     tarefas.append(ingest_extrato >> anuncio("extrato_entregas"))
