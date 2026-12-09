@@ -3,8 +3,8 @@ version: 2
 # Eixo 1 do Cultura em Números, frente orçamento, esfera federal: os gráficos do
 # gasto_federal.R (repositório SGE cultura-em-numeros-eixo-1, commit d28de40)
 # que usam só o SIOP e a RCL da União. A RCL vem do Tesouro Transparente de
-# 2003 a 2017; a de 2018 em diante, do SICONFI, entra num PR seguinte, na
-# gold-base eixo1_orcamento_federal_rcl_uniao. Os gráficos que dependem do teto
+# 2003 a 2017 e do RREO do SICONFI de 2018 em diante, na gold-base
+# eixo1_orcamento_federal_rcl_uniao. Os gráficos que dependem do teto
 # de renúncia da Rouanet ficam para depois; quando vierem, leem as mesmas
 # golds-base.
 models:
@@ -131,8 +131,8 @@ models:
       reais, com a fonte de cada ano. É o denominador das golds federais que
       medem o gasto em cultura como fração da RCL.
 
-      GRÃO: um ano. UNIVERSO: 2000 a 2017, 18 linhas, todas do Tesouro
-      Transparente.
+      GRÃO: um ano. UNIVERSO: 2000 a 2025, 26 linhas: 2000 a 2017 do Tesouro
+      Transparente, 2018 a 2025 do RREO do SICONFI.
 
       A REGRA: cada fonte é um ramo, com o seu intervalo de anos, e a var
       eixo1_orcamento_federal_rcl_siconfi_desde (2018) é a fronteira. Antes
@@ -142,11 +142,19 @@ models:
       O conjunto para no 2º quadrimestre de 2018, então 2018 não tem ano
       fechado no Tesouro.
 
-      DE 2018 EM DIANTE A RCL ENTRA NUM PR SEGUINTE, depois do merge do #163:
-      o RREO da União no SICONFI (silver_rreo, esfera 'U', 6º bimestre,
-      Anexo 03, conta RREO3ReceitaCorrenteLiquida, coluna 'TOTAL (ÚLTIMOS 12
-      MESES)'), como um segundo ramo, com fonte_rcl 'siconfi_rreo'. Os
-      modelos que leem daqui não mudam.
+      Da fronteira em diante, o RREO da União no SICONFI (silver_rreo,
+      esfera 'U', 6º bimestre, Anexo 03, conta RREO3ReceitaCorrenteLiquida,
+      coluna 'TOTAL (ÚLTIMOS 12 MESES)'), já em reais, com fonte_rcl
+      'siconfi_rreo'. É o recorte da RCL de estados e municípios
+      (eixo1_orcamento_estadual_rcl, eixo1_orcamento_municipal_rcl), com a
+      esfera da União no lugar do código IBGE.
+
+      CONFERÊNCIA (08/12/2026, issue #288): a RCL de 2018 a 2025 da
+      bronze_rreo é a da publicação do Cultura em Números 2026 (Eixo 1, págs.
+      32 e 33): R$ 805,3 bi em 2018, 905,7 bi em 2019, 651,9 bi em 2020,
+      1,06 tri em 2021, 1,25 tri em 2022, 1,23 tri em 2023, 1,43 tri em 2024
+      e 1,52 tri em 2025. A de 2023 é, ao centavo, a da planilha do R
+      (R$ 1.233.714.884.820,18).
     config:
       tags:
         - gold
@@ -155,7 +163,7 @@ models:
         - orcamento
       meta:
         status: Active
-        origem_dados: 'silver_lrf_uniao_dcl'
+        origem_dados: 'silver_lrf_uniao_dcl + silver_rreo'
         openmetadata:
           domain: Cultura.Indicadores
           tier: Tier.Tier1
@@ -170,7 +178,7 @@ models:
       - name: periodo_fonte
         description: >
           O período da linha na fonte, para conferir: no Tesouro, '2011 - Até
-          o 3º Quadrimestre'.
+          o 3º Quadrimestre'; no SICONFI, '2018 - RREO, 6º bimestre'.
         data_type: text
         tests:
           - not_null
@@ -178,7 +186,8 @@ models:
       - name: fonte_rcl
         description: >
           De onde veio a RCL do ano: 'tesouro_transparente' (Limites da LRF,
-          3º quadrimestre). O PR do SICONFI acrescenta 'siconfi_rreo'.
+          3º quadrimestre), antes de 2018, ou 'siconfi_rreo' (RREO, 6º
+          bimestre, Anexo 03), de 2018 em diante.
         data_type: text
         tests:
           - not_null
@@ -186,10 +195,11 @@ models:
               arguments:
                 values:
                   - 'tesouro_transparente'
+                  - 'siconfi_rreo'
       - name: rcl
         description: >
           Receita Corrente Líquida da União no ano, em reais nominais (a do
-          Tesouro vezes 1.000).
+          Tesouro vezes 1.000; a do SICONFI como vem).
         data_type: numeric
         tests:
           - not_null
@@ -198,17 +208,25 @@ models:
       Gold / Eixo 1, frente orçamento, esfera federal. O gasto federal direto
       em cultura como fração da Receita Corrente Líquida da União, por
       exercício (gráfico VI do gasto_federal.R, grafico_impacto_rcl).
-      Numerador: o empenhado nominal de toda a gold-base
+      Numerador: o empenhado nominal da gold-base
       eixo1_orcamento_federal_empenho_cultura no exercício (o siop_direto do
-      R), com a LPG de 2022 em 2022. Denominador: a RCL de
-      eixo1_orcamento_federal_rcl_uniao.
+      R), com a LPG de 2022 em 2022, MENOS a Lei Aldir Blanc 1. Denominador:
+      a RCL de eixo1_orcamento_federal_rcl_uniao.
 
-      GRÃO: um exercício, 2003 a 2025. Hoje a RCL cobre 2003 a 2017; de 2018
-      em diante, rcl, fonte_rcl e participacao_rcl ficam nulos até o PR do
-      SICONFI, e este modelo não muda.
+      SEM A LAB 1: os R$ 3 bilhões da Lei Aldir Blanc de 2020 foram recurso
+      emergencial, de uma ação orçamentária de enfrentamento da pandemia, e a
+      publicação do Cultura em Números 2026 (Eixo 1, pág. 33) não os conta na
+      participação da cultura no orçamento federal (0,19% em 2020). A LAB 1
+      continua no investimento federal por fonte (Figura 1,
+      eixo1_orcamento_federal_origem_direto). Escolha da publicação, não do
+      R: o R a soma (0,65% em 2020). Issue #288.
 
-      DIFERENTE DO R: o R tira os exercícios sem RCL; aqui eles ficam, com a
-      participação nula (ADR 0010, regra 1), e quem consome corta.
+      GRÃO: um exercício, 2003 a 2025, todos com RCL
+      (eixo1_orcamento_federal_rcl_sem_lacuna).
+
+      DIFERENTE DO R: o R tira os exercícios sem RCL; aqui eles ficariam, com
+      a participação nula (ADR 0010, regra 1), e quem consome corta. E a LAB
+      1, acima.
 
       CONFERÊNCIA (11/11/2026): de 2003 a 2017, onde a LPG não muda nada, é
       igual ao CSV da Figura 3 do R (commit d28de40) na 3ª casa do percentual
@@ -229,12 +247,14 @@ models:
           - not_null
           - unique
       - name: valor_empenhado
-        description: Empenhado em cultura no exercício, em reais nominais.
+        description: >
+          Empenhado em cultura no exercício, em reais nominais, sem a Lei
+          Aldir Blanc 1.
         data_type: numeric
         tests:
           - not_null
       - name: rcl
-        description: RCL da União no ano, em reais nominais. Nula de 2018 em diante, por ora.
+        description: RCL da União no ano, em reais nominais.
         data_type: numeric
       - name: fonte_rcl
         description: A fonte_rcl de eixo1_orcamento_federal_rcl_uniao.
@@ -251,10 +271,18 @@ models:
       em cultura como fração da RCL da União, com o empenho da Lei Paulo
       Gustavo de 2022 contado em 2023, o ano em que foi executado, como na
       Figura 1 (gráfico IX do gasto_federal.R, grafico_rcl_lpg_2023). É
-      eixo1_orcamento_federal_impacto_rcl com o ajuste_lpg.
+      eixo1_orcamento_federal_impacto_rcl com o ajuste_lpg, e por isso também
+      sem a Lei Aldir Blanc 1 (ver lá).
 
-      GRÃO: um exercício, 2003 a 2025; a participação é nula onde falta a RCL
-      (hoje, de 2018 em diante, 2022 e 2023 inclusive).
+      GRÃO: um exercício, 2003 a 2025, todos com RCL.
+
+      CONFERÊNCIA (08/12/2026, issue #288) contra a publicação do Cultura em
+      Números 2026 (Eixo 1, págs. 32 e 33), com a RCL do SICONFI: de 2018 a
+      2025, a participação arredondada na 2ª casa do percentual é a publicada
+      nos 8 anos (0,27%, 0,20%, 0,19%, 0,12%, 0,10%, 0,82%, 0,21% e 0,36%),
+      pela conta do numerador do lake sobre a RCL da bronze_rreo, não por
+      dbt run. Em 2023 a publicação concorda com esta gold, e não com o CSV
+      do R (0,51%), pelo motivo abaixo; em 2020, pela LAB 1.
 
       DIFERENTE DO R: nas linhas 461 a 468 do gasto_federal.R, o valor da LPG
       de 2022 é calculado por linha com ifelse(ano == 2022, ..., 0), e na
@@ -289,8 +317,9 @@ models:
           - unique
       - name: valor_empenhado_exercicio
         description: >
-          Empenhado em cultura no exercício, em reais nominais: o
-          valor_empenhado de eixo1_orcamento_federal_impacto_rcl.
+          Empenhado em cultura no exercício, em reais nominais, sem a Lei
+          Aldir Blanc 1: o valor_empenhado de
+          eixo1_orcamento_federal_impacto_rcl.
         data_type: numeric
       - name: ajuste_lpg
         description: >
@@ -303,7 +332,7 @@ models:
         tests:
           - not_null
       - name: rcl
-        description: RCL da União no ano, em reais nominais. Nula de 2018 em diante, por ora.
+        description: RCL da União no ano, em reais nominais.
         data_type: numeric
       - name: fonte_rcl
         description: A fonte_rcl de eixo1_orcamento_federal_rcl_uniao.
@@ -311,7 +340,8 @@ models:
       - name: valor_empenhado
         description: >
           valor_empenhado_exercicio + ajuste_lpg, em reais nominais: o
-          numerador da Figura 3, igual à soma das origens do SIOP na Figura 1.
+          numerador da Figura 3, igual à soma das origens do SIOP na Figura 1
+          menos a Lei Aldir Blanc 1.
         data_type: numeric
         tests:
           - not_null

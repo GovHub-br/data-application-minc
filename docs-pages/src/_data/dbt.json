@@ -3393,7 +3393,7 @@
       "camada": "gold",
       "meta": null,
       "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_orcamento_federal_impacto_rcl.sql",
-      "descricao": "Gold / Eixo 1, frente orçamento, esfera federal. O gasto federal direto em cultura como fração da Receita Corrente Líquida da União, por exercício (gráfico VI do gasto_federal.R, grafico_impacto_rcl). Numerador: o empenhado nominal de toda a gold-base eixo1_orcamento_federal_empenho_cultura no exercício (o siop_direto do R), com a LPG de 2022 em 2022. Denominador: a RCL de eixo1_orcamento_federal_rcl_uniao.\nGRÃO: um exercício, 2003 a 2025. Hoje a RCL cobre 2003 a 2017; de 2018 em diante, rcl, fonte_rcl e participacao_rcl ficam nulos até o PR do SICONFI, e este modelo não muda.\nDIFERENTE DO R: o R tira os exercícios sem RCL; aqui eles ficam, com a participação nula (ADR 0010, regra 1), e quem consome corta.\nCONFERÊNCIA (11/11/2026): de 2003 a 2017, onde a LPG não muda nada, é igual ao CSV da Figura 3 do R (commit d28de40) na 3ª casa do percentual nos 15 anos; ver eixo1_orcamento_federal_rcl_lpg_2023. O R não grava CSV deste gráfico, e o PNG dele começa em 2011, porque a planilha de RCL que o gasto_federal.R lê (RCL_2011_2025_Uniao_Resumido.xlsx) começa ali.",
+      "descricao": "Gold / Eixo 1, frente orçamento, esfera federal. O gasto federal direto em cultura como fração da Receita Corrente Líquida da União, por exercício (gráfico VI do gasto_federal.R, grafico_impacto_rcl). Numerador: o empenhado nominal da gold-base eixo1_orcamento_federal_empenho_cultura no exercício (o siop_direto do R), com a LPG de 2022 em 2022, MENOS a Lei Aldir Blanc 1. Denominador: a RCL de eixo1_orcamento_federal_rcl_uniao.\nSEM A LAB 1: os R$ 3 bilhões da Lei Aldir Blanc de 2020 foram recurso emergencial, de uma ação orçamentária de enfrentamento da pandemia, e a publicação do Cultura em Números 2026 (Eixo 1, pág. 33) não os conta na participação da cultura no orçamento federal (0,19% em 2020). A LAB 1 continua no investimento federal por fonte (Figura 1, eixo1_orcamento_federal_origem_direto). Escolha da publicação, não do R: o R a soma (0,65% em 2020). Issue #288.\nGRÃO: um exercício, 2003 a 2025, todos com RCL (eixo1_orcamento_federal_rcl_sem_lacuna).\nDIFERENTE DO R: o R tira os exercícios sem RCL; aqui eles ficariam, com a participação nula (ADR 0010, regra 1), e quem consome corta. E a LAB 1, acima.\nCONFERÊNCIA (11/11/2026): de 2003 a 2017, onde a LPG não muda nada, é igual ao CSV da Figura 3 do R (commit d28de40) na 3ª casa do percentual nos 15 anos; ver eixo1_orcamento_federal_rcl_lpg_2023. O R não grava CSV deste gráfico, e o PNG dele começa em 2011, porque a planilha de RCL que o gasto_federal.R lê (RCL_2011_2025_Uniao_Resumido.xlsx) começa ali.",
       "colunas": [
         {
           "nome": "ano",
@@ -3401,11 +3401,11 @@
         },
         {
           "nome": "valor_empenhado",
-          "descricao": "Empenhado em cultura no exercício, em reais nominais."
+          "descricao": "Empenhado em cultura no exercício, em reais nominais, sem a Lei Aldir Blanc 1."
         },
         {
           "nome": "rcl",
-          "descricao": "RCL da União no ano, em reais nominais. Nula de 2018 em diante, por ora."
+          "descricao": "RCL da União no ano, em reais nominais."
         },
         {
           "nome": "fonte_rcl",
@@ -3430,7 +3430,7 @@
         "eixo1_orcamento_federal_rcl_uniao"
       ],
       "sources": [],
-      "linhas_sql": 33
+      "linhas_sql": 44
     },
     {
       "nome": "eixo1_orcamento_federal_origem_direto",
@@ -3474,7 +3474,7 @@
       "camada": "gold",
       "meta": null,
       "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_orcamento_federal_rcl_lpg_2023.sql",
-      "descricao": "Gold / Eixo 1, frente orçamento, esfera federal. Figura 3 da publicação, \"Participação da cultura no orçamento da União\": o gasto federal direto em cultura como fração da RCL da União, com o empenho da Lei Paulo Gustavo de 2022 contado em 2023, o ano em que foi executado, como na Figura 1 (gráfico IX do gasto_federal.R, grafico_rcl_lpg_2023). É eixo1_orcamento_federal_impacto_rcl com o ajuste_lpg.\nGRÃO: um exercício, 2003 a 2025; a participação é nula onde falta a RCL (hoje, de 2018 em diante, 2022 e 2023 inclusive).\nDIFERENTE DO R: nas linhas 461 a 468 do gasto_federal.R, o valor da LPG de 2022 é calculado por linha com ifelse(ano == 2022, ..., 0), e na linha de 2023 ele vale 0. O R tira a LPG de 2022 e não a soma em 2023: ela some da série, e o numerador de 2023 fica R$ 3.862.000.000,00 menor que o da Figura 1. Aqui ela entra em 2023. O numerador de 2022 é igual ao do R. Com a RCL de 2023 da planilha do R (R$ 1.233.714.884.820,18), a participação de 2023 passa de 0,5053% para 0,8184%; a de 2022 fica em 0,0992%.\nCONFERÊNCIA (11/11/2026) contra o CSV da Figura 3 do R (commit d28de40), 2003 a 2017: os 15 anos iguais na 3ª casa do percentual. Na precisão do double, 6 iguais (2003 a 2006, 2011 e 2013); 8 diferem em menos de 1 bilionésimo, relativo, porque o Tesouro publica a RCL arredondada e a do R tem mais casas (2015: 674.522.742 mil contra 674.522.742,0497 mil); e 2009 difere em 2 milionésimos (0,0000006 p.p.): a RCL implícita no CSV do R é 437.200.336,33 mil, e a do Tesouro, 437.199.421 mil. O numerador (valor_empenhado) é igual, ao centavo, à soma das origens do SIOP na Figura 1 nos 23 anos, 2022 e 2023 inclusive.",
+      "descricao": "Gold / Eixo 1, frente orçamento, esfera federal. Figura 3 da publicação, \"Participação da cultura no orçamento da União\": o gasto federal direto em cultura como fração da RCL da União, com o empenho da Lei Paulo Gustavo de 2022 contado em 2023, o ano em que foi executado, como na Figura 1 (gráfico IX do gasto_federal.R, grafico_rcl_lpg_2023). É eixo1_orcamento_federal_impacto_rcl com o ajuste_lpg, e por isso também sem a Lei Aldir Blanc 1 (ver lá).\nGRÃO: um exercício, 2003 a 2025, todos com RCL.\nCONFERÊNCIA (08/12/2026, issue #288) contra a publicação do Cultura em Números 2026 (Eixo 1, págs. 32 e 33), com a RCL do SICONFI: de 2018 a 2025, a participação arredondada na 2ª casa do percentual é a publicada nos 8 anos (0,27%, 0,20%, 0,19%, 0,12%, 0,10%, 0,82%, 0,21% e 0,36%), pela conta do numerador do lake sobre a RCL da bronze_rreo, não por dbt run. Em 2023 a publicação concorda com esta gold, e não com o CSV do R (0,51%), pelo motivo abaixo; em 2020, pela LAB 1.\nDIFERENTE DO R: nas linhas 461 a 468 do gasto_federal.R, o valor da LPG de 2022 é calculado por linha com ifelse(ano == 2022, ..., 0), e na linha de 2023 ele vale 0. O R tira a LPG de 2022 e não a soma em 2023: ela some da série, e o numerador de 2023 fica R$ 3.862.000.000,00 menor que o da Figura 1. Aqui ela entra em 2023. O numerador de 2022 é igual ao do R. Com a RCL de 2023 da planilha do R (R$ 1.233.714.884.820,18), a participação de 2023 passa de 0,5053% para 0,8184%; a de 2022 fica em 0,0992%.\nCONFERÊNCIA (11/11/2026) contra o CSV da Figura 3 do R (commit d28de40), 2003 a 2017: os 15 anos iguais na 3ª casa do percentual. Na precisão do double, 6 iguais (2003 a 2006, 2011 e 2013); 8 diferem em menos de 1 bilionésimo, relativo, porque o Tesouro publica a RCL arredondada e a do R tem mais casas (2015: 674.522.742 mil contra 674.522.742,0497 mil); e 2009 difere em 2 milionésimos (0,0000006 p.p.): a RCL implícita no CSV do R é 437.200.336,33 mil, e a do Tesouro, 437.199.421 mil. O numerador (valor_empenhado) é igual, ao centavo, à soma das origens do SIOP na Figura 1 nos 23 anos, 2022 e 2023 inclusive.",
       "colunas": [
         {
           "nome": "ano",
@@ -3482,7 +3482,7 @@
         },
         {
           "nome": "valor_empenhado_exercicio",
-          "descricao": "Empenhado em cultura no exercício, em reais nominais: o valor_empenhado de eixo1_orcamento_federal_impacto_rcl."
+          "descricao": "Empenhado em cultura no exercício, em reais nominais, sem a Lei Aldir Blanc 1: o valor_empenhado de eixo1_orcamento_federal_impacto_rcl."
         },
         {
           "nome": "ajuste_lpg",
@@ -3490,7 +3490,7 @@
         },
         {
           "nome": "rcl",
-          "descricao": "RCL da União no ano, em reais nominais. Nula de 2018 em diante, por ora."
+          "descricao": "RCL da União no ano, em reais nominais."
         },
         {
           "nome": "fonte_rcl",
@@ -3498,7 +3498,7 @@
         },
         {
           "nome": "valor_empenhado",
-          "descricao": "valor_empenhado_exercicio + ajuste_lpg, em reais nominais: o numerador da Figura 3, igual à soma das origens do SIOP na Figura 1."
+          "descricao": "valor_empenhado_exercicio + ajuste_lpg, em reais nominais: o numerador da Figura 3, igual à soma das origens do SIOP na Figura 1 menos a Lei Aldir Blanc 1."
         },
         {
           "nome": "participacao_rcl",
@@ -3519,7 +3519,7 @@
         "eixo1_orcamento_federal_impacto_rcl"
       ],
       "sources": [],
-      "linhas_sql": 58
+      "linhas_sql": 60
     },
     {
       "nome": "eixo1_orcamento_federal_rcl_uniao",
@@ -3527,7 +3527,7 @@
       "camada": "gold",
       "meta": null,
       "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_orcamento_federal_rcl_uniao.sql",
-      "descricao": "Camada Gold / Eixo 1, frente orçamento, esfera federal, do Cultura em Números. Gold-base: a Receita Corrente Líquida da União por ano, em reais, com a fonte de cada ano. É o denominador das golds federais que medem o gasto em cultura como fração da RCL.\nGRÃO: um ano. UNIVERSO: 2000 a 2017, 18 linhas, todas do Tesouro Transparente.\nA REGRA: cada fonte é um ramo, com o seu intervalo de anos, e a var eixo1_orcamento_federal_rcl_siconfi_desde (2018) é a fronteira. Antes dela, o conjunto \"Limites da LRF para a União: Dívida Consolidada Líquida\" do Tesouro Transparente (RGF), só o 3º quadrimestre, que acumula os 12 meses do ano, convertido de milhares de reais para reais. O conjunto para no 2º quadrimestre de 2018, então 2018 não tem ano fechado no Tesouro.\nDE 2018 EM DIANTE A RCL ENTRA NUM PR SEGUINTE, depois do merge do #163: o RREO da União no SICONFI (silver_rreo, esfera 'U', 6º bimestre, Anexo 03, conta RREO3ReceitaCorrenteLiquida, coluna 'TOTAL (ÚLTIMOS 12 MESES)'), como um segundo ramo, com fonte_rcl 'siconfi_rreo'. Os modelos que leem daqui não mudam.",
+      "descricao": "Camada Gold / Eixo 1, frente orçamento, esfera federal, do Cultura em Números. Gold-base: a Receita Corrente Líquida da União por ano, em reais, com a fonte de cada ano. É o denominador das golds federais que medem o gasto em cultura como fração da RCL.\nGRÃO: um ano. UNIVERSO: 2000 a 2025, 26 linhas: 2000 a 2017 do Tesouro Transparente, 2018 a 2025 do RREO do SICONFI.\nA REGRA: cada fonte é um ramo, com o seu intervalo de anos, e a var eixo1_orcamento_federal_rcl_siconfi_desde (2018) é a fronteira. Antes dela, o conjunto \"Limites da LRF para a União: Dívida Consolidada Líquida\" do Tesouro Transparente (RGF), só o 3º quadrimestre, que acumula os 12 meses do ano, convertido de milhares de reais para reais. O conjunto para no 2º quadrimestre de 2018, então 2018 não tem ano fechado no Tesouro.\nDa fronteira em diante, o RREO da União no SICONFI (silver_rreo, esfera 'U', 6º bimestre, Anexo 03, conta RREO3ReceitaCorrenteLiquida, coluna 'TOTAL (ÚLTIMOS 12 MESES)'), já em reais, com fonte_rcl 'siconfi_rreo'. É o recorte da RCL de estados e municípios (eixo1_orcamento_estadual_rcl, eixo1_orcamento_municipal_rcl), com a esfera da União no lugar do código IBGE.\nCONFERÊNCIA (08/12/2026, issue #288): a RCL de 2018 a 2025 da bronze_rreo é a da publicação do Cultura em Números 2026 (Eixo 1, págs. 32 e 33): R$ 805,3 bi em 2018, 905,7 bi em 2019, 651,9 bi em 2020, 1,06 tri em 2021, 1,25 tri em 2022, 1,23 tri em 2023, 1,43 tri em 2024 e 1,52 tri em 2025. A de 2023 é, ao centavo, a da planilha do R (R$ 1.233.714.884.820,18).",
       "colunas": [
         {
           "nome": "ano",
@@ -3535,15 +3535,15 @@
         },
         {
           "nome": "periodo_fonte",
-          "descricao": "O período da linha na fonte, para conferir: no Tesouro, '2011 - Até o 3º Quadrimestre'."
+          "descricao": "O período da linha na fonte, para conferir: no Tesouro, '2011 - Até o 3º Quadrimestre'; no SICONFI, '2018 - RREO, 6º bimestre'."
         },
         {
           "nome": "fonte_rcl",
-          "descricao": "De onde veio a RCL do ano: 'tesouro_transparente' (Limites da LRF, 3º quadrimestre). O PR do SICONFI acrescenta 'siconfi_rreo'."
+          "descricao": "De onde veio a RCL do ano: 'tesouro_transparente' (Limites da LRF, 3º quadrimestre), antes de 2018, ou 'siconfi_rreo' (RREO, 6º bimestre, Anexo 03), de 2018 em diante."
         },
         {
           "nome": "rcl",
-          "descricao": "Receita Corrente Líquida da União no ano, em reais nominais (a do Tesouro vezes 1.000)."
+          "descricao": "Receita Corrente Líquida da União no ano, em reais nominais (a do Tesouro vezes 1.000; a do SICONFI como vem)."
         }
       ],
       "colunas_descritas": 4,
@@ -3556,10 +3556,11 @@
       ],
       "materializacao": "",
       "depende_de": [
-        "silver_lrf_uniao_dcl"
+        "silver_lrf_uniao_dcl",
+        "silver_rreo"
       ],
       "sources": [],
-      "linhas_sql": 32
+      "linhas_sql": 60
     },
     {
       "nome": "eixo1_orcamento_municipal_faixa_rcl",
@@ -80985,6 +80986,17 @@
       ]
     },
     {
+      "nome": "cultura_viva",
+      "schema": "seeds",
+      "descricao": "",
+      "tabelas": [
+        {
+          "nome": "pontos_de_cultura",
+          "descricao": "Os Pontos de Cultura do Mapa da Cultura (mapa.cultura.gov.br): os agentes com o selo 6, \"Ponto de Cultura\", um por linha, com os campos públicos pedidos pelo cliente (cliente_cultura_viva.CAMPOS). Cada carga substitui a tabela inteira. Cerca de um quarto dos pontos, quase todos certificados em 2025 e 2026, vem sem geo_municipio_cod; ver a docstring do cliente antes de contar por município."
+        }
+      ]
+    },
+    {
       "nome": "ibram",
       "schema": "seeds",
       "descricao": "",
@@ -81317,6 +81329,6 @@
     "modelos": 982,
     "testes": 1602,
     "com_descricao": 981,
-    "sources": 825
+    "sources": 826
   }
 }
