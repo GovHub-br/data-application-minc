@@ -1005,6 +1005,141 @@
       "linhas_sql": 42
     },
     {
+      "nome": "bronze_pontos_de_cultura",
+      "dominio": "cultura_viva",
+      "camada": "bronze",
+      "meta": null,
+      "caminho": "dbt/minc/models/cultura_viva/bronze_pontos_de_cultura.sql",
+      "descricao": "Camada Bronze — cópia fiel de seeds.cultura_viva_pontos_de_cultura, sem cast, filtro nem join (ADR 0010): todas as colunas como a cultura_viva_dag grava, inclusive _selo, _pagina e _posicao, que descrevem a carga. O nome dos agentes do tipo Individual é nome de pessoa e não passa para a silver. Só essa coluna está declarada aqui, com a tag PII.Sensitive; as outras vêm pelo select *, como em seeds.",
+      "colunas": [
+        {
+          "nome": "name",
+          "descricao": "Nome do agente. Nos coletivos, o nome do ponto; nos 18 agentes do tipo Individual, o nome da pessoa."
+        }
+      ],
+      "colunas_descritas": 1,
+      "testes": 0,
+      "tags": [
+        "bronze",
+        "cultura_viva"
+      ],
+      "materializacao": "",
+      "depende_de": [],
+      "sources": [
+        "cultura_viva.pontos_de_cultura"
+      ],
+      "linhas_sql": 7
+    },
+    {
+      "nome": "silver_pontos_de_cultura",
+      "dominio": "cultura_viva",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/cultura_viva/silver_pontos_de_cultura.sql",
+      "descricao": "Pontos de Cultura da Rede Cultura Viva — os agentes do Mapa da Cultura com o selo 6, \"Ponto de Cultura\" —, tipados. Uma linha por ponto, pelo id do agente; a carga substitui todos os pontos a cada run, então a tabela é o retrato da última carga, sem versões. Em 01/12/2026, 17.624 pontos, 17.606 coletivos e 18 individuais. O município vem só do geoMunicipio_cod do Mapa (cod_municipio_geo), que falta em cerca de um quarto dos pontos, quase todos certificados em 2025 e 2026: completar pelo endereço do banco do Mapas e casar com o IBGE cruza fontes e é trabalho da Intermediate. Não filtra pela validade do selo (a validate_date do Mapas aparece vencida em 99% dos selos). Lida de bronze_pontos_de_cultura.",
+      "colunas": [
+        {
+          "nome": "id",
+          "descricao": "Id do agente no Mapa da Cultura, a chave do ponto. O perfil público é mapa.cultura.gov.br/agente/<id>."
+        },
+        {
+          "nome": "nome",
+          "descricao": "Nome do ponto, só nos agentes do tipo Coletivo. Nulo no tipo Individual, em que o nome é o da pessoa, e em 91 coletivos que a API já devolve sem nome (01/12/2026)."
+        },
+        {
+          "nome": "tipo",
+          "descricao": "Tipo do agente no Mapa: Coletivo ou Individual, o \"name\" do JSON type."
+        },
+        {
+          "nome": "status",
+          "descricao": "Status do agente no Mapa. A API pública só devolve os publicados (status 1), e é o único valor em 01/12/2026."
+        },
+        {
+          "nome": "parent",
+          "descricao": "Id do agente do responsável pelo ponto (o perfil de quem o cadastrou). Esse agente não tem o selo e não está nesta tabela."
+        },
+        {
+          "nome": "criado_em",
+          "descricao": "Criação do agente no Mapa, em timestamptz, no fuso que o JSON da API declara ('Etc/GMT+3' é UTC−3). Não é a data da certificação."
+        },
+        {
+          "nome": "atualizado_em",
+          "descricao": "Última atualização do agente no Mapa, como criado_em."
+        },
+        {
+          "nome": "cod_municipio_geo",
+          "descricao": "Código IBGE do município pelo geoMunicipio_cod do Mapa, com 7 dígitos (macro codigo_municipio_ibge). Nulo em cerca de um quarto dos pontos: na maioria, a localização está marcada como privada no cadastro, e a API pública não a mostra (discovery #279). Não sai só da coordenada: 1.167 pontos têm o código sem coordenada, e em 3,6% dos que têm os dois o município difere do en_municipio."
+        },
+        {
+          "nome": "geo_municipio",
+          "descricao": "Nome do município pelo geoMunicipio do Mapa, ao lado do código."
+        },
+        {
+          "nome": "geo_estado",
+          "descricao": "Nome da UF por extenso pelo geoEstado do Mapa."
+        },
+        {
+          "nome": "en_municipio",
+          "descricao": "Município do endereço público digitado no cadastro, aparado e com espaço repetido reduzido a um. Sem código: casar pelo nome e pela UF, na Intermediate."
+        },
+        {
+          "nome": "en_estado",
+          "descricao": "UF do endereço público digitado, em maiúsculas. Quase sempre a sigla, mas é texto livre: há valores fora do formato de duas letras."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga pela cultura_viva_dag, em texto."
+        }
+      ],
+      "colunas_descritas": 13,
+      "testes": 5,
+      "tags": [
+        "cultura_viva",
+        "silver"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_pontos_de_cultura"
+      ],
+      "sources": [],
+      "linhas_sql": 83
+    },
+    {
+      "nome": "bronze_snbp_bibliotecas",
+      "dominio": "dados_cultura",
+      "camada": "bronze",
+      "meta": null,
+      "caminho": "dbt/minc/models/dados_cultura/bronze_snbp_bibliotecas.sql",
+      "descricao": "Camada Bronze — cópia fiel de seeds.dados_cultura_snbp_bibliotecas, sem cast, filtro nem join (ADR 0010): todas as colunas e todas as versões, como a dados_cultura_dag grava. Inclui endereço, bairro e CEP (cliente_dados_cultura.DADOS_SENSIVEIS), que não passam para a silver. Só essas 3 colunas estão declaradas aqui, com a tag PII.Sensitive; as outras vêm pelo select *, como em seeds.",
+      "colunas": [
+        {
+          "nome": "endereco",
+          "descricao": "Endereço da biblioteca."
+        },
+        {
+          "nome": "bairro",
+          "descricao": "Bairro do endereço da biblioteca."
+        },
+        {
+          "nome": "cep",
+          "descricao": "CEP do endereço da biblioteca."
+        }
+      ],
+      "colunas_descritas": 3,
+      "testes": 0,
+      "tags": [
+        "bronze",
+        "dados_cultura",
+        "snbp"
+      ],
+      "materializacao": "",
+      "depende_de": [],
+      "sources": [
+        "dados_cultura.snbp_bibliotecas"
+      ],
+      "linhas_sql": 8
+    },
+    {
       "nome": "bronze_snc_entes",
       "dominio": "dados_cultura",
       "camada": "bronze",
@@ -1066,6 +1201,65 @@
         "dados_cultura.snc_entes"
       ],
       "linhas_sql": 8
+    },
+    {
+      "nome": "silver_snbp_bibliotecas",
+      "dominio": "dados_cultura",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/dados_cultura/silver_snbp_bibliotecas.sql",
+      "descricao": "Cadastro de bibliotecas públicas e comunitárias do Sistema Nacional de Bibliotecas Públicas (SNBP), do conjunto \"Mapa das Bibliotecas Públicas\" do portal de dados abertos do MinC, limpo. Uma linha por biblioteca e versão do arquivo (`sigla_uf` + `nome_municipio` + `nome_da_biblioteca` + `versao`, sem diferença de caixa): o cadastro não tem identificador próprio. Na versão de 03/07/2026, 4.691 bibliotecas nas 27 UFs, 3.748 públicas (3.571 municipais, 145 estaduais e 32 distritais) e 943 comunitárias. Sem código IBGE do município: o cruzamento com o IBGE pelo nome e pela UF é da Intermediate. Ficam de fora endereço, bairro e CEP. Não é a planilha que o Eixo 5 usou (bibliotecas_base_final.xlsx); ver cliente_dados_cultura. Lida de bronze_snbp_bibliotecas.",
+      "colunas": [
+        {
+          "nome": "regiao",
+          "descricao": "Grande região, como o portal escreve ('Centro-Oeste', 'Nordeste', 'Norte', 'Sudeste', 'Sul')."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Unidade da Federação por extenso, em maiúsculas, como veio ('MINAS GERAIS')."
+        },
+        {
+          "nome": "sigla_uf",
+          "descricao": "Sigla da UF, por de-para fixo das 27 UFs a partir de `uf` sem acento e caixa. Nula se aparecer uma UF fora da lista, e o teste acusa."
+        },
+        {
+          "nome": "nome_municipio",
+          "descricao": "Nome do município em maiúsculas, aparado e com espaço repetido reduzido a um. Sem código IBGE: casar pelo nome e pela UF, na Intermediate."
+        },
+        {
+          "nome": "vinculo",
+          "descricao": "Esfera de vínculo da biblioteca: MUNICIPAL, ESTADUAL, DISTRITAL ou COMUNITÁRIA."
+        },
+        {
+          "nome": "tipo_biblioteca",
+          "descricao": "PÚBLICA ou COMUNITÁRIA. Na versão de 03/07/2026, toda COMUNITÁRIA tem vínculo COMUNITÁRIA, e toda PÚBLICA, vínculo de governo."
+        },
+        {
+          "nome": "nome_da_biblioteca",
+          "descricao": "Nome da biblioteca, aparado e com espaço repetido reduzido a um (119 nomes tinham espaço sobrando na versão de 03/07/2026). Repete entre municípios."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão do arquivo no portal: o dia do last_modified do recurso no CKAN. Cada versão que a DAG encontrou fica na tabela."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga pela dados_cultura_dag, em texto."
+        }
+      ],
+      "colunas_descritas": 9,
+      "testes": 7,
+      "tags": [
+        "dados_cultura",
+        "silver",
+        "snbp"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "bronze_snbp_bibliotecas"
+      ],
+      "sources": [],
+      "linhas_sql": 104
     },
     {
       "nome": "silver_snc_entes",
@@ -5176,7 +5370,7 @@
         "int_ancine_bbagil_salic"
       ],
       "sources": [],
-      "linhas_sql": 234
+      "linhas_sql": 238
     },
     {
       "nome": "eixo2_meta5_primeiro_acesso_agente",
@@ -75420,15 +75614,15 @@
       "camada": "silver",
       "meta": null,
       "caminho": "dbt/minc/models/siconfi/silver_msc_orcamentaria.sql",
-      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes orçamentárias (/msc_orcamentaria), tipada. Uma linha por item da API: ente, exercício, mês, matriz (MSCC agregada, MSCE de encerramento), classe, tipo de valor, conta contábil e as informações complementares, com o valor e a natureza do saldo.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural: duas linhas podem ter a mesma conta e as mesmas informações complementares com valores diferentes.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda (função '13', fonte '1500', complemento '1001', conta '622130100'): o zero à esquerda é parte do código. A MSC não traz a UF do ente; ela vem de silver_entes, pelo cod_ibge, em int_bacen_bbagil_siconfi.\nPARA QUE SERVE: a conta 62213 (crédito empenhado), credora, de dezembro, classe 6, saldo final, é o empenho de estados e municípios que eixo1_orcamento_empenho_cultura filtra por função e classifica por fonte.",
+      "descricao": "Camada Silver — Matriz de Saldos Contábeis, classes orçamentárias (/msc_orcamentaria), tipada. Uma linha por item da API: ente, exercício, mês, matriz (MSCC agregada, MSCE de encerramento), classe, tipo de valor, conta contábil e as informações complementares, com o valor e a natureza do saldo.\nGRÃO: uma linha por (_pagina_id, _item) da tentativa que vale de cada requisição. A MSC não tem chave natural: duas linhas podem ter a mesma conta e as mesmas informações complementares com valores diferentes.\nOS CÓDIGOS FICAM COMO TEXTO, como a API manda (função '13', fonte '1500', complemento '1001', conta '622130100'): o zero à esquerda é parte do código. A MSC não traz a UF do ente; ela vem de silver_entes, pelo cod_ibge, em int_bacen_bbagil_siconfi.\nPARA QUE SERVE: a conta 62213 (crédito empenhado), credora, de dezembro, classe 6, saldo final, é o empenho de estados e municípios que eixo1_orcamento_empenho_cultura filtra por função e classifica por fonte.\nTESTES: é view sobre ~170 milhões de itens, e cada teste recalcula a view inteira (uns 45 minutos). Por isso há um teste só, siconfi_msc_orcamentaria_ente_e_exercicio, e nenhum unique declarado: a macro siconfi_tentativa_valida já devolve uma linha por (_pagina_id, _item), o que siconfi_tentativa_valida_casos testa, e o mesmo unique roda em silver_entes e silver_rreo, que usam a macro e são baratas.",
       "colunas": [
         {
           "nome": "cod_ibge",
-          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município)."
+          "descricao": "Código IBGE do ente (2 dígitos o estado e o DF, 7 o município). Nunca nulo: conferido por siconfi_msc_orcamentaria_ente_e_exercicio."
         },
         {
           "nome": "exercicio",
-          "descricao": "Ano do exercício."
+          "descricao": "Ano do exercício. Nunca nulo: conferido por siconfi_msc_orcamentaria_ente_e_exercicio."
         },
         {
           "nome": "mes_referencia",
@@ -75528,7 +75722,7 @@
         }
       ],
       "colunas_descritas": 26,
-      "testes": 3,
+      "testes": 0,
       "tags": [
         "siconfi",
         "silver"
@@ -77707,12 +77901,20 @@
         "silver": 7
       }
     },
-    "dados_cultura": {
+    "cultura_viva": {
       "modelos": 2,
-      "testes": 3,
+      "testes": 5,
       "camadas": {
         "bronze": 1,
         "silver": 1
+      }
+    },
+    "dados_cultura": {
+      "modelos": 4,
+      "testes": 10,
+      "camadas": {
+        "bronze": 2,
+        "silver": 2
       }
     },
     "analise_rouanet": {
@@ -77813,7 +78015,7 @@
     },
     "siconfi": {
       "modelos": 13,
-      "testes": 10,
+      "testes": 7,
       "camadas": {
         "bronze": 10,
         "silver": 3
@@ -80985,6 +81187,17 @@
       ]
     },
     {
+      "nome": "cultura_viva",
+      "schema": "seeds",
+      "descricao": "",
+      "tabelas": [
+        {
+          "nome": "pontos_de_cultura",
+          "descricao": "Os Pontos de Cultura do Mapa da Cultura (mapa.cultura.gov.br): os agentes com o selo 6, \"Ponto de Cultura\", um por linha, com os campos públicos pedidos pelo cliente (cliente_cultura_viva.CAMPOS). Cada carga substitui a tabela inteira. Cerca de um quarto dos pontos, quase todos certificados em 2025 e 2026, vem sem geo_municipio_cod; ver a docstring do cliente antes de contar por município."
+        }
+      ]
+    },
+    {
       "nome": "ibram",
       "schema": "seeds",
       "descricao": "",
@@ -81314,9 +81527,9 @@
     }
   ],
   "totais": {
-    "modelos": 982,
-    "testes": 1602,
-    "com_descricao": 981,
-    "sources": 825
+    "modelos": 986,
+    "testes": 1611,
+    "com_descricao": 985,
+    "sources": 826
   }
 }
