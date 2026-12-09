@@ -300,21 +300,22 @@ def test_so_le_a_pasta_do_run(bucket: _BucketFalso) -> None:
     assert conferir_referencia("entes", _PREFIXO_ENTES) is None
 
 
-def test_anexo_repetido_e_recusado_pelo_conteudo(bucket: _BucketFalso) -> None:
+def test_anexos_repetidos_passam_e_sem_item_nao(bucket: _BucketFalso) -> None:
+    """A própria API manda anexos idênticos (09/12/2026): não é motivo de
+    recusa. Pasta sem item é."""
     anexo = {"esfera": "M", "demonstrativo": "RREO", "anexo": "RREO-Anexo 03"}
-    outro = {**anexo, "anexo": "RREO-Anexo 01"}
-    persist_page(_page("anexos-relatorios", [anexo, outro]), _RUN, _DATA)
+    persist_page(_page("anexos-relatorios", [anexo, anexo]), _RUN, _DATA)
     assert conferir_referencia("anexos-relatorios", _PREFIXO_ANEXOS) is None
 
-    persist_page(_page("anexos-relatorios", [anexo, anexo]), _RUN, _DATA)
-    motivo = conferir_referencia("anexos-relatorios", _PREFIXO_ANEXOS)
-    assert motivo is not None and motivo.startswith("1 itens repetidos em 2 itens")
+    persist_page(_page("anexos-relatorios", []), "outro-run", _DATA)
+    prefixo_vazio = _PREFIXO_ANEXOS.replace(_RUN_NA_KEY, "outro-run")
+    assert conferir_referencia("anexos-relatorios", prefixo_vazio) == (
+        f"nenhum item em {prefixo_vazio}"
+    )
 
 
 def test_pagina_de_entes_dividida_em_partes_e_lida_inteira(bucket: _BucketFalso) -> None:
-    entes = [
-        {"cod_ibge": codigo, "ente": "x" * 40} for codigo in range(1000000, 1000060)
-    ]
+    entes = [{"cod_ibge": codigo, "ente": "x" * 40} for codigo in range(1000000, 1000060)]
     with patch.object(siconfi_storage.datalakehouse, "LIMITE_OBJETO_BYTES", _LIMITE):
         persist_page(_page("entes", entes), _RUN, _DATA)
     assert len(raw_keys("entes", _PREFIXO_ENTES)) > 1
