@@ -64,6 +64,15 @@ planejamento continua com a pasta anterior, o refresh segue vencido e o próximo
 run busca de novo; a task ``conferir_referencias`` deixa o run vermelho com o
 motivo, sem travar o planejamento nem a ingestão dos fatos.
 
+A recusa protege o planejamento, não a ``silver_entes``. A pasta recusada fica
+no raw (o raw recebe toda resposta), a carga da bronze lê todo o raw sem
+olhar o controle de refresh, e a ``silver_entes`` fica com o run mais
+recente de cada requisição, que é o recusado. Aí o ``unique`` e o ``not_null``
+de ``cod_ibge`` na silver param a cosmos antes de o erro chegar às golds. Ela
+volta sozinha: o refresh recusado segue vencido, o run seguinte (a DAG roda de
+hora em hora) busca de novo numa pasta nova, e, vindo certa, essa pasta passa a
+ser a mais recente na silver depois da próxima bronze.
+
 Cada entidade tem uma task ``anunciar_<entidade>`` que roda mesmo se a ingestão
 falhou e emite o Asset ``raw/siconfi/<entidade>`` com a pasta do run no
 ``extra``, mas só quando a pasta tem arquivo. É o que vai disparar a carga da
@@ -189,8 +198,9 @@ def _refresh_reference(
 
     Devolve ``itens`` (gravados por tabela; ``None`` quando não venceu) e
     ``recusados`` (tabela -> motivo, quando a conferência do raw não passou).
-    O refresh recusado não é marcado: a referência anterior continua valendo e
-    o próximo run busca de novo, numa pasta nova.
+    O refresh recusado não é marcado: para o planejamento, a referência
+    anterior continua valendo, e o próximo run busca de novo, numa pasta nova.
+    A pasta recusada ainda chega à silver_entes (ver a docstring do módulo).
     """
     client = _client(config)
     itens: dict[str, Any] = {}
@@ -230,8 +240,9 @@ def _conferir_referencias(resultado: dict[str, dict[str, Any]]) -> None:
             f"{endpoint}: {motivo}" for endpoint, motivo in recusados.items()
         )
         raise AirflowFailException(
-            f"refresh de referência recusado ({motivos}). A referência anterior "
-            "continua valendo e o próximo run busca de novo."
+            f"refresh de referência recusado ({motivos}). O planejamento segue "
+            "com a referência anterior e o próximo run busca de novo; até lá, a "
+            "pasta recusada chega à silver e o teste dela para a cosmos."
         )
 
 
