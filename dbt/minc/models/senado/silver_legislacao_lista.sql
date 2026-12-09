@@ -9,10 +9,19 @@
 -- Fica a listagem mais recente de cada tipo e ano (a de buscado_em mais recente;
 -- empate pela key). A DAG lista de novo o ano corrente a cada run, até o ano
 -- fechar, e guarda todas: a mesma norma aparece uma vez por listagem. Ficar só
--- com a mais recente é deduplicar a repetição da extração (ADR 0015, decisão 3),
--- e é o mesmo critério da DAG para decidir que detalhe falta baixar
--- (senado_legislacao.ultimas_listagens). É a listagem inteira, e não a última
--- linha de cada norma: norma que sai da listagem do Senado sai daqui.
+-- com a mais recente é deduplicar a repetição da extração (ADR 0015, decisão 3).
+-- A DAG escolhe a listagem de cada tipo e ano para decidir que detalhe falta
+-- baixar (senado_legislacao.ultimas_listagens) por outro critério, o
+-- LastModified do MinIO e depois a key; os dois quase sempre coincidem, mas não
+-- são o mesmo. É a listagem inteira, e não a última linha de cada norma: norma
+-- que sai da listagem do Senado sai daqui.
+--
+-- Uma norma pode estar em duas dessas listagens: se o Senado corrige a data de
+-- assinatura de uma norma de dezembro, ela passa a sair na listagem do ano
+-- seguinte, e a do ano anterior, já fechado, não é listada de novo (a DAG aceita
+-- isso: ids_listados usa setdefault). Até 09/12/2026 não aconteceu (nenhum id em
+-- duas listagens, contando todas as carregadas), mas se acontecer fica a linha da
+-- listagem de buscado_em mais recente, que é a que diz onde a norma está agora.
 --
 -- Só entra listagem registrada em arquivos, ou seja, carregada inteira. Se a
 -- carga caiu no meio e o arquivo foi carregado de novo, as linhas se repetem com
@@ -26,6 +35,10 @@
 -- e é como texto que o Eixo 3 o compara. complemento não está nas colunas com
 -- que a tabela nasce (a carga a cria quando a API a manda), então é procurada na
 -- tabela de origem (origem_da_bronze) e fica nula se não existir.
+-- Rodando este modelo sozinho (dbt build --select ...), uma coluna que a carga
+-- acabou de criar na source pode faltar na view bronze_legislacao_lista: o select * de
+-- uma view do Postgres é congelado quando ela é criada. Recrie a bronze antes
+-- (--select +silver_legislacao_lista); a cosmos já faz isso.
 --
 -- Nenhuma coluna é dado pessoal: são atos públicos.
 {% set colunas_de = (
@@ -69,6 +82,19 @@ with
             ) as _repeticao
         from bronze as b
         inner join ultimas as u on b._arquivo = u.arquivo
+    ),
+
+    -- Uma linha por norma, a da listagem mais recente (ver acima). Sem id, a linha
+    -- fica: o not_null de id é que a acusa.
+    unicas as (
+        select
+            *,
+            row_number() over (
+                partition by {{ texto_limpo("id") }}
+                order by buscado_em desc nulls last, _arquivo desc, _item asc
+            ) as _por_norma
+        from linhas
+        where _repeticao = 1
     )
 
 select
@@ -90,5 +116,5 @@ select
     {{ bronze_inteiro("_item") }} as _item,
     buscado_em,
     run_id
-from linhas
-where _repeticao = 1
+from unicas
+where _por_norma = 1 or {{ texto_limpo("id") }} is null
