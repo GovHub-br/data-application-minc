@@ -15,8 +15,11 @@
 --
 -- valor vem como texto nas frases e na classe, e como JSON compacto nos demais
 -- elementos. valor_texto é o texto aparado; valor_json, o JSON como jsonb. A
--- escolha é pelo próprio valor (começa com { ou [), e não pela seção: um elemento
--- que a API mande de outro jeito não quebra o cast.
+-- escolha é pela seção, como no SECOES do loader (plugins/senado_bronze.py):
+-- catalogo, indexacao e classes são sempre texto, porque o loader grava texto
+-- como veio e uma frase pode começar com colchete ("[Revogado] ..."), o que
+-- quebraria o cast. Nas outras seções, o cast só vale para o valor que começa
+-- com { ou [; um elemento que a API mande como texto puro fica em valor_texto.
 --
 -- Abertos em colunas, do JSON, os campos que o Eixo 3 usa:
 -- • publicacoes: tipo (PUB é a publicação original; RET retificação, REP
@@ -40,7 +43,11 @@ with
             b.*,
             row_number() over (
                 partition by b._arquivo, b.secao, b._item order by md5(b::text)
-            ) as _repeticao
+            ) as _repeticao,
+            coalesce(
+                {{ texto_limpo("b.secao") }} in ('catalogo', 'indexacao', 'classes'),
+                false
+            ) as _e_texto
         from bronze as b
         inner join detalhe as d on b._arquivo = d._arquivo
     ),
@@ -51,9 +58,11 @@ with
             {{ texto_limpo("secao") }} as secao,
             {{ bronze_inteiro("_item") }} as _item,
             case
-                when valor !~ '^\s*[\[{]' then {{ texto_limpo("valor") }}
+                when _e_texto or valor !~ '^\s*[\[{]' then {{ texto_limpo("valor") }}
             end as valor_texto,
-            case when valor ~ '^\s*[\[{]' then valor::jsonb end as valor_json,
+            case
+                when not _e_texto and valor ~ '^\s*[\[{]' then valor::jsonb
+            end as valor_json,
             _arquivo
         from linhas
         where _repeticao = 1
