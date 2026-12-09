@@ -387,6 +387,13 @@ models:
       classe 6, saldo final, é o empenho de estados e municípios que
       eixo1_orcamento_empenho_cultura filtra por função e classifica por
       fonte.
+
+      TESTES: é view sobre ~170 milhões de itens, e cada teste recalcula a
+      view inteira (uns 45 minutos). Por isso há um teste só,
+      siconfi_msc_orcamentaria_ente_e_exercicio, e nenhum unique declarado: a
+      macro siconfi_tentativa_valida já devolve uma linha por (_pagina_id,
+      _item), o que siconfi_tentativa_valida_casos testa, e o mesmo unique
+      roda em silver_entes e silver_rreo, que usam a macro e são baratas.
     config:
       tags:
         - silver
@@ -398,20 +405,17 @@ models:
           domain: Cultura.Indicadores
           tier: Tier.Tier2
           owner: minc-data-engineering
-    tests:
-      - unique:
-          column_name: "_pagina_id || '|' || _item"
     columns:
       - name: cod_ibge
-        description: Código IBGE do ente (2 dígitos o estado e o DF, 7 o município).
+        description: >-
+          Código IBGE do ente (2 dígitos o estado e o DF, 7 o município). Nunca
+          nulo: conferido por siconfi_msc_orcamentaria_ente_e_exercicio.
         data_type: bigint
-        tests:
-          - not_null
       - name: exercicio
-        description: Ano do exercício.
+        description: >-
+          Ano do exercício. Nunca nulo: conferido por
+          siconfi_msc_orcamentaria_ente_e_exercicio.
         data_type: integer
-        tests:
-          - not_null
       - name: mes_referencia
         description: Mês da matriz (12 é dezembro, o saldo do ano).
         data_type: integer
