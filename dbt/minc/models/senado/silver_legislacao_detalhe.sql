@@ -26,6 +26,10 @@
 -- (origem_da_bronze) e ficam nulas se não existirem. No HML, em 07/12/2026, as
 -- quatro existiam: situacao "R" em 12.634 das 40.199 normas; lista, texto curto
 -- em 1.247 decretos de 1988 a 1998; dataAtualizacao em 54, ISO com Z.
+-- Rodando este modelo sozinho (dbt build --select ...), uma coluna que a carga
+-- acabou de criar na source pode faltar na view bronze_legislacao_detalhe: o select * de
+-- uma view do Postgres é congelado quando ela é criada. Recrie a bronze antes
+-- (--select +silver_legislacao_detalhe); a cosmos já faz isso.
 --
 -- Nenhuma coluna é dado pessoal: são atos públicos, e a observação cita a
 -- autoria (o Poder Executivo ou o parlamentar, no exercício do mandato).

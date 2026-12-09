@@ -181,7 +181,9 @@ models:
       ementa, tipados. Lida de bronze_legislacao_lista, só da listagem mais
       recente de cada tipo e ano (silver_senado_arquivos): a DAG lista de novo
       o ano corrente a cada run e guarda todas as listagens, e aqui a norma
-      aparece uma vez. Norma que sai da listagem do Senado sai daqui.
+      aparece uma vez. Norma que sai da listagem do Senado sai daqui. Se a mesma
+      norma estiver em duas dessas listagens (o Senado corrigiu a data de
+      assinatura e ela mudou de ano), fica a da listagem mais recente.
 
       GRÃO: uma linha por norma (id).
 
@@ -494,8 +496,18 @@ models:
       - name: norma_relacionada_id
         description: >
           Só em vides e edivs: o código da norma relacionada (a posterior, nas
-          vides; a anterior, nas edivs).
+          vides; a anterior, nas edivs). A chave muda de caixa entre as duas
+          seções (codnormaposterior nas vides, codnormaAnterior nas edivs) e o
+          ->> do jsonb diferencia maiúsculas: se a API mudar a chave, a coluna
+          fica nula sem erro. O not_null abaixo, só nessas seções, avisa.
+          Em 09/12/2026, preenchida em 100% das vides (47.050) e das edivs
+          (147.486).
         data_type: bigint
+        tests:
+          - not_null:
+              config:
+                where: "secao in ('vides', 'edivs')"
+                severity: warn
       - name: norma_relacionada_nome
         description: "Só em vides e edivs: o nome da norma relacionada por extenso."
         data_type: text
