@@ -27,9 +27,9 @@ baterem.
 
 **Limitação que pesa na contagem por município.** Cerca de um quarto dos
 pontos, quase todos certificados em 2025 e 2026, vem sem código IBGE do
-município, e a maioria desses sem endereço nenhum. A carga não tenta
-completar: o ``parent`` (agente do responsável) vem junto para a silver usar
-como aproximação. Ver a docstring do cliente.
+município, e a maioria desses sem endereço público: o endereço está marcado
+como privado no cadastro. A carga não tenta completar; o município sai do
+banco do Mapas, num cruzamento na Intermediate. Ver a docstring do cliente.
 
 Mensal por padrão (Variable ``dynamic_schedules``). Conexões
 ``minio_datalakehouse`` e a do Postgres de ``get_postgres_conn``.

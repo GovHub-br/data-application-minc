@@ -23,18 +23,19 @@ Rede Cultura Viva" do portal tem um recurso marcado como ``api`` que é um CSV d
 
 **Por que não o banco do Mapas.** A ``mapas_ingestion_trino`` copia o banco
 para ``mapas.bronze_*``, mas conferido em produção em 01/12/2026: o último run
-era de 08/10/2026 (a DAG só roda quando disparada), e o banco não fecha o
-buraco de município abaixo. A ``validate_date`` da ``seal_relation`` não serve
+era de 08/10/2026 (a DAG só roda quando disparada). Ele continua útil para o
+município (abaixo), mas como cruzamento na Intermediate, não como fonte da
+lista. A ``validate_date`` da ``seal_relation`` não serve
 de critério de chancela: 17.526 dos 17.641 selos estavam com a data no passado.
 
 **Cerca de um quarto sem município.** Uns 4,6 mil pontos não têm
 ``geoMunicipio_cod``; desses, uns 3,8 mil não têm município nem no endereço nem
-coordenada. Quase todos foram certificados em 2025 e 2026 e entraram no
-cadastro sem endereço. Não há onde buscar: no banco do Mapas, o campo de
-endereço da sede do formulário de certificação está preenchido em só 713
-inscrições desses pontos, e o agente do responsável (``parent``) tem município
-em 942 casos. ``parent`` vem na carga para a silver usar o município do
-responsável como aproximação, marcada como tal. O resto depende da SCDC.
+coordenada. Quase todos foram certificados em 2025 e 2026. O endereço existe,
+mas está marcado como privado no cadastro (``public_location`` falso), e a API
+pública o esconde: no banco do Mapas, ``agent_meta`` tem ``En_Municipio`` e
+``En_Estado`` para 4.618 dos 4.731 pontos sem código (discovery #279).
+Completar o município casando esse endereço com o IBGE cruza fontes e fica
+para a Intermediate (ADR 0010).
 
 **Selo sem data.** A API pública não mostra quando o selo foi dado nem a
 validade (``sealRelations`` vem nulo).
