@@ -10,6 +10,11 @@ minc:
       dbname: "{{ env_var('DB_DW_DBNAME', 'data_warehouse') }}"
       schema: "{{ env_var('DB_DW_SCHEMA', 'minc') }}"
       threads: 4
+      # A rede entre o Airflow do MinC e o Postgres derruba conexao ociosa antes
+      # de 2h, e o keepalive padrao do Linux (7200 s) so percebe a queda em
+      # 2h11: a consulta longa morria com "Connection timed out" (08/12/2026).
+      # Com sonda a cada 5 min a conexao nao fica ociosa para a rede.
+      keepalives_idle: 300
 
     # Validacao de branch nao mergeada contra o banco de producao. Com target
     # != prod, generate_schema_name_for_env (macros/get_custom_schema.sql)
@@ -27,3 +32,4 @@ minc:
       dbname: "{{ env_var('DB_DW_DBNAME', 'data_warehouse') }}"
       schema: "{{ env_var('DBT_DEV_SCHEMA') }}"
       threads: 4
+      keepalives_idle: 300
