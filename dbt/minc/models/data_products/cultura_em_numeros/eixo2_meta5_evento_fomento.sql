@@ -93,7 +93,11 @@
 -- transforma veterano em falso novo entrante, nunca o contrário — então os
 -- percentuais desta série são TETO, e cada fonte nova só pode derrubá-los.
 
-WITH eventos AS (
+-- NOT MATERIALIZED: lida três vezes, a CTE seria materializada e perderia as
+-- estatísticas da intermediate; o planejador estimava 1 linha para ~16 mil e
+-- fazia nested loop com chaves_estorno (mais de 2h13 em 08/12/2026, até a
+-- conexão cair). Inline, o join sai hash join e a gold leva menos de 1 minuto.
+WITH eventos AS NOT MATERIALIZED (
     SELECT * FROM {{ ref('int_ancine_bbagil_salic') }}
 ),
 
