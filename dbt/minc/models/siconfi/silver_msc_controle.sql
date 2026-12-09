@@ -1,3 +1,7 @@
+{{ config(materialized="table") }}
+-- table, e não a view da pasta: a dedup da macro usa janela, então cada leitura
+-- ordenaria a bronze inteira (247 s a de controle, 110 s a patrimonial, como view).
+-- Como table, a dedup roda uma vez por dbt run. A msc_orcamentaria segue na #199.
 -- Silver siconfi — msc_controle (/msc_controle): Matriz de Saldos Contábeis, classes
 -- de controle (7 e 8). Uma linha por item da MSC como a API devolve: ente, mês, matriz,
 -- conta contábil e as informações complementares, com o valor e a natureza do
