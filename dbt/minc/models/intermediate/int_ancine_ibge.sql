@@ -11,8 +11,10 @@
 -- O casamento é pela UF em maiúsculas e pela chave do nome (macro
 -- chave_municipio: sem o sufixo entre parênteses, sem acento e caixa, só
 -- letras), e só com chave não vazia. É a regra dos notebooks eixo5/01 e
--- eixo5/02 do analytics_minc. Na publicação de 2025 do IBGE a chave é única por
--- UF (teste em schema_territorial.yml), então o join não multiplica a sala.
+-- eixo5/02 do analytics_minc, e a regra única do projeto (#296); a lista do
+-- IBGE vem da macro municipios_ibge. A chave é única por UF (teste singular
+-- ibge_territorial_chave_municipio_unica_por_uf), então o join não multiplica
+-- a sala.
 -- A grafia da Ancine que não casa assim vai na correção abaixo, de chave para
 -- chave; conferida em 10/12/2026 contra a publicação de 2025.
 --
@@ -38,15 +40,7 @@ with
         from {{ ref("silver_salas_exibicao") }}
     ),
 
-    municipio as (
-        select
-            cd_mun,
-            nm_mun,
-            upper(nm_uf_sigla) as uf_chave,
-            {{ chave_municipio("nm_mun") }} as nome_chave
-        from {{ ref("silver_areas_territoriais_mun") }}
-        where cd_mun not in (4300001, 4300002)
-    ),
+    municipio as (select * from {{ municipios_ibge() }}),
 
     -- Chave da Ancine -> chave do IBGE, uma linha por grafia que não casa.
     correcao as (

@@ -540,14 +540,17 @@ models:
   - name: int_dados_cultura_ibge
     description: >
       Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com
-      o código IBGE do município (silver_areas_territoriais_mun), casado pelo
-      nome sem acento e caixa e pela sigla da UF.
+      o código IBGE do município (silver_areas_territoriais_mun, sem as áreas
+      das lagoas do RS), casado pela UF e pelo nome normalizado (macro
+      chave_municipio, a regra única de casamento por nome, #296).
 
 
       Cruza as duas fontes e não decide nada: qual versão do arquivo vale e a
-      contagem por município ficam na Gold. Nome repetido na mesma UF no IBGE
-      não casa, para não multiplicar linhas. As grafias do SNBP que não casam
-      pelo nome estão num de-para no modelo (origem_municipio 'alias'); na
+      contagem por município ficam na Gold. A chave é única por UF no IBGE
+      (teste singular ibge_territorial_chave_municipio_unica_por_uf), então o
+      join não multiplica linhas. As grafias do SNBP que não casam pelo nome
+      estão num de-para de chave para chave no modelo (origem_municipio
+      'alias'); na
       versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município.
       Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null
       falha até ela entrar no de-para.
@@ -600,8 +603,8 @@ models:
         data_type: text
       - name: origem_municipio
         description: >
-          Como o município casou: 'nome' (nome sem acento e caixa e UF),
-          'alias' (de-para de grafia no modelo) ou 'sem_municipio'.
+          Como o município casou: 'nome' (UF e nome normalizado), 'alias'
+          (de-para de grafia no modelo) ou 'sem_municipio'.
         data_type: text
         tests:
           - not_null
