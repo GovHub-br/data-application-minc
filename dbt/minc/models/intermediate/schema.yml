@@ -622,3 +622,146 @@ models:
       - name: nome_municipio_ibge
         description: Nome oficial do município em silver_areas_territoriais_mun.
         data_type: text
+  - name: int_ancine_ibge
+    description: >
+      Camada Intermediate — as salas de exibição da Ancine
+      (silver_salas_exibicao) com o código IBGE do município do complexo
+      (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado
+      pela UF e pelo nome normalizado (macro chave_municipio).
+
+
+      Cruza as duas fontes e não decide nada: sala fechada, NÃO ENCONTRADA e
+      itinerante entram, e qual situação conta como em funcionamento fica na
+      Gold. É ponte: a Gold junta com silver_salas_exibicao por linha para o
+      resto das colunas. Sala sem par fica com cod_ibge nulo e casamento
+      'sem_par'.
+
+
+      GRÃO: uma linha por sala de silver_salas_exibicao (linha).
+    config:
+      tags:
+        - intermediate
+        - ancine
+        - ibge
+    meta:
+      openmetadata:
+        domain: Cultura.Audiovisual
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: linha
+        description: >
+          Número da linha da sala no arquivo, chave da sala na versão de
+          silver_salas_exibicao (registro_sala vem vazio nas NÃO ENCONTRADA).
+        data_type: integer
+        tests:
+          - not_null
+          - unique
+      - name: registro_sala
+        description: Registro da sala na Ancine. Nulo nas salas NÃO ENCONTRADA.
+        data_type: bigint
+      - name: registro_complexo
+        description: Registro do complexo na Ancine.
+        data_type: bigint
+      - name: uf_complexo
+        description: UF do complexo como a Ancine escreve, para auditar o casamento.
+        data_type: text
+      - name: municipio_complexo
+        description: >
+          Município do complexo como a Ancine escreve, em maiúsculas, para
+          auditar o casamento.
+        data_type: text
+      - name: cod_ibge
+        description: >
+          Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun.
+          Nulo quando casamento é 'sem_par'.
+        data_type: bigint
+        tests:
+          - not_null:
+              config:
+                where: "casamento <> 'sem_par'"
+          - relationships:
+              arguments:
+                to: ref('silver_areas_territoriais_mun')
+                field: cd_mun
+      - name: nm_mun_ibge
+        description: Nome oficial do município em silver_areas_territoriais_mun.
+        data_type: text
+      - name: casamento
+        description: >
+          Como o município casou: 'nome' (UF e nome normalizado), 'correcao'
+          (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio
+          sem município).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['nome', 'correcao', 'sem_par']
+  - name: int_ibge_ibram
+    description: >
+      Camada Intermediate — os museus do Cadastro Nacional de Museus do Ibram
+      (silver_cadastro_museus) com o código IBGE do município
+      (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado
+      pela UF e pelo nome normalizado (macro chave_municipio).
+
+
+      Cruza as duas fontes e não decide nada: museu fechado entra, e qual
+      situação conta fica na Gold. É ponte: a Gold junta com
+      silver_cadastro_museus por item_id para o resto das colunas, e as de
+      contato não passam por aqui. Museu sem par fica com cod_ibge nulo e
+      casamento 'sem_par'; os de 10/12/2026 são erro na origem, listados no
+      modelo.
+
+
+      GRÃO: uma linha por museu de silver_cadastro_museus (item_id).
+    config:
+      tags:
+        - intermediate
+        - ibge
+        - ibram
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: item_id
+        description: Id do item no Tainacan, chave de silver_cadastro_museus.
+        data_type: bigint
+        tests:
+          - not_null
+          - unique
+      - name: uf
+        description: Sigla da UF como o cadastro escreve, para auditar o casamento.
+        data_type: text
+      - name: municipio
+        description: Município como o cadastro escreve, para auditar o casamento.
+        data_type: text
+      - name: cod_ibge
+        description: >
+          Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun.
+          Nulo quando casamento é 'sem_par'.
+        data_type: bigint
+        tests:
+          - not_null:
+              config:
+                where: "casamento <> 'sem_par'"
+          - relationships:
+              arguments:
+                to: ref('silver_areas_territoriais_mun')
+                field: cd_mun
+      - name: nm_mun_ibge
+        description: Nome oficial do município em silver_areas_territoriais_mun.
+        data_type: text
+      - name: casamento
+        description: >
+          Como o município casou: 'nome' (UF e nome normalizado), 'correcao'
+          (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio
+          sem município).
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['nome', 'correcao', 'sem_par']
