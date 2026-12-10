@@ -62,6 +62,94 @@ for slug, rot, sub, eixo, dom, sis, faz in SEM_CURADORIA:
            ("parcial", f"{n} tabelas, ficha a curar") if n else ("inicio", "Carregado, sem tabela de uso"))
     dados.append({"slug": slug, "rotulo": rot, "sub": sub, "eixo": eixo, "estado": est, "contexto": LACUNA,
                   "faz": faz, "perguntas": [], "sistemas": sis, "armadilhas": ""})
+# Camada que responde cada pergunta (conferido contra dbt/minc/models/data_products na main, 10/12/2026).
+# Pergunta curada no dominios.yml -> golds que a respondem. Ausente = não tem gold.
+GOLD_DAS_CURADAS = {
+ "Que percentual dos recursos foi para agentes de cada cota?": ["eixo2_meta3_distribuicao_cotas_lpg", "eixo2_meta3_distribuicao_cotas_pnab"],
+ "A reserva legal foi cumprida em cada programa?": ["eixo2_meta3_distribuicao_cotas_lpg", "eixo2_meta3_distribuicao_cotas_pnab"],
+ "De quantos pagamentos a gente sabe o perfil de quem recebeu?": ["eixo2_meta3_cobertura_pagamento"],
+ "Que parcela do total está datada com confiança?": ["eixo2_meta3_cobertura_pagamento"],
+ "Que percentual dos agentes atendidos em cada ano era de primeiro acesso?": ["eixo2_meta5_primeiro_acesso_anual"],
+ "Quantos novos entrantes a Rouanet recebeu ao longo dos anos?": ["eixo2_meta5_primeiro_acesso_anual"],
+ "Quantos novos entrantes vieram pela LAB, pela LPG e pela PNAB?": ["eixo2_meta5_primeiro_acesso_anual"],
+ "Quem entrou pelo fomento direto depois chegou a captar pela Rouanet?": ["eixo2_meta5_trajetoria_fomento_direto_rouanet", "eixo2_meta5_conversao_direto_rouanet_coorte"],
+ "Quais estados e municípios aderiram ao SNC, e em que situação está cada adesão?": ["eixo1_snc_painel_municipio"],
+ "Quais têm lei do sistema, órgão gestor, conselho, fundo e plano de cultura?": ["eixo1_snc_componente_ente"],
+}
+# Conjunto sem gold: a camada mais tratada que existe hoje.
+SEM_GOLD = {"senado": "bronze"}
+# Perguntas que as demais golds respondem: (conjunto, pergunta, golds, desligada)
+PERGUNTAS_GOLD = [
+ ("snc", "Como a situação de adesão ao SNC se distribui entre as regiões?", ["eixo1_snc_adesao_regiao"], False),
+ ("snc", "Quantos municípios aderiram ao SNC em cada região, e que cobertura isso dá?", ["eixo1_snc_adesao_regiao_total"], False),
+ ("snc", "Qual a taxa de adesão ao SNC por porte do município?", ["eixo1_snc_adesao_porte"], False),
+ ("snc", "A adesão ao SNC muda com a faixa de IDH do município?", ["eixo1_snc_adesao_idh"], False),
+ ("snc", "Quantas adesões novas ao SNC houve a cada ano desde 2012, e qual o acumulado?", ["eixo1_snc_evolucao_adesao"], False),
+ ("snc", "Em que situação estão o conselho, o fundo e o plano de cultura dos municípios?", ["eixo1_snc_situacao_tripe"], False),
+ ("snc", "Quantos municípios têm conselho, fundo e plano concluídos, e os três juntos, em cada região?", ["eixo1_snc_tripe_regiao"], False),
+ ("snc", "Quantos municípios têm o tripé completo em cada faixa populacional?", ["eixo1_snc_tripe_completo_porte"], False),
+ ("snc", "Entre os entes que aderiram, quantos têm conselho, plano, fundo, lei do sistema e CPF completo?", ["eixo1_snc_componentes_adesao"], False),
+ ("snc", "Quantos conselhos, fundos e planos municipais de cultura foram criados a cada ano?", ["eixo1_snc_componente_criado_ano"], False),
+ ("snc", "Qual a natureza e a paridade dos conselhos municipais de cultura?", ["eixo1_snc_natureza_paridade_conselho"], False),
+ ("snc", "Qual o perfil dos conselhos municipais de cultura instituídos por lei?", ["eixo1_snc_perfil_conselho"], False),
+ ("snc", "Qual o perfil do órgão gestor de cultura em cada faixa populacional?", ["eixo1_snc_orgao_gestor_porte"], False),
+ ("snc", "Entre os municípios com plano de cultura concluído, quantos definiram metas, por região?", ["eixo1_snc_metas_plano_regiao"], False),
+ ("munic_estadic", "Como a gestão municipal de cultura mudou em cada município, edição a edição da MUNIC?", ["eixo1_munic_painel_municipio"], False),
+ ("munic_estadic", "Quantos municípios têm plano, conselho e fundo de cultura em cada edição da MUNIC?", ["eixo1_munic_tripe"], False),
+ ("munic_estadic", "Que proporção dos municípios de cada UF tinha o tripé completo em 2021?", ["eixo1_munic_tripe_uf"], False),
+ ("munic_estadic", "O tripé completo muda com o porte do município?", ["eixo1_munic_porte_tripe"], False),
+ ("munic_estadic", "Que tipo de órgão cuida da cultura nos municípios?", ["eixo1_munic_orgao_gestor"], False),
+ ("munic_estadic", "Qual o perfil do gestor municipal de cultura por sexo, cor ou raça, escolaridade e idade?", ["eixo1_munic_sexo_gestor", "eixo1_munic_raca_gestor", "eixo1_munic_sexo_raca_gestor", "eixo1_munic_escolaridade_gestor", "eixo1_munic_faixa_etaria_gestor"], False),
+ ("munic_estadic", "A escolaridade do gestor muda entre municípios com e sem tripé completo?", ["eixo1_munic_escolaridade_tripe"], False),
+ ("munic_estadic", "Quanto do orçamento municipal da cultura foi executado em 2021?", ["eixo1_munic_execucao_orcamentaria"], False),
+ ("munic_estadic", "Quantos municípios têm biblioteca pública, museu, teatro e cinema?", ["eixo1_munic_equipamento"], False),
+ ("munic_estadic", "Quantos municípios têm lei e conselho de patrimônio cultural?", ["eixo1_munic_patrimonio"], False),
+ ("munic_estadic", "Que competências têm os conselhos municipais de cultura?", ["eixo1_munic_conselho_municipio", "eixo1_munic_competencia_conselho"], False),
+ ("munic_estadic", "Quantos membros têm, em média, os conselhos municipais de cultura em cada região?", ["eixo1_munic_tamanho_conselho"], False),
+ ("munic_estadic", "Os conselhos municipais de cultura são paritários, e como isso mudou de 2014 a 2026?", ["eixo1_munic_paridade_conselho", "eixo1_paridade_conselho_serie"], False),
+ ("munic_estadic", "Os conselheiros municipais de cultura recebem capacitação?", ["eixo1_munic_capacitacao_conselho"], False),
+ ("munic_estadic", "Nos municípios com plano de cultura, quantos o instituíram por lei e quantos o fizeram com participação social?", ["eixo1_munic_lei_plano", "eixo1_munic_participacao_plano"], False),
+ ("munic_estadic", "Como a gestão estadual de cultura mudou em cada UF, edição a edição da ESTADIC?", ["eixo1_estadic_painel_uf"], False),
+ ("munic_estadic", "Que tipo de órgão cuida da cultura nos estados, e qual a escolaridade do gestor?", ["eixo1_estadic_orgao_gestor", "eixo1_estadic_escolaridade_gestor"], False),
+ ("munic_estadic", "Quantos estados têm plano, conselho e fundo de cultura?", ["eixo1_estadic_tripe"], False),
+ ("munic_estadic", "Os conselhos estaduais de cultura são paritários, e que competências têm?", ["eixo1_estadic_paridade_conselho", "eixo1_estadic_competencia_conselho"], False),
+ ("munic_estadic", "A cultura aparece nas políticas sociais dos estados?", ["eixo1_estadic_transversalidade"], False),
+ ("munic_estadic", "Quantos estados têm legislação de patrimônio cultural?", ["eixo1_estadic_lei_patrimonio"], False),
+ ("munic_estadic", "Como cada UF estava no tripé e na maturidade do SNC em 2021?", ["eixo1_estadic_mapa_uf_2021"], False),
+ ("siconfi", "Quanto estados e municípios empenharam em cultura, e de que origem veio o recurso?", ["eixo1_orcamento_empenho_cultura"], False),
+ ("siconfi", "Quanto os estados investem em cultura por ano e origem do recurso?", ["eixo1_orcamento_estadual_fonte", "eixo1_orcamento_estadual_uf_fonte"], False),
+ ("siconfi", "Que fração da receita corrente líquida os estados destinam à cultura?", ["eixo1_orcamento_estadual_rcl"], False),
+ ("siconfi", "Quanto os municípios investem em cultura por ano e origem do recurso?", ["eixo1_orcamento_municipal_fonte", "eixo1_orcamento_municipal_municipio_fonte"], False),
+ ("siconfi", "Que fração da receita corrente líquida os municípios destinam à cultura, e quantos caem em cada faixa por região?", ["eixo1_orcamento_municipal_rcl", "eixo1_orcamento_municipal_faixa_rcl"], False),
+ ("siop", "Quanto a União gastou diretamente em cultura por ano e origem do recurso?", ["eixo1_orcamento_federal_empenho_cultura", "eixo1_orcamento_federal_origem_direto"], False),
+ ("siop", "Que fração da receita corrente líquida da União vai para a cultura?", ["eixo1_orcamento_federal_impacto_rcl", "eixo1_orcamento_federal_rcl_lpg_2023"], False),
+ ("tesouro", "Qual foi a receita corrente líquida da União em cada ano?", ["eixo1_orcamento_federal_rcl_uniao"], False),
+ ("cotas", "Quais pagamentos entram na base das cotas, com ou sem perfil de quem recebeu?", ["eixo2_meta3_pagamento_elegivel"], False),
+ ("cotas", "Qual o perfil declarado de cada agente da LPG e da PNAB?", ["eixo2_meta3_perfil_agente"], False),
+ ("cotas", "Quanto valor ficou de fora por estar acima do teto de R$ 10 milhões?", ["eixo2_meta3_diag_valores_cortados"], False),
+ ("agentes", "Quando e por qual mecanismo cada agente recebeu recurso federal de fomento?", ["eixo2_meta5_evento_fomento"], False),
+ ("agentes", "Por qual mecanismo cada agente entrou no fomento federal, e quando?", ["eixo2_meta5_primeiro_acesso_agente"], False),
+ ("agentes", "Quantos contemplados dos editais da LPG e da PNAB eram de primeiro acesso?", ["eixo2_meta5_primeiro_acesso_contemplados"], True),
+ ("salic", "Em que anos cada proponente da Rouanet teve pagamento em projeto?", ["eixo2_meta5_proponente_ano_rouanet"], True),
+ ("salic", "Como terminou a prestação de contas de cada projeto da Rouanet?", ["desfecho_prestacao_contas"], True),
+ ("salic", "Que histórico o proponente tinha antes da primeira aprovação do projeto?", ["historico_proponente"], True),
+ ("salic", "Quanto a captação de cada projeto dependeu de poucos incentivadores?", ["concentracao_incentivadores"], True),
+ ("salic", "Quanto cada projeto pagou a fornecedores, e em que situação estavam esses CNPJs?", ["fornecedores_pagamento"], True),
+]
+for d in dados:
+    d["perguntas"] = [{"t": q, "golds": GOLD_DAS_CURADAS.get(q, []), "off": False, "camada": "gold" if q in GOLD_DAS_CURADAS else SEM_GOLD.get(d["slug"], "silver")} for q in d["perguntas"]]
+por_slug = {d["slug"]: d for d in dados}
+for slug, q, golds, off in PERGUNTAS_GOLD:
+    por_slug[slug]["perguntas"].append({"t": q, "golds": golds, "off": off, "camada": "gold"})
+ROT = {"gold": "gold", "silver": "só silver", "bronze": "só bronze"}
+def selo(q):
+    if q["camada"] == "gold":
+        return f'<span class="camada camada-gold{" off" if q["off"] else ""}" title="{e(", ".join(q["golds"]))}">{"gold desligada" if q["off"] else "gold"}</span>'
+    return f'<span class="camada camada-{q["camada"]}">{ROT[q["camada"]]}</span>'
+n_perg = sum(len(d["perguntas"]) for d in dados)
+n_gold = sum(1 for d in dados for q in d["perguntas"] if q["camada"] == "gold" and not q["off"])
+n_off = sum(1 for d in dados for q in d["perguntas"] if q["off"])
+
 ordem = list(NOME_EIXO)
 dados.sort(key=lambda d: ordem.index(d["eixo"]))
 
@@ -71,13 +159,13 @@ chips = '<button data-e="" aria-pressed="true">Todos</button>' + "".join(
 fichas = "".join(f'''<button class="ficha" data-e="{d["eixo"]}" data-slug="{d["slug"]}">
 <span class="pill roxo">{NOME_EIXO[d["eixo"]]}</span><span class="est est-{d["estado"][0]}">{d["estado"][1]}</span>
 <h3>{e(d["rotulo"])}</h3><p>{e(d["sub"])}</p>
-<span class="ficha-rodape">{f'{len(d["perguntas"])} perguntas' if d["perguntas"] else "perguntas a definir"} · {e(", ".join(d["sistemas"]))}</span></button>''' for d in dados)
+<span class="ficha-rodape">{f'{len(d["perguntas"])} perguntas, {sum(q["camada"] == "gold" for q in d["perguntas"])} com gold' if d["perguntas"] else "perguntas a definir"} · {e(", ".join(d["sistemas"]))}</span></button>''' for d in dados)
 
 # visão 2: da pergunta aos dados
 sistemas = sorted({s for d in dados for s in d["sistemas"]})
 col_s = "".join(f'<li data-s="{e(s)}">{e(s)}</li>' for s in sistemas)
 col_c = "".join(f'<li data-slug="{d["slug"]}" data-ss="{e("|".join(d["sistemas"]))}">{e(d["rotulo"])}</li>' for d in dados)
-col_p = "".join(f'<li data-slug="{d["slug"]}" data-ss="{e("|".join(d["sistemas"]))}">{e(p)}</li>' for d in dados for p in d["perguntas"])
+col_p = "".join(f'<li data-slug="{d["slug"]}" data-ss="{e("|".join(d["sistemas"]))}" data-c="{q["camada"]}">{e(q["t"])} {selo(q)}</li>' for d in dados for q in d["perguntas"])
 
 # visão 3: o tamanho de cada fonte
 NOMES = {"salic": "SALIC", "ibge": "IBGE", "mapas": "Mapas Culturais", "iphan": "Iphan", "transferegov": "TransfereGov",
@@ -114,6 +202,8 @@ corpo = f'''<section class="hero" data-enter>
 </div>
 
 <div class="visao" id="v-fluxo" hidden>
+<div class="diag-ctrl filtro-camada"><button data-c="" aria-pressed="true">Todas ({n_perg})</button><button data-c="gold" aria-pressed="false">Com gold ({n_gold + n_off})</button><button data-c="sem" aria-pressed="false">Sem gold ({n_perg - n_gold - n_off})</button></div>
+<p class="fonte-dado">Gold é a tabela pronta para consumo. "Gold desligada" existe no código, mas não roda até a validação de segurança. Passe o mouse no selo para ver o nome da tabela.</p>
 <div class="fluxo"><div><h4>Perguntas</h4><ul class="col-p">{col_p}</ul></div><div><h4>Conjuntos</h4><ul class="col-c">{col_c}</ul></div><div><h4>Sistemas</h4><ul class="col-s">{col_s}</ul></div></div>
 </div>
 
@@ -139,7 +229,7 @@ const C = %s;
   let eixo = '';
   const filtra = () => { const q = busca.value.trim().toLowerCase();
     fs.forEach(f => { const d = C[f.dataset.slug];
-      const txt = (d.rotulo + ' ' + d.sub + ' ' + d.sistemas.join(' ') + ' ' + d.perguntas.join(' ')).toLowerCase();
+      const txt = (d.rotulo + ' ' + d.sub + ' ' + d.sistemas.join(' ') + ' ' + d.perguntas.map(q => q.t).join(' ')).toLowerCase();
       f.hidden = (eixo && f.dataset.e !== eixo) || (q && !txt.includes(q)); }); };
   busca.addEventListener('input', filtra);
   document.querySelectorAll('[data-e]:not(.ficha)').forEach(b => b.addEventListener('click', () => {
@@ -150,7 +240,7 @@ const C = %s;
   fs.forEach(f => f.addEventListener('click', () => { const d = C[f.dataset.slug];
     gc.innerHTML = `<span class="est est-${d.estado[0]}">${d.estado[1]}</span><h2 class="titulo">${esc(d.rotulo)}</h2><p class="lead">${esc(d.sub)}</p>
       <h4>Por que existe</h4>${p(d.contexto)}<h4>O que faz</h4>${p(d.faz)}
-      ${d.perguntas.length ? `<h4>Perguntas que responde</h4><ul>${d.perguntas.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
+      ${d.perguntas.length ? `<h4>Perguntas que responde</h4><ul>${d.perguntas.map(q => `<li>${esc(q.t)} ${q.camada === 'gold' ? `<span class="camada camada-gold${q.off ? ' off' : ''}">${q.off ? 'gold desligada' : 'gold'}</span><br><code>${q.golds.map(esc).join(', ')}</code>` : `<span class="camada camada-${q.camada}">só ${q.camada}</span>`}</li>`).join('')}</ul>` : ''}
       <h4>Sistemas de origem</h4><p>${d.sistemas.map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</p>
       ${d.armadilhas ? `<div class="armadilha"><h4>Antes de citar os números</h4>${p(d.armadilhas)}</div>` : ''}`;
     gav.showModal(); }));
@@ -171,6 +261,9 @@ const C = %s;
   lp.forEach(l => { l.tabIndex = 0; l.addEventListener('mouseenter', () => fixo || porPerg(l)); l.addEventListener('click', () => { fixo = fixo === l ? null : l; fixo ? porPerg(l) : acende(); }); });
   lc.forEach(l => { l.tabIndex = 0; l.addEventListener('mouseenter', () => fixo || porConj(l)); l.addEventListener('click', () => { fixo = fixo === l ? null : l; fixo ? porConj(l) : acende(); }); });
   fluxo.addEventListener('mouseleave', () => fixo || acende());
+  const fcs = document.querySelectorAll('.filtro-camada button');
+  fcs.forEach(b => b.addEventListener('click', () => { fcs.forEach(x => x.setAttribute('aria-pressed', x === b));
+    lp.forEach(l => l.hidden = b.dataset.c === 'gold' ? l.dataset.c !== 'gold' : b.dataset.c === 'sem' ? l.dataset.c === 'gold' : false); }));
   // bolhas
   const dica = document.querySelector('.dica-bolha');
   document.querySelectorAll('.bolha').forEach(b => ['mouseenter', 'focus'].forEach(ev => b.addEventListener(ev, () => dica.textContent = b.dataset.tip)));
