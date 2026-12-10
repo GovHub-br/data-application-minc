@@ -12,10 +12,11 @@
 -- chave_municipio: sem o sufixo entre parênteses que o Ibram usa para
 -- desambiguar, como 'Rio Negro (Paraná)', sem acento e caixa, só letras), e só
 -- com chave não vazia. É a regra dos notebooks eixo5/01 e eixo5/02 do
--- analytics_minc. Na publicação de 2025 do IBGE a chave é única por UF (teste
--- em schema_territorial.yml), então o join não multiplica o museu. A grafia do
--- Ibram que não casa assim vai na correção abaixo, de chave para chave;
--- conferida em 10/12/2026 contra a publicação de 2025.
+-- analytics_minc, e a regra única do projeto (#296); a lista do IBGE vem da
+-- macro municipios_ibge. A chave é única por UF (teste singular
+-- ibge_territorial_chave_municipio_unica_por_uf), então o join não multiplica
+-- o museu. A grafia do Ibram que não casa assim vai na correção abaixo, de
+-- chave para chave; conferida em 10/12/2026 contra a publicação de 2025.
 --
 -- Não decide quem conta: museu fechado entra. Qual situação conta é regra, e
 -- fica na Gold.
@@ -42,15 +43,7 @@ with
         from {{ ref("silver_cadastro_museus") }}
     ),
 
-    municipio as (
-        select
-            cd_mun,
-            nm_mun,
-            upper(nm_uf_sigla) as uf_chave,
-            {{ chave_municipio("nm_mun") }} as nome_chave
-        from {{ ref("silver_areas_territoriais_mun") }}
-        where cd_mun not in (4300001, 4300002)
-    ),
+    municipio as (select * from {{ municipios_ibge() }}),
 
     -- Chave do Ibram -> chave do IBGE, uma linha por grafia que não casa.
     correcao as (
