@@ -35,11 +35,11 @@ fichas = "".join(f'''<button class="ficha" data-e="{d["eixo"]}" data-slug="{d["s
 <h3>{e(d["rotulo"])}</h3><p>{e(d["sub"])}</p>
 <span class="ficha-rodape">{len(d["perguntas"])} perguntas · {e(", ".join(d["sistemas"]))}</span></button>''' for d in dados)
 
-# visão 2: da fonte à pergunta
+# visão 2: da pergunta aos dados
 sistemas = sorted({s for d in dados for s in d["sistemas"]})
 col_s = "".join(f'<li data-s="{e(s)}">{e(s)}</li>' for s in sistemas)
 col_c = "".join(f'<li data-slug="{d["slug"]}" data-ss="{e("|".join(d["sistemas"]))}">{e(d["rotulo"])}</li>' for d in dados)
-col_p = "".join(f'<li data-slug="{d["slug"]}">{e(p)}</li>' for d in dados for p in d["perguntas"])
+col_p = "".join(f'<li data-slug="{d["slug"]}" data-ss="{e("|".join(d["sistemas"]))}">{e(p)}</li>' for d in dados for p in d["perguntas"])
 
 # visão 3: o tamanho de cada fonte
 NOMES = {"salic": "SALIC", "ibge": "IBGE", "mapas": "Mapas Culturais", "iphan": "Iphan", "transferegov": "TransfereGov",
@@ -66,7 +66,7 @@ corpo = f'''<section class="hero" data-enter>
 <section style="padding-top:32px"><div class="wrap">
 <div class="visoes" role="tablist">
 <button role="tab" aria-selected="true" data-v="fichas"><b>Fichas</b><span>um cartão por conjunto, filtrável por eixo</span></button>
-<button role="tab" aria-selected="false" data-v="fluxo"><b>Da fonte à pergunta</b><span>clique num sistema e veja o que ele responde</span></button>
+<button role="tab" aria-selected="false" data-v="fluxo"><b>Da pergunta aos dados</b><span>escolha uma pergunta e veja os conjuntos e sistemas que a respondem</span></button>
 <button role="tab" aria-selected="false" data-v="bolhas"><b>O tamanho de cada fonte</b><span>a área de cada círculo é o número de tabelas</span></button>
 </div>
 
@@ -76,7 +76,7 @@ corpo = f'''<section class="hero" data-enter>
 </div>
 
 <div class="visao" id="v-fluxo" hidden>
-<div class="fluxo"><div><h4>Sistemas</h4><ul class="col-s">{col_s}</ul></div><div><h4>Conjuntos</h4><ul class="col-c">{col_c}</ul></div><div><h4>Perguntas</h4><ul class="col-p">{col_p}</ul></div></div>
+<div class="fluxo"><div><h4>Perguntas</h4><ul class="col-p">{col_p}</ul></div><div><h4>Conjuntos</h4><ul class="col-c">{col_c}</ul></div><div><h4>Sistemas</h4><ul class="col-s">{col_s}</ul></div></div>
 </div>
 
 <div class="visao" id="v-bolhas" hidden>
@@ -121,14 +121,16 @@ const C = %s;
   // fluxo
   const ls = [...document.querySelectorAll('.col-s li')], lc = [...document.querySelectorAll('.col-c li')], lp = [...document.querySelectorAll('.col-p li')];
   const fluxo = document.querySelector('.fluxo');
-  const acende = (slugs, sis) => { fluxo.classList.toggle('foco', !!slugs);
+  const acende = (slugs, sis, perg) => { fluxo.classList.toggle('foco', !!slugs);
     lc.forEach(l => l.classList.toggle('on', !!slugs && slugs.has(l.dataset.slug)));
-    lp.forEach(l => l.classList.toggle('on', !!slugs && slugs.has(l.dataset.slug)));
+    lp.forEach(l => l.classList.toggle('on', perg ? l === perg : !!slugs && slugs.has(l.dataset.slug)));
     ls.forEach(l => l.classList.toggle('on', !!sis && sis.has(l.dataset.s))); };
   let fixo = null;
   const porSis = l => { const s = l.dataset.s; const sl = new Set(lc.filter(c => c.dataset.ss.split('|').includes(s)).map(c => c.dataset.slug)); acende(sl, new Set([s])); };
   const porConj = l => acende(new Set([l.dataset.slug]), new Set(l.dataset.ss.split('|')));
   ls.forEach(l => { l.tabIndex = 0; l.addEventListener('mouseenter', () => fixo || porSis(l)); l.addEventListener('click', () => { fixo = fixo === l ? null : l; fixo ? porSis(l) : acende(); }); });
+  const porPerg = l => acende(new Set([l.dataset.slug]), new Set(l.dataset.ss.split('|')), l);
+  lp.forEach(l => { l.tabIndex = 0; l.addEventListener('mouseenter', () => fixo || porPerg(l)); l.addEventListener('click', () => { fixo = fixo === l ? null : l; fixo ? porPerg(l) : acende(); }); });
   lc.forEach(l => { l.tabIndex = 0; l.addEventListener('mouseenter', () => fixo || porConj(l)); l.addEventListener('click', () => { fixo = fixo === l ? null : l; fixo ? porConj(l) : acende(); }); });
   fluxo.addEventListener('mouseleave', () => fixo || acende());
   // bolhas
