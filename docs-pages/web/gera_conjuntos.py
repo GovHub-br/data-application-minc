@@ -17,7 +17,7 @@ e = html.escape
 # eixo de cada conjunto (o dominios.yml ainda não declara eixo)
 EIXO = {"cotas": "2", "agentes": "2", "snc": "1", "senado": "3", "palmares": "3", "ancine_salas": "5",
         "iphan": "3", "ibram": "3", "cnefe": "5", "snbp": "5", "ibge_territorial": "T"}
-NOME_EIXO = {"1": "Eixo 1", "2": "Eixo 2", "3": "Eixo 3", "5": "Eixo 5", "T": "Transversal"}
+NOME_EIXO = {"1": "Eixo 1", "2": "Eixo 2", "3": "Eixo 3", "4": "Eixo 4", "5": "Eixo 5", "8": "Eixo 8", "T": "Transversal"}
 def estado(d):
     if d.get("meta"): return ("ok", "Com resultado")
     if d.get("sem_modelos"): return ("inicio", "Carregado, sem tabela de uso")
@@ -27,13 +27,51 @@ dados = [{"slug": d["slug"], "rotulo": d["rotulo"], "sub": d.get("subtitulo", ""
           "estado": estado(d), "contexto": d.get("contexto", ""), "faz": d.get("o_que_faz", ""),
           "perguntas": d.get("perguntas", []), "sistemas": d.get("sistemas", []), "armadilhas": d.get("armadilhas", "")} for d in doms]
 
+# Fontes já no Data Lakehouse que ainda não têm curadoria no dominios.yml. Entram como ficha
+# mínima, com o que a DAG faz e LACUNA no resto, até ganharem texto próprio no dominios.yml.
+# (slug, rótulo, subtítulo, eixo, domínio no dbt.json, sistemas, o que a DAG carrega)
+SEM_CURADORIA = [
+ ("munic_estadic", "MUNIC e ESTADIC", "Perfil da gestão municipal e estadual, inclusive da cultura", "1", "tratado", ["IBGE"],
+  "Carrega as bases da MUNIC e da ESTADIC do IBGE, uma tabela por aba e edição."),
+ ("siconfi", "Finanças dos entes (Siconfi)", "Despesa de estados e municípios, inclusive a Função 13, Cultura", "1", "siconfi", ["Siconfi"],
+  "Carrega o raw do Siconfi no MinIO e dele a Bronze, pelo Trino."),
+ ("siop", "Execução orçamentária federal (SIOP)", "O orçamento federal executado, por exercício", "1", "siop", ["SIOP"],
+  "Carrega a execução orçamentária federal do SIOP, por exercício."),
+ ("salic", "Projetos da Lei Rouanet (SALIC)", "Os bancos do SALIC, da proposta à prestação de contas", "2", "salic", ["SALIC"],
+  "Carrega os bancos do SALIC na Bronze usando o Trino como motor de cópia."),
+ ("transferegov", "PNAB e LPG no TransfereGov", "Programas, planos de ação, metas, contas, movimentações e relatórios de gestão", "2", "transferegov", ["TransfereGov"],
+  "Carrega da API do TransfereGov Fundo a Fundo os programas, planos de ação, metas e dados bancários dos planos, as movimentações financeiras, os relatórios de gestão e as tabelas dos anexos da LPG e da PNAB."),
+ ("bbagil", "Contas da PNAB e da LPG (BB Gestão Ágil)", "Movimentação das contas dos entes no Banco do Brasil", "2", "bbagil", ["BB Ágil"],
+  "Extração financeira do BB Gestão Ágil (BSC/SERPRO). As tabelas de pagamento ficam desligadas até a extração ir para produção."),
+ ("censo_escolar", "Censo Escolar (Inep)", "Escolas, turmas e matrículas da educação básica", "4", None, ["Inep"],
+  "Carrega o Censo Escolar do Inep, de 1995 a 2025. Ainda sem tratamento no dbt."),
+ ("ibge_sidra", "Agregados do IBGE (SIDRA)", "Tabelas de pesquisas do IBGE consultadas pelo SIDRA", "5", "ibge_sidra", ["IBGE"],
+  "Carrega agregados de pesquisas do IBGE (ibge_agregados_dag)."),
+ ("mapas", "Mapas Culturais", "Agentes, espaços, eventos e projetos cadastrados na plataforma", "8", "mapas", ["Mapas Culturais"],
+  "Carrega os schemas do Mapas Culturais na Bronze usando o Trino como motor de cópia."),
+ ("tesouro", "Receita corrente líquida (Tesouro)", "Séries do Tesouro Transparente, como a RCL anual da União desde 2000", "T", "tesouro_transparente", ["Tesouro Transparente"],
+  "Carrega CSVs do Tesouro Transparente, como a RCL anual da União desde 2000."),
+ ("bacen", "Séries do Banco Central (SGS)", "Indicadores econômicos do Sistema Gerenciador de Séries", "T", "bacen", ["Bacen"],
+  "Carrega séries do SGS do Banco Central."),
+]
+LACUNA = "LACUNA: esta fonte ainda não tem ficha curada no dominios.yml."
+for slug, rot, sub, eixo, dom, sis, faz in SEM_CURADORIA:
+    # "tratado": tem modelos no dbt, mas espalhados em mais de um domínio (MUNIC e ESTADIC vão às golds do Eixo 1)
+    n = dbt["dominios"].get(dom, {}).get("modelos", 0) if dom else 0
+    est = (("parcial", "Tratado, ficha a curar") if dom == "tratado" else
+           ("parcial", f"{n} tabelas, ficha a curar") if n else ("inicio", "Carregado, sem tabela de uso"))
+    dados.append({"slug": slug, "rotulo": rot, "sub": sub, "eixo": eixo, "estado": est, "contexto": LACUNA,
+                  "faz": faz, "perguntas": [], "sistemas": sis, "armadilhas": ""})
+ordem = list(NOME_EIXO)
+dados.sort(key=lambda d: ordem.index(d["eixo"]))
+
 # visão 1: fichas
 chips = '<button data-e="" aria-pressed="true">Todos</button>' + "".join(
     f'<button data-e="{k}" aria-pressed="false">{v}</button>' for k, v in NOME_EIXO.items())
 fichas = "".join(f'''<button class="ficha" data-e="{d["eixo"]}" data-slug="{d["slug"]}">
 <span class="pill roxo">{NOME_EIXO[d["eixo"]]}</span><span class="est est-{d["estado"][0]}">{d["estado"][1]}</span>
 <h3>{e(d["rotulo"])}</h3><p>{e(d["sub"])}</p>
-<span class="ficha-rodape">{len(d["perguntas"])} perguntas · {e(", ".join(d["sistemas"]))}</span></button>''' for d in dados)
+<span class="ficha-rodape">{f'{len(d["perguntas"])} perguntas' if d["perguntas"] else "perguntas a definir"} · {e(", ".join(d["sistemas"]))}</span></button>''' for d in dados)
 
 # visão 2: da pergunta aos dados
 sistemas = sorted({s for d in dados for s in d["sistemas"]})
@@ -60,7 +98,7 @@ corpo = f'''<section class="hero" data-enter>
 <div><span class="kicker">Conjuntos de dados</span>
 <h1 class="titulo">O que já temos</h1>
 <p>Cada conjunto reúne as tabelas que respondem a um grupo de perguntas, com o contexto, o que foi feito e o que é preciso saber antes de citar os números. Escolha abaixo como quer explorar.</p></div>
-<div class="selo"><strong>Em números</strong>{len(dados)} conjuntos descritos<br>{len(fontes)} fontes no Data Lakehouse<br>{dbt["totais"]["modelos"]} tabelas, {consumo} prontas para consumo</div>
+<div class="selo"><strong>Em números</strong>{len(dados)} conjuntos<br>{len(fontes)} fontes no Data Lakehouse<br>{dbt["totais"]["modelos"]} tabelas, {consumo} prontas para consumo</div>
 </div></section>
 
 <section style="padding-top:32px"><div class="wrap">
@@ -112,7 +150,7 @@ const C = %s;
   fs.forEach(f => f.addEventListener('click', () => { const d = C[f.dataset.slug];
     gc.innerHTML = `<span class="est est-${d.estado[0]}">${d.estado[1]}</span><h2 class="titulo">${esc(d.rotulo)}</h2><p class="lead">${esc(d.sub)}</p>
       <h4>Por que existe</h4>${p(d.contexto)}<h4>O que faz</h4>${p(d.faz)}
-      <h4>Perguntas que responde</h4><ul>${d.perguntas.map(q => `<li>${esc(q)}</li>`).join('')}</ul>
+      ${d.perguntas.length ? `<h4>Perguntas que responde</h4><ul>${d.perguntas.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}
       <h4>Sistemas de origem</h4><p>${d.sistemas.map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</p>
       ${d.armadilhas ? `<div class="armadilha"><h4>Antes de citar os números</h4>${p(d.armadilhas)}</div>` : ''}`;
     gav.showModal(); }));
