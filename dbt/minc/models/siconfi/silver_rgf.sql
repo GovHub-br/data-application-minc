@@ -1,0 +1,41 @@
+-- Silver siconfi — rgf (/rgf): Relatório de Gestão Fiscal, uma linha por
+-- (ente, exercício, período, anexo, poder, conta, coluna) como a API devolve.
+-- Origem: bronze_rgf (um item da API por linha, tudo varchar), com a requisição
+-- e o run de bronze_siconfi_paginas.
+--
+-- Deduplica pela macro siconfi_tentativa_valida (ADR 0014): por request_hash,
+-- a tentativa de fetched_at mais recente; dentro dela, uma linha por
+-- (_pagina_id, _item). O resto é tipar. Nada é filtrado pelo conteúdo.
+with
+    -- As duas CTEs só são lidas dentro da macro, que o lint não expande.
+    bronze_itens as (select * from {{ ref("bronze_rgf") }}),  -- noqa: ST03
+
+    bronze_paginas as (select * from {{ ref("bronze_siconfi_paginas") }}),  -- noqa: ST03
+
+    itens as (
+        select *  -- noqa: AM04
+        from {{ siconfi_tentativa_valida("bronze_itens", "bronze_paginas", "rgf") }}
+    )
+
+select
+    {{ bronze_inteiro("exercicio") }} as exercicio,
+    {{ bronze_inteiro("periodo") }} as periodo,
+    {{ bronze_texto("periodicidade") }} as periodicidade,
+    {{ bronze_texto("anexo") }} as anexo,
+    {{ bronze_inteiro("cod_ibge", "bigint") }} as cod_ibge,
+    {{ bronze_texto("uf") }} as uf,
+    {{ bronze_texto("esfera") }} as esfera,
+    {{ bronze_texto("instituicao") }} as instituicao,
+    {{ bronze_inteiro("populacao", "bigint") }} as populacao,
+    {{ bronze_texto("co_poder") }} as co_poder,
+    {{ bronze_texto("rotulo") }} as rotulo,
+    {{ bronze_texto("coluna") }} as coluna,
+    {{ bronze_texto("cod_conta") }} as cod_conta,
+    {{ bronze_texto("conta") }} as conta,
+    {{ bronze_numerico_cientifico("valor") }} as valor,
+    _pagina_id,
+    {{ bronze_inteiro("_item") }} as _item,
+    request_hash,
+    run_id,
+    fetched_at
+from itens
