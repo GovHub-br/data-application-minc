@@ -1,0 +1,63 @@
+# Ranger
+
+O Ranger roda no Kubernetes do MinC e aplica as políticas de acesso no Trino
+([ADR 0009](../../docs/adr/0009-data-lakehouse-extracao-airflow-camadas-minio-acesso-trino.md)).
+Este diretório guarda as políticas versionadas. Quem entra em cada grupo não
+fica aqui: é decidido conforme a folha de papéis e acessos e feito no Ranger.
+
+## O que existe hoje
+
+| Grupo | Lê | Fica de fora |
+|---|---|---|
+| `minc_gold_leitura` | todas as tabelas de `cultura_em_numeros` | as 6 golds-base com documento ou raça/PcD por linha (lista em `gold-leitura.json`). `analise_rouanet` e qualquer outro schema |
+
+Só leitura (`select`, `use`, `show`), sem máscara, porque as tabelas
+liberadas não têm dado pessoal. Os outros perfis da folha (analista, engenharia,
+dado pessoal, admin) entram quando o MinC validar a folha.
+
+## Antes de aplicar
+
+Confira no admin do Ranger e ajuste em `gold-leitura.json`:
+
+| Campo | Valor no arquivo | LACUNA |
+|---|---|---|
+| `service` | `trino` | nome do serviço do Trino no Ranger |
+| `catalog` | `dw` | catálogo em que o Trino enxerga o Postgres das golds |
+
+## Aplicar
+
+**Pela interface.** Settings › Users/Groups › Groups › Add New Group, nome
+`minc_gold_leitura`, e incluir os usuários. Depois, no serviço do Trino, Add
+New Policy com os campos de `gold-leitura.json`. Em *table*, marque **exclude**
+e cole as 6 tabelas.
+
+**Pela API**, com um usuário admin do Ranger em variável de ambiente (nunca no
+arquivo):
+
+```bash
+curl -u "$RANGER_USER:$RANGER_PASSWORD" -H 'Content-Type: application/json' \
+  -X POST "$RANGER_URL/service/xusers/secure/groups" \
+  -d '{"name": "minc_gold_leitura", "description": "Leitura das golds de cultura_em_numeros"}'
+
+curl -u "$RANGER_USER:$RANGER_PASSWORD" -H 'Content-Type: application/json' \
+  -X POST "$RANGER_URL/service/public/v2/api/policy/apply" \
+  -d @infra/ranger/gold-leitura.json
+```
+
+`policy/apply` cria ou atualiza pelo nome, então rodar de novo é seguro.
+
+## Conferir
+
+Com um usuário do grupo, no Trino:
+
+```sql
+SELECT count(*) FROM dw.cultura_em_numeros.eixo1_munic_tripe;          -- responde
+SELECT count(*) FROM dw.cultura_em_numeros.eixo2_meta3_perfil_agente;   -- Access Denied
+SELECT count(*) FROM dw.salic.silver_sac_projeto_rouanet;               -- Access Denied
+```
+
+## Gold nova
+
+Gold nova em `cultura_em_numeros` entra sozinha (a política é `*` menos a
+lista). Se ela tiver documento, nome, raça ou PcD por linha, inclua o nome na
+lista de exclusão no mesmo PR.
