@@ -80,6 +80,9 @@ FONTE_IBRAM = "ibram"
 # Pontos de Cultura da Rede Cultura Viva, pela API do Mapa da Cultura
 # (cultura_viva_dag): seeds.cultura_viva_pontos_de_cultura.
 FONTE_CULTURA_VIVA = "cultura_viva"
+# Normas dos estados que tem API publica de legislacao (legislacao_estadual_dag):
+# uma tabela por sistema de origem, seeds.legislacao_estadual_<sistema>.
+FONTE_LEGISLACAO_ESTADUAL = "legislacao_estadual"
 
 # ---------------------------------------------------------------------------
 # senado (senado_legislacao_dag)
