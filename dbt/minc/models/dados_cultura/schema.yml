@@ -329,3 +329,131 @@ models:
         description: >
           Momento da carga pela dados_cultura_dag, em texto.
         data_type: text
+
+  - name: bronze_snbp_bibliotecas
+    description: >
+      Camada Bronze — cópia fiel de seeds.dados_cultura_snbp_bibliotecas, sem
+      cast, filtro nem join (ADR 0010): todas as colunas e todas as versões,
+      como a dados_cultura_dag grava. Inclui endereço, bairro e CEP
+      (cliente_dados_cultura.DADOS_SENSIVEIS), que não passam para a silver. Só
+      essas 3 colunas estão declaradas aqui, com a tag PII.Sensitive; as outras
+      vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - dados_cultura
+        - snbp
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: endereco
+        description: >
+          Endereço da biblioteca.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: bairro
+        description: >
+          Bairro do endereço da biblioteca.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+      - name: cep
+        description: >
+          CEP do endereço da biblioteca.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+
+  - name: silver_snbp_bibliotecas
+    description: >
+      Cadastro de bibliotecas públicas e comunitárias do Sistema Nacional de
+      Bibliotecas Públicas (SNBP), do conjunto "Mapa das Bibliotecas Públicas"
+      do portal de dados abertos do MinC, limpo. Uma linha por biblioteca e
+      versão do arquivo (`sigla_uf` + `nome_municipio` + `nome_da_biblioteca` +
+      `versao`, sem diferença de caixa): o cadastro não tem identificador
+      próprio. Na versão de 03/07/2026, 4.691 bibliotecas nas 27 UFs, 3.748
+      públicas (3.571 municipais, 145 estaduais e 32 distritais) e 943
+      comunitárias. Sem código IBGE do município: o cruzamento com o IBGE pelo
+      nome e pela UF é da Intermediate. Ficam de fora endereço, bairro e CEP.
+      Não é a planilha que o Eixo 5 usou (bibliotecas_base_final.xlsx); ver
+      cliente_dados_cultura. Lida de bronze_snbp_bibliotecas.
+    config:
+      tags:
+        - silver
+        - dados_cultura
+        - snbp
+      meta:
+        status: Active
+        origem_dados: 'bronze_snbp_bibliotecas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: >-
+            sigla_uf || '|' || upper(nome_municipio) || '|' ||
+            upper(nome_da_biblioteca) || '|' || versao
+    columns:
+      - name: regiao
+        description: >
+          Grande região, como o portal escreve ('Centro-Oeste', 'Nordeste', 'Norte', 'Sudeste', 'Sul').
+        data_type: text
+      - name: uf
+        description: >
+          Unidade da Federação por extenso, em maiúsculas, como veio ('MINAS GERAIS').
+        data_type: text
+      - name: sigla_uf
+        description: >
+          Sigla da UF, por de-para fixo das 27 UFs a partir de `uf` sem acento e caixa. Nula se aparecer uma UF fora da lista, e o teste acusa.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_municipio
+        description: >
+          Nome do município em maiúsculas, aparado e com espaço repetido reduzido a um. Sem código IBGE: casar pelo nome e pela UF, na Intermediate.
+        data_type: text
+        tests:
+          - not_null
+      - name: vinculo
+        description: >
+          Esfera de vínculo da biblioteca: MUNICIPAL, ESTADUAL, DISTRITAL ou COMUNITÁRIA.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['MUNICIPAL', 'ESTADUAL', 'DISTRITAL', 'COMUNITÁRIA']
+      - name: tipo_biblioteca
+        description: >
+          PÚBLICA ou COMUNITÁRIA. Na versão de 03/07/2026, toda COMUNITÁRIA tem vínculo COMUNITÁRIA, e toda PÚBLICA, vínculo de governo.
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['PÚBLICA', 'COMUNITÁRIA']
+      - name: nome_da_biblioteca
+        description: >
+          Nome da biblioteca, aparado e com espaço repetido reduzido a um (119 nomes tinham espaço sobrando na versão de 03/07/2026). Repete entre municípios.
+        data_type: text
+        tests:
+          - not_null
+      - name: versao
+        description: >
+          Versão do arquivo no portal: o dia do last_modified do recurso no CKAN. Cada versão que a DAG encontrou fica na tabela.
+        data_type: date
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: >
+          Momento da carga pela dados_cultura_dag, em texto.
+        data_type: text

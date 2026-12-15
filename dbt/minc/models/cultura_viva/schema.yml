@@ -1,0 +1,135 @@
+version: 2
+
+# cultura_viva, na estrutura do ADR 0010: bronze_<entidade> é a cópia fiel do que a
+# cultura_viva_dag grava em seeds.cultura_viva_<entidade>; silver_<entidade> tipa e
+# limpa. O município completo, que cruza com o banco do Mapas e com o IBGE, fica
+# para a Intermediate.
+models:
+  - name: bronze_pontos_de_cultura
+    description: >
+      Camada Bronze — cópia fiel de seeds.cultura_viva_pontos_de_cultura, sem cast,
+      filtro nem join (ADR 0010): todas as colunas como a cultura_viva_dag grava,
+      inclusive _selo, _pagina e _posicao, que descrevem a carga. O nome dos
+      agentes do tipo Individual é nome de pessoa e não passa para a silver. Só
+      essa coluna está declarada aqui, com a tag PII.Sensitive; as outras vêm pelo
+      select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - cultura_viva
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: name
+        description: >
+          Nome do agente. Nos coletivos, o nome do ponto; nos 18 agentes do tipo
+          Individual, o nome da pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.Sensitive
+
+  - name: silver_pontos_de_cultura
+    description: >
+      Pontos de Cultura da Rede Cultura Viva — os agentes do Mapa da Cultura com o
+      selo 6, "Ponto de Cultura" —, tipados. Uma linha por ponto, pelo id do
+      agente; a carga substitui todos os pontos a cada run, então a tabela é o
+      retrato da última carga, sem versões. Em 01/12/2026, 17.624 pontos, 17.606
+      coletivos e 18 individuais. O município vem só do geoMunicipio_cod do Mapa
+      (cod_municipio_geo), que falta em cerca de um quarto dos pontos, quase todos
+      certificados em 2025 e 2026: completar pelo endereço do banco do Mapas e
+      casar com o IBGE cruza fontes e é trabalho da Intermediate. Não filtra pela
+      validade do selo (a validate_date do Mapas aparece vencida em 99% dos
+      selos). Lida de bronze_pontos_de_cultura.
+    config:
+      tags:
+        - silver
+        - cultura_viva
+      meta:
+        status: Active
+        origem_dados: 'bronze_pontos_de_cultura'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: id
+        description: >
+          Id do agente no Mapa da Cultura, a chave do ponto. O perfil público é
+          mapa.cultura.gov.br/agente/<id>.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: nome
+        description: >
+          Nome do ponto, só nos agentes do tipo Coletivo. Nulo no tipo Individual,
+          em que o nome é o da pessoa, e em 91 coletivos que a API já devolve sem
+          nome (01/12/2026).
+        data_type: text
+      - name: tipo
+        description: >
+          Tipo do agente no Mapa: Coletivo ou Individual, o "name" do JSON type.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Coletivo', 'Individual']
+      - name: status
+        description: >
+          Status do agente no Mapa. A API pública só devolve os publicados
+          (status 1), e é o único valor em 01/12/2026.
+        data_type: smallint
+      - name: parent
+        description: >
+          Id do agente do responsável pelo ponto (o perfil de quem o cadastrou).
+          Esse agente não tem o selo e não está nesta tabela.
+        data_type: bigint
+      - name: criado_em
+        description: >
+          Criação do agente no Mapa, em timestamptz, no fuso que o JSON da API
+          declara ('Etc/GMT+3' é UTC−3). Não é a data da certificação.
+        data_type: timestamp with time zone
+        tests:
+          - not_null
+      - name: atualizado_em
+        description: >
+          Última atualização do agente no Mapa, como criado_em.
+        data_type: timestamp with time zone
+      - name: cod_municipio_geo
+        description: >
+          Código IBGE do município pelo geoMunicipio_cod do Mapa, com 7 dígitos
+          (macro codigo_municipio_ibge). Nulo em cerca de um quarto dos pontos:
+          na maioria, a localização está marcada como privada no cadastro, e a
+          API pública não a mostra (discovery #279). Não sai só da coordenada:
+          1.167 pontos têm o código sem coordenada, e em 3,6% dos que têm os dois
+          o município difere do en_municipio.
+        data_type: bigint
+      - name: geo_municipio
+        description: >
+          Nome do município pelo geoMunicipio do Mapa, ao lado do código.
+        data_type: text
+      - name: geo_estado
+        description: >
+          Nome da UF por extenso pelo geoEstado do Mapa.
+        data_type: text
+      - name: en_municipio
+        description: >
+          Município do endereço público digitado no cadastro, aparado e com espaço
+          repetido reduzido a um. Sem código: casar pelo nome e pela UF, na
+          Intermediate.
+        data_type: text
+      - name: en_estado
+        description: >
+          UF do endereço público digitado, em maiúsculas. Quase sempre a sigla,
+          mas é texto livre: há valores fora do formato de duas letras.
+        data_type: text
+      - name: dt_ingest
+        description: >
+          Momento da carga pela cultura_viva_dag, em texto.
+        data_type: text
