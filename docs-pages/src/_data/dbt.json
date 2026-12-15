@@ -4050,6 +4050,217 @@
       "linhas_sql": 63
     },
     {
+      "nome": "eixo1_recursos_proprios_ente_ano",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_recursos_proprios_ente_ano.sql",
+      "descricao": "Camada Gold / Eixo 1, frente recursos próprios. Por ente e exercício, a despesa em cultura por origem do recurso e o repasse federal da PNAB e da LPG, lado a lado. É insumo: o cálculo de recursos próprios, médias e indicadores ficam com quem analisa.\nGRÃO: uma linha por (cod_ibge, exercicio). UNIVERSO: todo município de int_ibge_sidra_siconfi (Brasília incluída) e todo estado e DF de silver_entes (esfera 'E' e 'D'), em todo exercício de eixo1_orcamento_empenho_cultura, com ou sem despesa e repasse (0 quando não há). O DF vem separado: DF estado (53), com o empenho da MSC e os planos dos programas estaduais; DF município (5300108), com a LAB 1 municipal do DF e os planos do DF nos programas municipais.\nDESPESA: eixo1_orcamento_empenho_cultura (função 13, e a LAB), uma coluna por origem, em reais correntes e do ano-base do IPCA. A origem 'proprio' é a fonte do recurso na MSC, o que não é repasse nem emenda; não é o cálculo de recursos próprios. Empenho sem cod_ibge na gold-base não entra (o teste eixo1_recursos_proprios_ente_ano_despesa_inteira confere que todo o resto entra).\nREPASSE: os planos com conta_como_adesao de eixo1_recursos_proprios_plano_acao, somados por ente no exercício atribuído. LPG em 2023, PNAB Ciclo 1 em 2024, Ciclo 2 em 2025.\nPOPULAÇÃO: Censo 2022; no estado, a soma dos municípios da UF (no DF, Brasília). Porte só no município, pelas faixas da PNAS.",
+      "colunas": [
+        {
+          "nome": "esfera_eixo1",
+          "descricao": "'estadual' (estados e DF estado) ou 'municipal' (municípios e Brasília)."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente; 2 dígitos no estado, 7 no município."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente no SICONFI."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Região por extenso."
+        },
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "populacao_censo_2022",
+          "descricao": "População do Censo 2022; no estado, a soma dos municípios da UF."
+        },
+        {
+          "nome": "porte",
+          "descricao": "Porte do município pelas faixas da PNAS. Nulo no estado."
+        },
+        {
+          "nome": "despesa_proprio_nominal",
+          "descricao": "Empenho em cultura de fonte própria do ente (origem 'proprio'), em reais correntes."
+        },
+        {
+          "nome": "despesa_emenda_nominal",
+          "descricao": "Empenho em cultura de emendas parlamentares, em reais correntes."
+        },
+        {
+          "nome": "despesa_lab_nominal",
+          "descricao": "Empenho em cultura da Lei Aldir Blanc 1, em reais correntes."
+        },
+        {
+          "nome": "despesa_lpg_nominal",
+          "descricao": "Empenho em cultura da Lei Paulo Gustavo, em reais correntes."
+        },
+        {
+          "nome": "despesa_pnab_nominal",
+          "descricao": "Empenho em cultura da PNAB, em reais correntes."
+        },
+        {
+          "nome": "despesa_total_nominal",
+          "descricao": "Empenho em cultura, todas as origens, em reais correntes."
+        },
+        {
+          "nome": "despesa_proprio_real",
+          "descricao": "Como despesa_proprio_nominal, em reais do ano-base do IPCA (2024)."
+        },
+        {
+          "nome": "despesa_emenda_real",
+          "descricao": "Como despesa_emenda_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_lab_real",
+          "descricao": "Como despesa_lab_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_lpg_real",
+          "descricao": "Como despesa_lpg_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_pnab_real",
+          "descricao": "Como despesa_pnab_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_total_real",
+          "descricao": "Como despesa_total_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "repasse_pnab_bruto",
+          "descricao": "Soma dos planos aderidos da PNAB atribuídos ao exercício, valor bruto."
+        },
+        {
+          "nome": "repasse_pnab_anualizado",
+          "descricao": "Como repasse_pnab_bruto, com o Ciclo 2 anualizado."
+        },
+        {
+          "nome": "repasse_lpg",
+          "descricao": "Soma dos planos aderidos da LPG atribuídos ao exercício (2023)."
+        }
+      ],
+      "colunas_descritas": 23,
+      "testes": 4,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo1",
+        "gold",
+        "recursos_proprios"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "eixo1_orcamento_empenho_cultura",
+        "eixo1_recursos_proprios_plano_acao",
+        "int_ibge_sidra_siconfi",
+        "silver_entes"
+      ],
+      "sources": [],
+      "linhas_sql": 139
+    },
+    {
+      "nome": "eixo1_recursos_proprios_plano_acao",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_recursos_proprios_plano_acao.sql",
+      "descricao": "Camada Gold / Eixo 1, frente recursos próprios. Os planos de ação da PNAB (Ciclos 1 e 2) e da LPG no Fundo a Fundo do TransfereGov, um por linha, com todas as situações, para quem analisa poder testar outro critério de adesão.\nGRÃO: uma linha por plano de ação (id_plano_acao). UNIVERSO: os planos de int_siconfi_transferegov nos programas 30882120230008, 30882120230009 e 30882120230010 (PNAB Ciclo 1), 30882120250004 e 30882120250005 (PNAB Ciclo 2) e 30882120230006 e 30882120230007 (LPG).\nA REGRA: conta_como_adesao é toda situação exceto 'REJEITADO' e 'EM_ELABORACAO'. O exercício atribuído é 2024 no Ciclo 1, 2025 no Ciclo 2 e 2023 na LPG. O valor anualizado só muda no Ciclo 2, plurianual: cada plano é multiplicado pelo fator que leva a soma dos planos aderidos do ciclo à var eixo1_recursos_proprios_pnab_ciclo2_total (padrão R$ 3 bilhões). As regras são as da análise em Python (analise_proprios_pnab.py, repositório cultura-em-numeros-eixo-1, branch analises-recursos-proprios).\nO DF: a esfera vem do programa. O DF num programa estadual é o DF estado (53); num programa municipal, onde o TransfereGov o marca como 'ESTADO', é o DF município, Brasília (5300108). cod_ibge_transferegov e tipo_ente guardam o que veio da origem.\nCONFERÊNCIA (15/12/2026, no banco, contra a planilha de adesão da PNAB da análise): com conta_como_adesao, Ciclo 1 dá 27 estados e R$ 1,510 bi, e 5.398 municípios e R$ 1,490 bi; Ciclo 2 dá 27 estados e R$ 4,800 bi, e 5.568 municípios e R$ 5,999 bi. Iguais. Os R$ 0,113 bi a mais nos municípios do Ciclo 2, sem o filtro, são 182 planos rejeitados.\nvalor_recursos_proprios_plano_acao, que o plano de ação tem, não entra: vem zerado em todos os planos da PNAB.",
+      "colunas": [
+        {
+          "nome": "id_plano_acao",
+          "descricao": "Identificador do plano de ação no TransfereGov. Chave do modelo."
+        },
+        {
+          "nome": "politica",
+          "descricao": "'PNAB Ciclo 1', 'PNAB Ciclo 2' ou 'LPG', pelo programa."
+        },
+        {
+          "nome": "codigo_programa",
+          "descricao": "Código do programa no TransfereGov."
+        },
+        {
+          "nome": "nome_programa",
+          "descricao": "Nome do programa no TransfereGov."
+        },
+        {
+          "nome": "esfera_eixo1",
+          "descricao": "'estadual' ou 'municipal', pelo programa, não pelo ente."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente: 2 dígitos no estado, 7 no município. O DF num programa municipal vira Brasília (5300108)."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente no SICONFI; 'Brasília' no DF município."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Região por extenso."
+        },
+        {
+          "nome": "cod_ibge_transferegov",
+          "descricao": "Código IBGE do ente como veio do TransfereGov (53 no DF, nas duas esferas)."
+        },
+        {
+          "nome": "tipo_ente",
+          "descricao": "Tipo do ente como veio do TransfereGov ('ESTADO' ou 'MUNICIPIO')."
+        },
+        {
+          "nome": "exercicio_atribuido",
+          "descricao": "Exercício a que o plano é atribuído (Ciclo 1 2024, Ciclo 2 2025, LPG 2023)."
+        },
+        {
+          "nome": "situacao_plano_acao",
+          "descricao": "Situação do plano no TransfereGov."
+        },
+        {
+          "nome": "conta_como_adesao",
+          "descricao": "Verdadeiro em toda situação exceto 'REJEITADO' e 'EM_ELABORACAO'."
+        },
+        {
+          "nome": "valor_plano",
+          "descricao": "Valor total do plano de ação, em reais correntes (o bruto)."
+        },
+        {
+          "nome": "fator_anualizacao",
+          "descricao": "Fator do Ciclo 2: o total anual da var dividido pela soma dos planos aderidos do ciclo. 1 fora do Ciclo 2."
+        },
+        {
+          "nome": "valor_plano_anualizado",
+          "descricao": "valor_plano vezes fator_anualizacao."
+        }
+      ],
+      "colunas_descritas": 17,
+      "testes": 5,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo1",
+        "gold",
+        "recursos_proprios"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "int_siconfi_transferegov"
+      ],
+      "sources": [],
+      "linhas_sql": 120
+    },
+    {
       "nome": "eixo1_snc_adesao_idh",
       "dominio": "cultura_em_numeros",
       "camada": "gold",
@@ -19435,6 +19646,61 @@
       "linhas_sql": 29
     },
     {
+      "nome": "int_ancine_ibge",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_ancine_ibge.sql",
+      "descricao": "Camada Intermediate — as salas de exibição da Ancine (silver_salas_exibicao) com o código IBGE do município do complexo (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio).\n\nCruza as duas fontes e não decide nada: sala fechada, NÃO ENCONTRADA e itinerante entram, e qual situação conta como em funcionamento fica na Gold. É ponte: a Gold junta com silver_salas_exibicao por linha para o resto das colunas. Sala sem par fica com cod_ibge nulo e casamento 'sem_par'.\n\nGRÃO: uma linha por sala de silver_salas_exibicao (linha).",
+      "colunas": [
+        {
+          "nome": "linha",
+          "descricao": "Número da linha da sala no arquivo, chave da sala na versão de silver_salas_exibicao (registro_sala vem vazio nas NÃO ENCONTRADA)."
+        },
+        {
+          "nome": "registro_sala",
+          "descricao": "Registro da sala na Ancine. Nulo nas salas NÃO ENCONTRADA."
+        },
+        {
+          "nome": "registro_complexo",
+          "descricao": "Registro do complexo na Ancine."
+        },
+        {
+          "nome": "uf_complexo",
+          "descricao": "UF do complexo como a Ancine escreve, para auditar o casamento."
+        },
+        {
+          "nome": "municipio_complexo",
+          "descricao": "Município do complexo como a Ancine escreve, em maiúsculas, para auditar o casamento."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun. Nulo quando casamento é 'sem_par'."
+        },
+        {
+          "nome": "nm_mun_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        },
+        {
+          "nome": "casamento",
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'correcao' (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio sem município)."
+        }
+      ],
+      "colunas_descritas": 8,
+      "testes": 6,
+      "tags": [
+        "ancine",
+        "ibge",
+        "intermediate"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_salas_exibicao"
+      ],
+      "sources": [],
+      "linhas_sql": 89
+    },
+    {
       "nome": "int_bacen_bbagil_siconfi",
       "dominio": "intermediate",
       "camada": "intermediate",
@@ -19542,12 +19808,114 @@
       "linhas_sql": 197
     },
     {
+      "nome": "int_cultura_viva_ibge_mapas",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_cultura_viva_ibge_mapas.sql",
+      "descricao": "Camada Intermediate — os Pontos de Cultura (silver_pontos_de_cultura) com o código IBGE do município, completado pelo endereço do cadastro no banco do Mapas (silver_agent_meta, só En_Municipio e En_Estado) e casado com silver_areas_territoriais_mun pelo nome sem acento e caixa e pela UF.\n\nO município vem do primeiro candidato que existir: 'geo' (geoMunicipio_cod da API), 'endereco_cadastro' (endereço do banco do Mapas, que a API esconde quando a localização é privada), 'endereco_api' (endereço público da silver) ou 'sem_municipio'. Nenhum ponto é descartado. Quando o nome digitado não casa, o modelo tenta variantes do mesmo endereço (sem a UF no fim, antes ou dentro do parêntese, Brasília para o DF) e um de-para de grafias conhecidas, e marca nome_ajustado. O banco do Mapas é a cópia da mapas_ingestion_trino: ponto certificado depois do último run não está nele. Quem conta e por qual município fica na Gold.\n\nGRÃO: uma linha por ponto (id) de silver_pontos_de_cultura.",
+      "colunas": [
+        {
+          "nome": "id",
+          "descricao": "Id do agente no Mapa da Cultura, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "tipo",
+          "descricao": "Coletivo ou Individual, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "status",
+          "descricao": "Status do agente no Mapa, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "parent",
+          "descricao": "Id do agente responsável, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "nome",
+          "descricao": "Nome do ponto, só nos coletivos, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "criado_em",
+          "descricao": "Criação do agente no Mapa, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "atualizado_em",
+          "descricao": "Última atualização do agente, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "cod_municipio_geo",
+          "descricao": "geoMunicipio_cod da API pública, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "en_municipio",
+          "descricao": "Município do endereço público, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "en_estado",
+          "descricao": "Estado do endereço público, como em silver_pontos_de_cultura."
+        },
+        {
+          "nome": "en_municipio_cadastro",
+          "descricao": "En_Municipio do banco do Mapas, com espaços normalizados. Nulo se o agente não tem o campo ou tem mais de um valor."
+        },
+        {
+          "nome": "en_estado_cadastro",
+          "descricao": "En_Estado do banco do Mapas, pela mesma regra."
+        },
+        {
+          "nome": "cod_municipio_cadastro",
+          "descricao": "Código IBGE casado pelo endereço do cadastro, mesmo quando a origem escolhida é 'geo'. Serve para medir a divergência entre as duas fontes."
+        },
+        {
+          "nome": "origem_municipio",
+          "descricao": "De onde veio cod_municipio: 'geo', 'endereco_cadastro', 'endereco_api' ou 'sem_municipio'."
+        },
+        {
+          "nome": "nome_ajustado",
+          "descricao": "true quando o município veio de uma variante do nome digitado (sem a UF no fim, antes ou dentro do parêntese, Brasília para o DF) ou do de-para de grafias do modelo; false quando o nome casou como veio, quando a origem é 'geo' e quando é 'sem_municipio'."
+        },
+        {
+          "nome": "cod_municipio",
+          "descricao": "Código IBGE do município, 7 dígitos. Nulo só quando origem_municipio é 'sem_municipio'."
+        },
+        {
+          "nome": "nome_municipio_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        },
+        {
+          "nome": "sigla_uf",
+          "descricao": "Sigla da UF do município escolhido."
+        },
+        {
+          "nome": "dt_ingest",
+          "descricao": "Momento da carga pela cultura_viva_dag, como em silver_pontos_de_cultura."
+        }
+      ],
+      "colunas_descritas": 19,
+      "testes": 6,
+      "tags": [
+        "cultura_viva",
+        "ibge",
+        "intermediate",
+        "mapas"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_agent_meta",
+        "silver_areas_territoriais_mun",
+        "silver_pontos_de_cultura"
+      ],
+      "sources": [],
+      "linhas_sql": 274
+    },
+    {
       "nome": "int_dados_cultura_ibge",
       "dominio": "intermediate",
       "camada": "intermediate",
       "meta": null,
       "caminho": "dbt/minc/models/intermediate/int_dados_cultura_ibge.sql",
-      "descricao": "Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com o código IBGE do município (silver_areas_territoriais_mun), casado pelo nome sem acento e caixa e pela sigla da UF.\n\nCruza as duas fontes e não decide nada: qual versão do arquivo vale e a contagem por município ficam na Gold. Nome repetido na mesma UF no IBGE não casa, para não multiplicar linhas. As grafias do SNBP que não casam pelo nome estão num de-para no modelo (origem_municipio 'alias'); na versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município. Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null falha até ela entrar no de-para.\n\nGRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.",
+      "descricao": "Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com o código IBGE do município (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio, a regra única de casamento por nome, #296).\n\nCruza as duas fontes e não decide nada: qual versão do arquivo vale e a contagem por município ficam na Gold. A chave é única por UF no IBGE (teste singular ibge_territorial_chave_municipio_unica_por_uf), então o join não multiplica linhas. As grafias do SNBP que não casam pelo nome estão num de-para de chave para chave no modelo (origem_municipio 'alias'); na versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município. Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null falha até ela entrar no de-para.\n\nGRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.",
       "colunas": [
         {
           "nome": "regiao",
@@ -19587,7 +19955,7 @@
         },
         {
           "nome": "origem_municipio",
-          "descricao": "Como o município casou: 'nome' (nome sem acento e caixa e UF), 'alias' (de-para de grafia no modelo) ou 'sem_municipio'."
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'alias' (de-para de grafia no modelo) ou 'sem_municipio'."
         },
         {
           "nome": "cod_municipio",
@@ -19608,11 +19976,57 @@
       ],
       "materializacao": "",
       "depende_de": [
-        "silver_areas_territoriais_mun",
         "silver_snbp_bibliotecas"
       ],
       "sources": [],
-      "linhas_sql": 94
+      "linhas_sql": 98
+    },
+    {
+      "nome": "int_ibge_ibram",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_ibge_ibram.sql",
+      "descricao": "Camada Intermediate — os museus do Cadastro Nacional de Museus do Ibram (silver_cadastro_museus) com o código IBGE do município (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio).\n\nCruza as duas fontes e não decide nada: museu fechado entra, e qual situação conta fica na Gold. É ponte: a Gold junta com silver_cadastro_museus por item_id para o resto das colunas, e as de contato não passam por aqui. Museu sem par fica com cod_ibge nulo e casamento 'sem_par'; os de 10/12/2026 são erro na origem, listados no modelo.\n\nGRÃO: uma linha por museu de silver_cadastro_museus (item_id).",
+      "colunas": [
+        {
+          "nome": "item_id",
+          "descricao": "Id do item no Tainacan, chave de silver_cadastro_museus."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF como o cadastro escreve, para auditar o casamento."
+        },
+        {
+          "nome": "municipio",
+          "descricao": "Município como o cadastro escreve, para auditar o casamento."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun. Nulo quando casamento é 'sem_par'."
+        },
+        {
+          "nome": "nm_mun_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        },
+        {
+          "nome": "casamento",
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'correcao' (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio sem município)."
+        }
+      ],
+      "colunas_descritas": 6,
+      "testes": 6,
+      "tags": [
+        "ibge",
+        "ibram",
+        "intermediate"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_cadastro_museus"
+      ],
+      "sources": [],
+      "linhas_sql": 90
     },
     {
       "nome": "int_ibge_sidra_siconfi",
@@ -78477,10 +78891,10 @@
       }
     },
     "cultura_em_numeros": {
-      "modelos": 74,
-      "testes": 392,
+      "modelos": 76,
+      "testes": 401,
       "camadas": {
-        "gold": 74
+        "gold": 76
       }
     },
     "ibge": {
@@ -78508,10 +78922,10 @@
       }
     },
     "intermediate": {
-      "modelos": 6,
-      "testes": 21,
+      "modelos": 9,
+      "testes": 39,
       "camadas": {
-        "intermediate": 6
+        "intermediate": 9
       }
     },
     "iphan": {
@@ -82079,9 +82493,9 @@
     }
   ],
   "totais": {
-    "modelos": 992,
-    "testes": 1629,
-    "com_descricao": 991,
+    "modelos": 997,
+    "testes": 1656,
+    "com_descricao": 996,
     "sources": 826
   }
 }

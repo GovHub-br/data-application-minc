@@ -768,3 +768,120 @@ models:
           - accepted_values:
               arguments:
                 values: ['nome', 'correcao', 'sem_par']
+
+  - name: int_cultura_viva_ibge_mapas
+    description: >
+      Camada Intermediate — os Pontos de Cultura (silver_pontos_de_cultura) com o
+      código IBGE do município, completado pelo endereço do cadastro no banco do
+      Mapas (silver_agent_meta, só En_Municipio e En_Estado) e casado com
+      silver_areas_territoriais_mun pelo nome sem acento e caixa e pela UF.
+
+
+      O município vem do primeiro candidato que existir: 'geo' (geoMunicipio_cod
+      da API), 'endereco_cadastro' (endereço do banco do Mapas, que a API esconde
+      quando a localização é privada), 'endereco_api' (endereço público da
+      silver) ou 'sem_municipio'. Nenhum ponto é descartado. Quando o nome
+      digitado não casa, o modelo tenta variantes do mesmo endereço (sem a UF no
+      fim, antes ou dentro do parêntese, Brasília para o DF) e um de-para de
+      grafias conhecidas, e marca nome_ajustado. O banco do Mapas é a cópia da
+      mapas_ingestion_trino: ponto certificado depois do último run não está
+      nele. Quem conta e por qual município fica na Gold.
+
+
+      GRÃO: uma linha por ponto (id) de silver_pontos_de_cultura.
+    config:
+      tags:
+        - intermediate
+        - cultura_viva
+        - mapas
+        - ibge
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: id
+        description: Id do agente no Mapa da Cultura, como em silver_pontos_de_cultura.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: tipo
+        description: Coletivo ou Individual, como em silver_pontos_de_cultura.
+        data_type: text
+      - name: status
+        description: Status do agente no Mapa, como em silver_pontos_de_cultura.
+        data_type: smallint
+      - name: parent
+        description: Id do agente responsável, como em silver_pontos_de_cultura.
+        data_type: bigint
+      - name: nome
+        description: Nome do ponto, só nos coletivos, como em silver_pontos_de_cultura.
+        data_type: text
+      - name: criado_em
+        description: Criação do agente no Mapa, como em silver_pontos_de_cultura.
+        data_type: timestamp with time zone
+      - name: atualizado_em
+        description: Última atualização do agente, como em silver_pontos_de_cultura.
+        data_type: timestamp with time zone
+      - name: cod_municipio_geo
+        description: geoMunicipio_cod da API pública, como em silver_pontos_de_cultura.
+        data_type: bigint
+      - name: en_municipio
+        description: Município do endereço público, como em silver_pontos_de_cultura.
+        data_type: text
+      - name: en_estado
+        description: Estado do endereço público, como em silver_pontos_de_cultura.
+        data_type: text
+      - name: en_municipio_cadastro
+        description: >
+          En_Municipio do banco do Mapas, com espaços normalizados. Nulo se o
+          agente não tem o campo ou tem mais de um valor.
+        data_type: text
+      - name: en_estado_cadastro
+        description: En_Estado do banco do Mapas, pela mesma regra.
+        data_type: text
+      - name: cod_municipio_cadastro
+        description: >
+          Código IBGE casado pelo endereço do cadastro, mesmo quando a origem
+          escolhida é 'geo'. Serve para medir a divergência entre as duas fontes.
+        data_type: bigint
+      - name: origem_municipio
+        description: >
+          De onde veio cod_municipio: 'geo', 'endereco_cadastro',
+          'endereco_api' ou 'sem_municipio'.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['geo', 'endereco_cadastro', 'endereco_api', 'sem_municipio']
+      - name: nome_ajustado
+        description: >
+          true quando o município veio de uma variante do nome digitado (sem a UF
+          no fim, antes ou dentro do parêntese, Brasília para o DF) ou do de-para
+          de grafias do modelo; false quando o nome casou como veio, quando a
+          origem é 'geo' e quando é 'sem_municipio'.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: cod_municipio
+        description: >
+          Código IBGE do município, 7 dígitos. Nulo só quando origem_municipio é
+          'sem_municipio'.
+        data_type: bigint
+        tests:
+          - relationships:
+              arguments:
+                to: ref('silver_areas_territoriais_mun')
+                field: cd_mun
+      - name: nome_municipio_ibge
+        description: Nome oficial do município em silver_areas_territoriais_mun.
+        data_type: text
+      - name: sigla_uf
+        description: Sigla da UF do município escolhido.
+        data_type: text
+      - name: dt_ingest
+        description: Momento da carga pela cultura_viva_dag, como em silver_pontos_de_cultura.
+        data_type: text
