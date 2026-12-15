@@ -17,9 +17,12 @@ dado pessoal, admin) entram quando o MinC validar a folha.
 
 ## Antes de aplicar
 
+O Trino em que isto se aplica é o de **homologação** (catálogo `hml_analytics`), embora a interface dele se identifique como *production*. O login de cada pessoa é criado pela equipe de virtualização do MinC, num arquivo do Trino no Kubernetes; o usuário criado no Ranger precisa ter o mesmo nome desse login, e a senha que o Ranger pede ao cadastrar não é usada pelo Trino.
+
+
 Confira no admin do Ranger e ajuste em `gold-leitura.json`:
 
-| Campo | Valor no arquivo | LACUNA |
+| Campo | Valor no arquivo | Situação |
 |---|---|---|
 | `service` | `trino_minc` | conferido em 14/12/2026 (exibido como "Trino MINC") |
 | `catalog` | `hml_analytics` | conferido em 14/12/2026 na política `full_access_hml_analytics` |
@@ -49,7 +52,7 @@ jq -c '.[]' infra/ranger/gold-leitura.json | while read -r p; do
 done
 ```
 
-`policy/apply` procura a política pelo recurso: se já existe uma (caso da política 9, em `queryid`), junta o grupo a ela; se não, cria. Rodar de novo é seguro.
+O endpoint `policy/apply` não existe em versões antigas do Ranger (o rodapé mostra 2.0): confira antes. Sem ele, crie as três primeiras com `POST $RANGER_URL/service/public/v2/api/policy` e acrescente o grupo à política 9 pela interface. `policy/apply` procura a política pelo recurso: se já existe uma (caso da política 9, em `queryid`), junta o grupo a ela; se não, cria. Rodar de novo é seguro.
 
 ## Conferir
 
@@ -60,6 +63,15 @@ SELECT count(*) FROM hml_analytics.cultura_em_numeros.eixo1_munic_tripe;        
 SELECT count(*) FROM hml_analytics.cultura_em_numeros.eixo2_meta3_perfil_agente;   -- Access Denied
 SELECT count(*) FROM hml_analytics.salic.silver_sac_projeto_rouanet;               -- Access Denied
 ```
+
+## O que o grupo nunca recebe
+
+- A política 1 (`all - trinouser`), que dá *impersonate*: com ela dá para consultar em nome de outro usuário e a auditoria registra a pessoa errada.
+- *Delegate Admin* em qualquer política: deixaria o grupo dar acesso a outros.
+
+## Se o teste falhar
+
+Se alguma ferramenta (DBeaver, Superset) definir propriedade de sessão do catálogo, o Ranger nega com `SetCatalogSessionProperty`. Aí o grupo entra também na política 4 (`all - catalog, sessionproperty`) e esta lista ganha uma quinta entrada.
 
 ## Gold nova
 
