@@ -21,7 +21,7 @@ Confira no admin do Ranger e ajuste em `gold-leitura.json`:
 
 | Campo | Valor no arquivo | LACUNA |
 |---|---|---|
-| `service` | `trino` | nome do serviço do Trino no Ranger |
+| `service` | `trino_minc` | conferido em 14/12/2026 (exibido como "Trino MINC") |
 | `catalog` | `dw` | catálogo em que o Trino enxerga o Postgres das golds |
 
 ## Aplicar
