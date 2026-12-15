@@ -9,7 +9,7 @@ fica aqui: é decidido conforme a folha de papéis e acessos e feito no Ranger.
 
 | Grupo | Lê | Fica de fora |
 |---|---|---|
-| `minc_gold_leitura` | todas as tabelas de `cultura_em_numeros` | as 6 golds-base com documento ou raça/PcD por linha (lista em `gold-leitura.json`). `analise_rouanet` e qualquer outro schema |
+| `minc_gold_leitura` | todas as tabelas de `cultura_em_numeros` | as 6 golds-base com documento ou raça/PcD por linha e os 2 painéis do Eixo 1 com a cor ou raça do gestor de cultura (lista em `gold-leitura.json`). `analise_rouanet` e qualquer outro schema |
 
 Só leitura (`select`, `use`, `show`), sem máscara, porque as tabelas
 liberadas não têm dado pessoal. Os outros perfis da folha (analista, engenharia,
@@ -29,7 +29,7 @@ Confira no admin do Ranger e ajuste em `gold-leitura.json`:
 **Pela interface.** Settings › Users/Groups › Groups › Add New Group, nome
 `minc_gold_leitura`, e incluir os usuários. Depois, no serviço do Trino, Add
 New Policy com os campos de `gold-leitura.json`. Em *table*, marque **exclude**
-e cole as 6 tabelas.
+e cole as 8 tabelas.
 
 **Pela API**, com um usuário admin do Ranger em variável de ambiente (nunca no
 arquivo):
@@ -59,5 +59,5 @@ SELECT count(*) FROM dw.salic.silver_sac_projeto_rouanet;               -- Acces
 ## Gold nova
 
 Gold nova em `cultura_em_numeros` entra sozinha (a política é `*` menos a
-lista). Se ela tiver documento, nome, raça ou PcD por linha, inclua o nome na
+lista). Se ela tiver documento, nome, raça ou PcD por linha, inclusive de agente público, inclua o nome na
 lista de exclusão no mesmo PR.
