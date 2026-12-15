@@ -1,0 +1,248 @@
+version: 2
+
+# Cultura em Números — Eixo 1, frente recursos próprios
+# (eixo1_recursos_proprios_*). Issue #308.
+#
+# Insumos, provisórios, para a SEFIC analisar quanto estados e municípios
+# investem em cultura com recursos próprios. A regra desse cálculo ainda está
+# em definição: estas golds só põem lado a lado a despesa por origem e o
+# repasse federal. Quando a regra for definida, ela entra numa gold própria
+# que lê estas. Ficam no produto cultura_em_numeros porque leem a gold-base
+# eixo1_orcamento_empenho_cultura (ADR 0015, decisão 4).
+models:
+  - name: eixo1_recursos_proprios_plano_acao
+    description: >
+      Camada Gold / Eixo 1, frente recursos próprios. Os planos de ação da
+      PNAB (Ciclos 1 e 2) e da LPG no Fundo a Fundo do TransfereGov, um por
+      linha, com todas as situações, para quem analisa poder testar outro
+      critério de adesão.
+
+      GRÃO: uma linha por plano de ação (id_plano_acao). UNIVERSO: os planos
+      de int_siconfi_transferegov nos programas 30882120230008, 30882120230009
+      e 30882120230010 (PNAB Ciclo 1), 30882120250004 e 30882120250005 (PNAB
+      Ciclo 2) e 30882120230006 e 30882120230007 (LPG).
+
+      A REGRA: conta_como_adesao é toda situação exceto 'REJEITADO' e
+      'EM_ELABORACAO'. O exercício atribuído é 2024 no Ciclo 1, 2025 no Ciclo
+      2 e 2023 na LPG. O valor anualizado só muda no Ciclo 2, plurianual: cada
+      plano é multiplicado pelo fator que leva a soma dos planos aderidos do
+      ciclo à var eixo1_recursos_proprios_pnab_ciclo2_total (padrão R$ 3
+      bilhões). As regras são as da análise em Python
+      (analise_proprios_pnab.py, repositório cultura-em-numeros-eixo-1,
+      branch analises-recursos-proprios).
+
+      O DF: a esfera vem do programa. O DF num programa estadual é o DF estado
+      (53); num programa municipal, onde o TransfereGov o marca como 'ESTADO',
+      é o DF município, Brasília (5300108). cod_ibge_transferegov e tipo_ente
+      guardam o que veio da origem.
+
+      CONFERÊNCIA (15/12/2026, no banco, contra a planilha de adesão da PNAB
+      da análise): com conta_como_adesao, Ciclo 1 dá 27 estados e R$ 1,510
+      bi, e 5.398 municípios e R$ 1,490 bi; Ciclo 2 dá 27 estados e R$ 4,800
+      bi, e 5.568 municípios e R$ 5,999 bi. Iguais. Os R$ 0,113 bi a mais nos
+      municípios do Ciclo 2, sem o filtro, são 182 planos rejeitados.
+
+      valor_recursos_proprios_plano_acao, que o plano de ação tem, não entra:
+      vem zerado em todos os planos da PNAB.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo1
+        - recursos_proprios
+      meta:
+        status: Active
+        origem_dados: 'int_siconfi_transferegov'
+        openmetadata:
+          domain: Cultura.Repasse Federativo
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: id_plano_acao
+        description: Identificador do plano de ação no TransfereGov. Chave do modelo.
+        data_type: bigint
+        tests:
+          - unique
+          - not_null
+      - name: politica
+        description: "'PNAB Ciclo 1', 'PNAB Ciclo 2' ou 'LPG', pelo programa."
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['PNAB Ciclo 1', 'PNAB Ciclo 2', 'LPG']
+      - name: codigo_programa
+        description: Código do programa no TransfereGov.
+        data_type: bigint
+      - name: nome_programa
+        description: Nome do programa no TransfereGov.
+        data_type: text
+      - name: esfera_eixo1
+        description: "'estadual' ou 'municipal', pelo programa, não pelo ente."
+        data_type: text
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['estadual', 'municipal']
+      - name: cod_ibge
+        description: >-
+          Código IBGE do ente: 2 dígitos no estado, 7 no município. O DF num
+          programa municipal vira Brasília (5300108).
+        data_type: bigint
+      - name: ente
+        description: Nome do ente no SICONFI; 'Brasília' no DF município.
+        data_type: text
+      - name: uf
+        description: Sigla da UF.
+        data_type: text
+      - name: regiao
+        description: Região por extenso.
+        data_type: text
+      - name: cod_ibge_transferegov
+        description: Código IBGE do ente como veio do TransfereGov (53 no DF, nas duas esferas).
+        data_type: bigint
+      - name: tipo_ente
+        description: Tipo do ente como veio do TransfereGov ('ESTADO' ou 'MUNICIPIO').
+        data_type: text
+      - name: exercicio_atribuido
+        description: Exercício a que o plano é atribuído (Ciclo 1 2024, Ciclo 2 2025, LPG 2023).
+        data_type: integer
+      - name: situacao_plano_acao
+        description: Situação do plano no TransfereGov.
+        data_type: text
+      - name: conta_como_adesao
+        description: Verdadeiro em toda situação exceto 'REJEITADO' e 'EM_ELABORACAO'.
+        data_type: boolean
+      - name: valor_plano
+        description: Valor total do plano de ação, em reais correntes (o bruto).
+        data_type: numeric
+      - name: fator_anualizacao
+        description: >-
+          Fator do Ciclo 2: o total anual da var dividido pela soma dos planos
+          aderidos do ciclo. 1 fora do Ciclo 2.
+        data_type: numeric
+      - name: valor_plano_anualizado
+        description: valor_plano vezes fator_anualizacao.
+        data_type: numeric
+
+  - name: eixo1_recursos_proprios_ente_ano
+    description: >
+      Camada Gold / Eixo 1, frente recursos próprios. Por ente e exercício, a
+      despesa em cultura por origem do recurso e o repasse federal da PNAB e
+      da LPG, lado a lado. É insumo: o cálculo de recursos próprios, médias e
+      indicadores ficam com quem analisa.
+
+      GRÃO: uma linha por (cod_ibge, exercicio). UNIVERSO: todo município de
+      int_ibge_sidra_siconfi (Brasília incluída) e todo estado e DF de
+      silver_entes (esfera 'E' e 'D'), em todo exercício de
+      eixo1_orcamento_empenho_cultura, com ou sem despesa e repasse (0 quando
+      não há). O DF vem separado: DF estado (53), com o empenho da MSC e os
+      planos dos programas estaduais; DF município (5300108), com a LAB 1
+      municipal do DF e os planos do DF nos programas municipais.
+
+      DESPESA: eixo1_orcamento_empenho_cultura (função 13, e a LAB), uma
+      coluna por origem, em reais correntes e do ano-base do IPCA. A origem
+      'proprio' é a fonte do recurso na MSC, o que não é repasse nem emenda;
+      não é o cálculo de recursos próprios. Empenho sem cod_ibge na gold-base
+      não entra (o teste eixo1_recursos_proprios_ente_ano_despesa_inteira
+      confere que todo o resto entra).
+
+      REPASSE: os planos com conta_como_adesao de
+      eixo1_recursos_proprios_plano_acao, somados por ente no exercício
+      atribuído. LPG em 2023, PNAB Ciclo 1 em 2024, Ciclo 2 em 2025.
+
+      POPULAÇÃO: Censo 2022; no estado, a soma dos municípios da UF (no DF,
+      Brasília). Porte só no município, pelas faixas da PNAS.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo1
+        - recursos_proprios
+      meta:
+        status: Active
+        origem_dados: 'eixo1_orcamento_empenho_cultura + eixo1_recursos_proprios_plano_acao'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "cod_ibge || '|' || exercicio"
+    columns:
+      - name: esfera_eixo1
+        description: "'estadual' (estados e DF estado) ou 'municipal' (municípios e Brasília)."
+        data_type: text
+        tests:
+          - not_null
+      - name: cod_ibge
+        description: Código IBGE do ente; 2 dígitos no estado, 7 no município.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: ente
+        description: Nome do ente no SICONFI.
+        data_type: text
+      - name: uf
+        description: Sigla da UF.
+        data_type: text
+      - name: regiao
+        description: Região por extenso.
+        data_type: text
+      - name: exercicio
+        description: Ano do exercício.
+        data_type: integer
+        tests:
+          - not_null
+      - name: populacao_censo_2022
+        description: População do Censo 2022; no estado, a soma dos municípios da UF.
+        data_type: numeric
+      - name: porte
+        description: Porte do município pelas faixas da PNAS. Nulo no estado.
+        data_type: text
+      - name: despesa_proprio_nominal
+        description: Empenho em cultura de fonte própria do ente (origem 'proprio'), em reais correntes.
+        data_type: numeric
+      - name: despesa_emenda_nominal
+        description: Empenho em cultura de emendas parlamentares, em reais correntes.
+        data_type: numeric
+      - name: despesa_lab_nominal
+        description: Empenho em cultura da Lei Aldir Blanc 1, em reais correntes.
+        data_type: numeric
+      - name: despesa_lpg_nominal
+        description: Empenho em cultura da Lei Paulo Gustavo, em reais correntes.
+        data_type: numeric
+      - name: despesa_pnab_nominal
+        description: Empenho em cultura da PNAB, em reais correntes.
+        data_type: numeric
+      - name: despesa_total_nominal
+        description: Empenho em cultura, todas as origens, em reais correntes.
+        data_type: numeric
+      - name: despesa_proprio_real
+        description: Como despesa_proprio_nominal, em reais do ano-base do IPCA (2024).
+        data_type: numeric
+      - name: despesa_emenda_real
+        description: Como despesa_emenda_nominal, em reais do ano-base do IPCA.
+        data_type: numeric
+      - name: despesa_lab_real
+        description: Como despesa_lab_nominal, em reais do ano-base do IPCA.
+        data_type: numeric
+      - name: despesa_lpg_real
+        description: Como despesa_lpg_nominal, em reais do ano-base do IPCA.
+        data_type: numeric
+      - name: despesa_pnab_real
+        description: Como despesa_pnab_nominal, em reais do ano-base do IPCA.
+        data_type: numeric
+      - name: despesa_total_real
+        description: Como despesa_total_nominal, em reais do ano-base do IPCA.
+        data_type: numeric
+      - name: repasse_pnab_bruto
+        description: Soma dos planos aderidos da PNAB atribuídos ao exercício, valor bruto.
+        data_type: numeric
+      - name: repasse_pnab_anualizado
+        description: Como repasse_pnab_bruto, com o Ciclo 2 anualizado.
+        data_type: numeric
+      - name: repasse_lpg
+        description: Soma dos planos aderidos da LPG atribuídos ao exercício (2023).
+        data_type: numeric
