@@ -22,7 +22,7 @@ Confira no admin do Ranger e ajuste em `gold-leitura.json`:
 | Campo | Valor no arquivo | LACUNA |
 |---|---|---|
 | `service` | `trino_minc` | conferido em 14/12/2026 (exibido como "Trino MINC") |
-| `catalog` | `dw` | catálogo em que o Trino enxerga o Postgres das golds |
+| `catalog` | `hml_analytics` | conferido em 14/12/2026 na política `full_access_hml_analytics` |
 
 ## Aplicar
 
@@ -52,9 +52,9 @@ done
 Com um usuário do grupo, no Trino:
 
 ```sql
-SELECT count(*) FROM dw.cultura_em_numeros.eixo1_munic_tripe;          -- responde
-SELECT count(*) FROM dw.cultura_em_numeros.eixo2_meta3_perfil_agente;   -- Access Denied
-SELECT count(*) FROM dw.salic.silver_sac_projeto_rouanet;               -- Access Denied
+SELECT count(*) FROM hml_analytics.cultura_em_numeros.eixo1_munic_tripe;          -- responde
+SELECT count(*) FROM hml_analytics.cultura_em_numeros.eixo2_meta3_perfil_agente;   -- Access Denied
+SELECT count(*) FROM hml_analytics.salic.silver_sac_projeto_rouanet;               -- Access Denied
 ```
 
 ## Gold nova
