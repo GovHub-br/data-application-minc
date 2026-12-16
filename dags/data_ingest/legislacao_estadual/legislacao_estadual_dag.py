@@ -43,7 +43,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from airflow.sdk import Param, dag, get_current_context, task, task_group
+from airflow.exceptions import AirflowFailException
+from airflow.sdk import Param, TriggerRule, dag, get_current_context, task, task_group
 
 import cliente_legislacao_estadual as legislacao
 import datalakehouse
@@ -115,6 +116,13 @@ def _extrair(uf: str, anos: list[int]) -> list[dict[str, Any]]:
             for ano in anos or legislacao.anos_padrao(data.date())
         ]
     return [c for c in cargas if c is not None]
+
+
+@task(trigger_rule=TriggerRule.ONE_FAILED)
+def falhar_se_algo_falhou() -> None:
+    """Deixa o run vermelho: a ``publicar_linhagem`` roda mesmo depois de uma
+    falha, e como última task esconderia o erro."""
+    raise AirflowFailException("um ou mais estados não carregaram")
 
 
 @dag(
@@ -226,7 +234,8 @@ def legislacao_estadual_dag() -> None:
 
     estados = listar_estados()
     criar_tabelas() >> estados
-    por_estado.expand(uf=estados) >> publicar_linhagem()
+    cargas = por_estado.expand(uf=estados)
+    cargas >> [publicar_linhagem(), falhar_se_algo_falhou()]
 
 
 legislacao_estadual_dag()

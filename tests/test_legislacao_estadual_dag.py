@@ -47,6 +47,10 @@ def test_cada_estado_e_um_grupo_mapeado(dag: Any) -> None:
         assert seguinte in dag.get_task(anterior).downstream_task_ids
     assert dag.get_task("por_estado.extrair").get_closest_mapped_task_group() is not None
     assert dag.get_task("por_estado.carregar_seeds").max_active_tis_per_dag == 1
+    # Sem a vigia, a publicar_linhagem deixaria verde o run com estado que falhou.
+    vigia = dag.get_task("falhar_se_algo_falhou")
+    assert vigia.trigger_rule == "one_failed"
+    assert vigia.upstream_task_ids == {"por_estado.registrar_conferencia"}
     assert dag.max_active_runs == 1 and dag.schedule == "@monthly"
 
 
