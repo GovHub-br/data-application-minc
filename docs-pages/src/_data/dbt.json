@@ -5883,6 +5883,119 @@
       "linhas_sql": 98
     },
     {
+      "nome": "eixo5_bibliotecas_tipo",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo5_bibliotecas_tipo.sql",
+      "descricao": "Camada Gold / Eixo 5, frente bibliotecas, do Cultura em Números. Bibliotecas do SNBP por tipo, pública ou comunitária (gráfico 5.11).\n\nGRÃO: uma linha por tipo_biblioteca. UNIVERSO e REGRA: os de eixo5_bibliotecas_uf, só a versão mais recente do cadastro. Na versão de 03/07/2026, 3.748 públicas e 943 comunitárias (79,9% e 20,1%); o capítulo publica 82,2% e 17,8%, de outra planilha.",
+      "colunas": [
+        {
+          "nome": "tipo_biblioteca",
+          "descricao": "PÚBLICA ou COMUNITÁRIA, como em silver_snbp_bibliotecas."
+        },
+        {
+          "nome": "quantidade",
+          "descricao": "Bibliotecas do tipo na versão."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão do cadastro contada, a mais recente da silver."
+        },
+        {
+          "nome": "percentual",
+          "descricao": "quantidade sobre o total de bibliotecas da versão, de 0 a 1."
+        }
+      ],
+      "colunas_descritas": 4,
+      "testes": 6,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo5",
+        "gold"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_snbp_bibliotecas"
+      ],
+      "sources": [],
+      "linhas_sql": 24
+    },
+    {
+      "nome": "eixo5_bibliotecas_uf",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo5_bibliotecas_uf.sql",
+      "descricao": "Camada Gold / Eixo 5, frente bibliotecas, do Cultura em Números. Bibliotecas públicas e comunitárias do SNBP por UF (gráfico 5.10).\n\nGRÃO: uma linha por UF. UNIVERSO: as bibliotecas da versão mais recente de silver_snbp_bibliotecas (4.691 na versão de 03/07/2026; o capítulo publica 4.366, de outra planilha). A REGRA: só a versão mais recente conta, porque a silver guarda uma linha por biblioteca e versão. O percentual é sobre o total da versão.",
+      "colunas": [
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF, de silver_snbp_bibliotecas.sigla_uf."
+        },
+        {
+          "nome": "quantidade",
+          "descricao": "Bibliotecas da UF na versão."
+        },
+        {
+          "nome": "versao",
+          "descricao": "Versão do cadastro contada, a mais recente da silver."
+        },
+        {
+          "nome": "percentual",
+          "descricao": "quantidade sobre o total de bibliotecas da versão, de 0 a 1."
+        }
+      ],
+      "colunas_descritas": 4,
+      "testes": 5,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo5",
+        "gold"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_snbp_bibliotecas"
+      ],
+      "sources": [],
+      "linhas_sql": 21
+    },
+    {
+      "nome": "eixo5_pontos_cultura_uf",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo5_pontos_cultura_uf.sql",
+      "descricao": "Camada Gold / Eixo 5, frente pontos de cultura, do Cultura em Números. Pontos de Cultura por UF (gráfico 5.20).\n\nGRÃO: uma linha por UF, mais uma linha com uf nula para os pontos sem município. UNIVERSO: todos os agentes de int_cultura_viva_ibge_mapas, os que têm o selo de Ponto de Cultura no Mapa da Cultura. A base não separa ponto de pontão, e os dois contam juntos, como no script do capítulo.\n\nA REGRA: a UF é a do município resolvido na Intermediate, de qualquer origem (geo, endereço do cadastro ou da API). O ponto sem município fica na linha de uf nula, para a conferência ver quantos ficaram de fora, e não entra no percentual, que é sobre o total com UF. Em 15/12/2026, 612 de 18.341 pontos estavam sem município, 608 deles sem endereço nenhum na cópia do Mapas (#280). Nos 17.729 com UF, os maiores eram SP 3.158, MG 1.901, BA 1.786 e RJ 1.757; o capítulo publica SP 3.077, MG 1.799 e RJ 1.744, de outra planilha.",
+      "colunas": [
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF do município do ponto. Nula na linha dos pontos sem município."
+        },
+        {
+          "nome": "quantidade",
+          "descricao": "Pontos de Cultura na UF, ou sem município na linha de uf nula."
+        },
+        {
+          "nome": "percentual",
+          "descricao": "quantidade sobre o total de pontos com UF, de 0 a 1. Nulo na linha dos pontos sem município."
+        }
+      ],
+      "colunas_descritas": 3,
+      "testes": 3,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo5",
+        "gold"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "int_cultura_viva_ibge_mapas"
+      ],
+      "sources": [],
+      "linhas_sql": 25
+    },
+    {
       "nome": "bronze_areas_territoriais_mun",
       "dominio": "ibge",
       "camada": "bronze",
@@ -78891,10 +79004,10 @@
       }
     },
     "cultura_em_numeros": {
-      "modelos": 76,
-      "testes": 401,
+      "modelos": 79,
+      "testes": 415,
       "camadas": {
-        "gold": 76
+        "gold": 79
       }
     },
     "ibge": {
@@ -82493,9 +82606,9 @@
     }
   ],
   "totais": {
-    "modelos": 997,
-    "testes": 1656,
-    "com_descricao": 996,
+    "modelos": 1000,
+    "testes": 1670,
+    "com_descricao": 999,
     "sources": 826
   }
 }

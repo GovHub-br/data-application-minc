@@ -1,0 +1,154 @@
+version: 2
+
+# Eixo 5 do Cultura em Números (Infraestrutura e Equipamentos Culturais): os
+# gráficos 5.10 e 5.11 (bibliotecas) e 5.20 (Pontos de Cultura) do capítulo, que
+# saíam de scripts do repositório cultura-em-numeros-eixo-5 fora do pipeline
+# (#302). Nome eixo5_<frente>_<nome>, como no Eixo 1: o Eixo 5 não numera metas.
+#
+# As bases não são as do capítulo. O capítulo usa a planilha
+# bibliotecas_base_final.xlsx e uma planilha da PNCV; aqui a fonte é o cadastro
+# do SNBP no portal de dados abertos e a API do Mapa da Cultura. A diferença
+# precisa ser confirmada com a equipe do Eixo 5 antes de publicar o número.
+models:
+  - name: eixo5_bibliotecas_uf
+    description: >
+      Camada Gold / Eixo 5, frente bibliotecas, do Cultura em Números.
+      Bibliotecas públicas e comunitárias do SNBP por UF (gráfico 5.10).
+
+
+      GRÃO: uma linha por UF. UNIVERSO: as bibliotecas da versão mais recente
+      de silver_snbp_bibliotecas (4.691 na versão de 03/07/2026; o capítulo
+      publica 4.366, de outra planilha). A REGRA: só a versão mais recente
+      conta, porque a silver guarda uma linha por biblioteca e versão. O
+      percentual é sobre o total da versão.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo5
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier1
+          owner: minc-data-engineering
+    columns:
+      - name: uf
+        description: Sigla da UF, de silver_snbp_bibliotecas.sigla_uf.
+        data_type: text
+        tests:
+          - not_null
+          - unique
+      - name: quantidade
+        description: Bibliotecas da UF na versão.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: versao
+        description: Versão do cadastro contada, a mais recente da silver.
+        data_type: date
+        tests:
+          - not_null
+      - name: percentual
+        description: quantidade sobre o total de bibliotecas da versão, de 0 a 1.
+        data_type: numeric
+        tests:
+          - not_null
+
+  - name: eixo5_bibliotecas_tipo
+    description: >
+      Camada Gold / Eixo 5, frente bibliotecas, do Cultura em Números.
+      Bibliotecas do SNBP por tipo, pública ou comunitária (gráfico 5.11).
+
+
+      GRÃO: uma linha por tipo_biblioteca. UNIVERSO e REGRA: os de
+      eixo5_bibliotecas_uf, só a versão mais recente do cadastro. Na versão
+      de 03/07/2026, 3.748 públicas e 943 comunitárias (79,9% e 20,1%); o
+      capítulo publica 82,2% e 17,8%, de outra planilha.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo5
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier1
+          owner: minc-data-engineering
+    columns:
+      - name: tipo_biblioteca
+        description: PÚBLICA ou COMUNITÁRIA, como em silver_snbp_bibliotecas.
+        data_type: text
+        tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: ['PÚBLICA', 'COMUNITÁRIA']
+      - name: quantidade
+        description: Bibliotecas do tipo na versão.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: versao
+        description: Versão do cadastro contada, a mais recente da silver.
+        data_type: date
+        tests:
+          - not_null
+      - name: percentual
+        description: quantidade sobre o total de bibliotecas da versão, de 0 a 1.
+        data_type: numeric
+        tests:
+          - not_null
+
+  - name: eixo5_pontos_cultura_uf
+    description: >
+      Camada Gold / Eixo 5, frente pontos de cultura, do Cultura em Números.
+      Pontos de Cultura por UF (gráfico 5.20).
+
+
+      GRÃO: uma linha por UF, mais uma linha com uf nula para os pontos sem
+      município. UNIVERSO: todos os agentes de int_cultura_viva_ibge_mapas, os
+      que têm o selo de Ponto de Cultura no Mapa da Cultura. A base não separa
+      ponto de pontão, e os dois contam juntos, como no script do capítulo.
+
+
+      A REGRA: a UF é a do município resolvido na Intermediate, de qualquer
+      origem (geo, endereço do cadastro ou da API). O ponto sem município fica
+      na linha de uf nula, para a conferência ver quantos ficaram de fora, e
+      não entra no percentual, que é sobre o total com UF. Em 15/12/2026, 612
+      de 18.341 pontos estavam sem município, 608 deles sem endereço nenhum na
+      cópia do Mapas (#280). Nos 17.729 com UF, os maiores eram SP 3.158, MG
+      1.901, BA 1.786 e RJ 1.757; o capítulo publica SP 3.077, MG 1.799 e RJ
+      1.744, de outra planilha.
+    config:
+      tags:
+        - gold
+        - cultura_em_numeros
+        - eixo5
+      meta:
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier1
+          owner: minc-data-engineering
+    columns:
+      - name: uf
+        description: >
+          Sigla da UF do município do ponto. Nula na linha dos pontos sem
+          município.
+        data_type: text
+        tests:
+          - unique
+      - name: quantidade
+        description: Pontos de Cultura na UF, ou sem município na linha de uf nula.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: percentual
+        description: >
+          quantidade sobre o total de pontos com UF, de 0 a 1. Nulo na linha
+          dos pontos sem município.
+        data_type: numeric
+        tests:
+          - not_null:
+              config:
+                where: "uf is not null"
