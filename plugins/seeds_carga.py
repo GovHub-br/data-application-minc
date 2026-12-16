@@ -142,6 +142,23 @@ def _copy_csv(df: pd.DataFrame) -> io.StringIO:
     return buffer
 
 
+def garantir_tabela(
+    conn_str: str, schema: str, tabela: str, colunas: Sequence[str]
+) -> None:
+    """Cria ``schema.tabela`` se não existe, e nela as colunas que faltam.
+
+    Toda coluna é ``TEXT``. Não mexe nas linhas. Para chamar antes da primeira
+    carga, quando um modelo dbt lê a tabela: sem ela, a bronze falha.
+    """
+    from cliente_postgres import ClientPostgresDB
+
+    db = ClientPostgresDB(conn_str)
+    db.create_table_if_not_exists(
+        dict.fromkeys(colunas), validar_identificador(tabela), schema=schema
+    )
+    db._evolve_schema(list(colunas), tabela, schema=schema)
+
+
 def substituir_periodo(
     conn_str: str,
     df: pd.DataFrame,
@@ -162,8 +179,6 @@ def substituir_periodo(
     """
     import psycopg2
 
-    from cliente_postgres import ClientPostgresDB
-
     validar_identificador(tabela)
     colunas = [str(c) for c in df.columns]
     if len(colunas) > LIMITE_COLUNAS:
@@ -176,9 +191,7 @@ def substituir_periodo(
     if not (df[coluna_periodo] == periodo).all():
         raise ValueError(f"{tabela}: há linhas fora do período {periodo!r}")
 
-    db = ClientPostgresDB(conn_str)
-    db.create_table_if_not_exists(dict.fromkeys(colunas), tabela, schema=schema)
-    db._evolve_schema(colunas, tabela, schema=schema)
+    garantir_tabela(conn_str, schema, tabela, colunas)
 
     alvo = f"{_ident(schema)}.{_ident(tabela)}"
     lista = ", ".join(_ident(c) for c in colunas)

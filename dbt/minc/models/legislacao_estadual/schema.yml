@@ -1,0 +1,394 @@
+version: 2
+
+# legislacao_estadual, na estrutura do ADR 0010: bronze_<sistema> é a cópia fiel do
+# que a legislacao_estadual_dag grava em seeds.legislacao_estadual_<sistema>;
+# silver_normas põe os oito sistemas no mesmo formato e silver_cobertura diz quais
+# das 27 UFs têm dado. A triagem das normas de cultura e patrimônio é regra de
+# negócio e fica para a gold.
+models:
+  - name: bronze_sapl
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_sapl, com as
+      normas de SAPL das assembleias de AL, AM, PB, PI, RO, RR e TO, sem cast,
+      filtro nem join (ADR 0010). Só as colunas com texto livre estão
+      declaradas aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: indexacao
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: observacao
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_mg
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_mg, com as
+      normas de dados abertos da Assembleia de Minas Gerais, sem cast, filtro
+      nem join (ADR 0010). Sem o texto integral. A chave é norma: numDoc se
+      repete. Só as colunas com texto livre estão declaradas aqui; as outras
+      vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: indexacao
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: resumo
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: observacao
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_go
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_go, com as
+      normas de portal de legislação da Casa Civil de Goiás, sem cast, filtro
+      nem join (ADR 0010). Só as colunas com texto livre estão declaradas
+      aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_pa
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_pa, com as
+      normas de Banco de Leis da Assembleia do Pará, sem cast, filtro nem join
+      (ADR 0010). Não traz a data da norma, só o ano. Só as colunas com texto
+      livre estão declaradas aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_pr
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_pr, com as
+      normas de API da Assembleia do Paraná, sem cast, filtro nem join (ADR
+      0010). Uma linha por movimentação: a lei com promulgação posterior de
+      parte vetada vem duas vezes. Só as colunas com texto livre estão
+      declaradas aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: resumo
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_se
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_se, com as
+      normas de portal de legislação do governo de Sergipe, sem cast, filtro
+      nem join (ADR 0010). Só as colunas com texto livre estão declaradas
+      aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: summary
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_es
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_es, com as
+      normas de API da Assembleia do Espírito Santo, sem cast, filtro nem join
+      (ADR 0010). Sem os Atos Administrativos, que são atos de pessoal da
+      Assembleia. Só as colunas com texto livre estão declaradas aqui; as
+      outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+  - name: bronze_df
+    description: >
+      Camada Bronze — cópia fiel de seeds.legislacao_estadual_df, com as
+      normas de PLE da Câmara Legislativa do Distrito Federal, sem cast,
+      filtro nem join (ADR 0010). Só as colunas com texto livre estão
+      declaradas aqui; as outras vêm pelo select *, como em seeds.
+    config:
+      tags:
+        - bronze
+        - legislacao_estadual
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+    columns:
+      - name: ementa
+        description: Texto livre da norma. Pode citar nome de pessoa.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+
+  - name: silver_normas
+    description: >
+      Normas dos estados que têm API pública de legislação, de 2022 em diante, uma por
+      linha, com os oito sistemas de origem no mesmo formato. São 14 das 27 UFs: a
+      ausência de um estado é falta de dado, não falta de norma (ver
+      silver_cobertura). Entre os 14 a comparação também tem limite, porque as APIs
+      não publicam os mesmos tipos: as do SAPL, do PR e do ES são das assembleias e
+      quase não trazem decreto do governador, que em GO, SE, PA, MG e DF é boa parte
+      do total. Traz todos os assuntos, sem a triagem de cultura e patrimônio.
+    config:
+      tags:
+        - silver
+        - legislacao_estadual
+      meta:
+        status: Active
+        origem_dados: 'bronze_sapl, bronze_mg, bronze_go, bronze_pa, bronze_pr, bronze_se, bronze_es, bronze_df'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: norma_id
+        description: Chave da norma. A UF e o id dela no sistema de origem.
+        data_type: text
+        tests:
+          - unique
+          - not_null
+      - name: uf
+        description: Sigla do estado que publica a norma.
+        data_type: text
+        tests:
+          - not_null
+      - name: sistema
+        description: Sistema de origem, o mesmo nome da bronze (sapl, mg, go, pa, pr, se, es, df).
+        data_type: text
+        tests:
+          - not_null
+      - name: id_origem
+        description: Id da norma no sistema de origem. Em MG é o nome da norma, porque o id da API se repete.
+        data_type: text
+        tests:
+          - not_null
+      - name: esfera
+        description: >
+          estadual, federal ou municipal. Quase tudo é estadual, mas o SAPL e o Banco de
+          Leis do Pará guardam também algumas normas federais e municipais. No DF, estadual.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['estadual', 'federal', 'municipal']
+      - name: tipo
+        description: >
+          Tipo da norma, com um nome só para os 14 estados. O que não se encaixa é Outros,
+          e a Lei Delegada fica lá de propósito. O teste legislacao_estadual_tipo_sem_nome
+          avisa quando aparece um nome que o mapeamento não conhece.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Lei
+                  - Lei Complementar
+                  - Decreto
+                  - Decreto Legislativo
+                  - Resolução
+                  - Emenda Constitucional
+                  - Outros
+      - name: tipo_origem
+        description: Tipo da norma como a origem escreve.
+        data_type: text
+      - name: numero
+        description: >
+          Número da norma, sem o ponto de milhar. Texto, porque há números com letra ou
+          faixa.
+        data_type: text
+      - name: ano
+        description: Ano da norma na origem.
+        data_type: integer
+        tests:
+          - not_null
+      - name: data_norma
+        description: Data da norma. Nula no Pará, que só informa o ano.
+        data_type: date
+      - name: data_publicacao
+        description: >
+          Data de publicação no diário oficial. Só nos estados do SAPL, em GO, PR e SE, e
+          nem sempre preenchida.
+        data_type: date
+      - name: ementa
+        description: Ementa da norma. Pode citar nome de pessoa, como em título de cidadania.
+        data_type: text
+        meta:
+          openmetadata:
+            tags:
+              - PII.NonSensitive
+      - name: situacao
+        description: >
+          Situação da norma como a origem escreve (Em Vigor, Revogada). Só em ES, GO e,
+          quando não está em vigor, em MG. O ES usa "Não Emitida. Falha de Sequência."
+          para número que não virou norma.
+        data_type: text
+      - name: link
+        description: Endereço da norma ou do arquivo dela. Nulo em PR, SE e DF, que não informam.
+        data_type: text
+      - name: dt_ingest
+        description: Momento da carga pela legislacao_estadual_dag, em texto.
+        data_type: text
+
+  - name: silver_cobertura
+    description: >
+      As 27 UFs e o que silver_normas tem de cada uma. Serve para não ler estado sem dado
+      como estado sem norma e para saber onde há decreto do Executivo. Estado novo
+      aparece sozinho quando a ingestão dele chega a silver_normas.
+    config:
+      tags:
+        - silver
+        - legislacao_estadual
+      meta:
+        status: Active
+        origem_dados: 'silver_normas'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    columns:
+      - name: uf
+        description: Sigla da UF.
+        data_type: text
+        tests:
+          - unique
+          - not_null
+      - name: coberta
+        description: Se há alguma norma da UF em silver_normas.
+        data_type: boolean
+        tests:
+          - not_null
+      - name: normas
+        description: Quantidade de normas. Zero quando a UF não está coberta.
+        data_type: bigint
+        tests:
+          - not_null
+      - name: decretos
+        description: Quantidade de normas do tipo Decreto, que separa as APIs que trazem o Executivo.
+        data_type: bigint
+      - name: ano_inicial
+        description: Primeiro ano com norma.
+        data_type: integer
+      - name: ano_final
+        description: Último ano com norma.
+        data_type: integer
+      - name: dt_ingest
+        description: Momento da carga mais recente, em texto.
+        data_type: text
