@@ -217,7 +217,10 @@ select
     case
         when tipo_chave like 'lei complementar%'
         then 'Lei Complementar'
-        when tipo_chave in ('lei', 'lei ordinaria')
+        when
+            tipo_chave = 'lei'
+            or tipo_chave like 'lei ordinaria%'
+            or tipo_chave like 'lei promulgada%'
         then 'Lei'
         when tipo_chave like 'decreto legislativo%'
         then 'Decreto Legislativo'

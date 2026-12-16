@@ -50,6 +50,24 @@ def test_cada_estado_e_um_grupo_mapeado(dag: Any) -> None:
     assert dag.max_active_runs == 1 and dag.schedule == "@monthly"
 
 
+def test_cria_as_oito_tabelas_antes_de_ler_qualquer_api(dag: Any) -> None:
+    # Sem a tabela de um sistema, a bronze dele falha e a silver_normas não roda.
+    assert "listar_estados" in dag.get_task("criar_tabelas").downstream_task_ids
+    criadas: dict[str, list[str]] = {}
+    funcao = dag.get_task("criar_tabelas").python_callable
+    with (
+        patch.dict(funcao.__globals__, {"get_postgres_conn": lambda: "dsn"}),
+        patch.object(
+            funcao.__globals__["seeds_carga"],
+            "garantir_tabela",
+            lambda conn, schema, tabela, colunas: criadas.update({tabela: colunas}),
+        ),
+    ):
+        funcao()
+    assert set(criadas) == {s.tabela for s in le.SISTEMAS.values()}
+    assert all({"_uf_ano", "dt_ingest"} <= set(c) for c in criadas.values())
+
+
 def test_declara_as_oito_tabelas_e_o_controle(dag: Any) -> None:
     def nomes(task_id: str) -> str:
         saidas = dag.get_task(f"por_estado.{task_id}").outlets

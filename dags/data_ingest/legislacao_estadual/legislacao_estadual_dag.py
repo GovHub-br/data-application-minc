@@ -25,6 +25,11 @@ API de um falhar, os outros carregam, o que falhou fica com a carga anterior, e
 o run termina em falha, para alguém ver. Para repetir só ele, dispare com
 ``ufs``.
 
+**Tabelas criadas no começo.** Antes de ler qualquer API, o run cria as oito
+tabelas vazias, se ainda não existem. A ``silver_normas`` junta as oito bronzes,
+e a falta de uma tabela derrubaria a silver inteira. Assim, o estado que nunca
+carregou só aparece sem norma na ``silver_cobertura``.
+
 **Ano corrente sem norma.** Em janeiro um estado pode ainda não ter publicado
 nada: o período não é carregado, com aviso no log. Em ano encerrado, zero norma
 é falha.
@@ -130,13 +135,28 @@ def _extrair(uf: str, anos: list[int]) -> list[dict[str, Any]]:
             [],
             type="array",
             items={"type": "integer", "minimum": 1900},
-            description="Anos a carregar. Vazio é de 2022 ao ano corrente.",
+            description=(
+                "Anos a carregar. Vazio é de 2022 ao ano corrente. Se uma norma "
+                "mudou de ano na origem, recarregue os dois anos: só com o novo, "
+                "ela fica repetida até a próxima carga completa."
+            ),
         ),
     },
     tags=["minc", "legislacao_estadual", "eixo3", "datalakehouse", "seeds"],
 )
 def legislacao_estadual_dag() -> None:
     """Carrega as normas dos 14 estados com API de legislação no schema seeds."""
+
+    @task
+    def criar_tabelas() -> None:
+        """Cria as oito tabelas de ``seeds`` que ainda não existem, vazias."""
+        for sistema in legislacao.SISTEMAS.values():
+            seeds_carga.garantir_tabela(
+                get_postgres_conn(),
+                schemas.SCHEMA_SEEDS,
+                sistema.tabela,
+                [*sistema.colunas, "dt_ingest"],
+            )
 
     @task
     def listar_estados() -> list[str]:
@@ -204,7 +224,9 @@ def legislacao_estadual_dag() -> None:
     def por_estado(uf: str) -> None:
         registrar_conferencia(carregar_seeds(extrair(uf)))
 
-    por_estado.expand(uf=listar_estados()) >> publicar_linhagem()
+    estados = listar_estados()
+    criar_tabelas() >> estados
+    por_estado.expand(uf=estados) >> publicar_linhagem()
 
 
 legislacao_estadual_dag()

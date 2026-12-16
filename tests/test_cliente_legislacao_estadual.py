@@ -2,8 +2,9 @@
 
 O que importa aqui: a coleta fecha com o total da origem ou falha; norma de outro
 ano falha, porque há API que ignora o filtro sem avisar; o Pará, que corta em 50
-sem dizer, é dividido até fechar; e o que não guardamos (texto integral, IP de
-quem cadastrou, ato de pessoal do ES) não chega nem ao raw.
+sem dizer, é dividido até fechar; o raw guarda a resposta como veio, e o que não
+levamos adiante (texto integral, IP de quem cadastrou) para nele; e os atos de
+pessoal do ES nem são pedidos.
 
 Com ``LEGISLACAO_REDE=1`` o último teste consulta as APIs de verdade.
 """
@@ -78,29 +79,26 @@ def _sapl(itens: list[dict[str, Any]], total: int | None = None) -> Any:
     return responder
 
 
-def test_sapl_pagina_traduz_o_tipo_e_tira_ip_e_usuario_do_raw() -> None:
+def test_sapl_pagina_traduz_o_tipo_e_deixa_ip_e_usuario_so_no_raw() -> None:
     itens = [_norma("AL", i, tipo=1, ip="10.0.0.1", user=7) for i in range(1, 251)]
     coleta, raw = _coletar("AL", _sapl(itens))
     assert coleta.total == len(coleta.linhas()) == 250
     assert len(raw) == 3
-    assert b"10.0.0.1" not in raw[1] and b'"user"' not in raw[1]
+    assert b"10.0.0.1" in raw[1] and b'"user"' in raw[1]
     linha = coleta.linhas()[0]
     assert linha["_tipo_nome"] == "Lei Ordinária"
     assert linha["_uf_ano"] == "AL_2023"
     assert set(linha) == set(le.SISTEMAS["sapl"].colunas)
 
 
-def test_raw_sem_campo_fora_e_o_corpo_como_veio() -> None:
-    def responder(r: httpx.Request) -> httpx.Response:
-        corpo = {
-            "sucesso": True,
-            "lista": [_norma("PR", 1)],
-            "totalRegistrosSemLimitador": 1,
-        }
-        return httpx.Response(200, content=json.dumps(corpo, indent=3))
-
-    _, raw = _coletar("PR", responder)
-    assert raw[1].startswith(b'{\n   "sucesso"')
+def test_raw_e_o_corpo_como_veio_mesmo_com_campo_fora() -> None:
+    norma = _norma("MG", 1, texto="integral", textoConsolidado="consolidado")
+    corpo = json.dumps(
+        {"resultado": {"noOcorrencias": 1, "listaItem": [norma]}}, indent=3
+    ).encode()
+    coleta, raw = _coletar("MG", lambda r: httpx.Response(200, content=corpo))
+    assert raw[1] == corpo
+    assert set(coleta.linhas()[0]) == set(le.SISTEMAS["mg"].colunas)
 
 
 def test_menos_normas_que_o_total_falha() -> None:
@@ -141,20 +139,16 @@ def test_mesma_chave_com_conteudo_diferente_falha() -> None:
 
 def test_minas_usa_o_nome_da_norma_e_aceita_campo_omitido() -> None:
     # numDoc se repete entre normas diferentes, e a API omite o campo vazio.
-    itens = [
-        {"norma": f"Lei {i} 2023", "numDoc": "1", "ano": "2023", "texto": "<html>"}
-        for i in (1, 2)
-    ]
+    itens = [{"norma": f"Lei {i} 2023", "numDoc": "1", "ano": "2023"} for i in (1, 2)]
 
     def responder(r: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200, json={"resultado": {"noOcorrencias": 2, "listaItem": itens}}
         )
 
-    coleta, raw = _coletar("MG", responder)
+    coleta, _ = _coletar("MG", responder)
     assert [x["norma"] for x in coleta.linhas()] == ["Lei 1 2023", "Lei 2 2023"]
     assert coleta.linhas()[0]["resumo"] is None
-    assert b"<html>" not in raw[1]
 
 
 def test_parana_guarda_as_duas_movimentacoes_da_mesma_lei() -> None:

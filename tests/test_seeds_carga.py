@@ -139,6 +139,23 @@ def banco() -> Iterator[tuple[str, str]]:
     conn.close()
 
 
+def test_garantir_tabela_cria_vazia_e_nao_mexe_na_que_existe(
+    banco: tuple[str, str],
+) -> None:
+    import psycopg2
+
+    dsn, schema = banco
+    seeds_carga.garantir_tabela(dsn, schema, "t", ["versao", "cd"])
+    linha = pd.DataFrame({"versao": ["2025"], "cd": ["1"]})
+    seeds_carga.substituir_periodo(dsn, linha, schema, "t", "versao", "2025")
+    seeds_carga.garantir_tabela(dsn, schema, "t", ["versao", "cd", "nova"])
+
+    with psycopg2.connect(dsn) as conn, conn.cursor() as cursor:
+        cursor.execute(f'SELECT versao, cd, nova FROM "{schema}".t')
+        assert cursor.fetchall() == [("2025", "1", None)]
+    conn.close()
+
+
 def test_contagem_que_nao_bate_desfaz_a_carga_e_deixa_a_versao_anterior(
     banco: tuple[str, str],
 ) -> None:

@@ -39,14 +39,17 @@ com o total que a página do Banco de Leis mostra. São cerca de 200 consultas p
 ano, com pausa entre elas: a documentação pede para não repetir consulta em
 intervalo curto, e a API responde sem JSON quando isso acontece.
 
-**O que fica de fora** (``Sistema.campos_fora`` e ``ES_TIPOS_FORA``), também do
-raw:
+**O que fica de fora.** O raw guarda cada página de normas como veio (ADR
+0009). Ao Parquet e ao Postgres chegam só os ``Sistema.campos``, e
+``Sistema.campos_fora`` registra o que se decidiu não levar:
 
 - ``texto`` e ``textoConsolidado`` de MG: o texto integral, uns 60 KB por norma;
-- ``ip`` e ``user`` do SAPL: quem cadastrou a norma, e de onde;
-- os Atos Administrativos do ES, que são atos de pessoal da Assembleia (nomeação,
-  férias), com nome e matrícula de servidor. São mais da metade do que a API
-  devolve e não são legislação.
+- ``ip`` e ``user`` do SAPL: quem cadastrou a norma, e de onde. É dado pessoal, e
+  fica só no raw.
+
+Os Atos Administrativos do ES (``ES_TIPOS_FORA``) nem são pedidos à API. São atos
+de pessoal da Assembleia (nomeação, férias), com nome e matrícula de servidor:
+mais da metade do que a API tem, e não são legislação.
 
 As ementas ainda podem citar nomes de pessoas (título de cidadão, denominação de
 rua): não vão para o log.
@@ -212,7 +215,8 @@ class Sistema:
     """Um sistema de origem: como ler, os campos que viram coluna e o ano da norma.
 
     ``chave`` identifica a linha e vem em todo item. Os outros campos podem faltar
-    num item (MG omite o que está vazio) e aí ficam nulos.
+    num item (MG omite o que está vazio) e aí ficam nulos. ``campos_fora`` são os
+    que a API devolve e ficam só no raw, de propósito.
     """
 
     nome: str
@@ -651,21 +655,6 @@ def texto(valor: Any) -> str | None:
     return str(valor)
 
 
-def corpo_para_raw(pagina: Pagina, fora: frozenset[str]) -> bytes:
-    """O corpo como veio ou, se traz campo que não guardamos, sem esse campo."""
-    if not any(fora & item.keys() for item in pagina.itens):
-        return pagina.corpo
-
-    def sem_fora(valor: Any) -> Any:
-        if isinstance(valor, dict):
-            return {k: sem_fora(v) for k, v in valor.items() if k not in fora}
-        if isinstance(valor, list):
-            return [sem_fora(v) for v in valor]
-        return valor
-
-    return json.dumps(sem_fora(json.loads(pagina.corpo)), ensure_ascii=False).encode()
-
-
 @dataclass
 class Coleta:
     """As normas de um estado e um ano, e a conferência do que somam."""
@@ -782,8 +771,7 @@ def coletar(
     http.pedidos = 0
     paginas = sistema.ler(http, coleta.estado.url, ano)
     for numero, pagina in enumerate(paginas, start=1):
-        corpo = corpo_para_raw(pagina, sistema.campos_fora)
-        coleta.registrar(pagina, gravar(numero, corpo))
+        coleta.registrar(pagina, gravar(numero, pagina.corpo))
     coleta.conferir(ano_corrente)
     logger.info("%s %s: %d normas", _LOG, coleta.periodo, len(coleta.linhas()))
     return coleta
