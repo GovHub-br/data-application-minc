@@ -80,6 +80,9 @@ FONTE_IBRAM = "ibram"
 # Pontos de Cultura da Rede Cultura Viva, pela API do Mapa da Cultura
 # (cultura_viva_dag): seeds.cultura_viva_pontos_de_cultura.
 FONTE_CULTURA_VIVA = "cultura_viva"
+# Planilhas que a equipe do Eixo 3 do Cultura em Numeros monta, sem link para
+# baixar: uma pessoa as coloca no MinIO (eixo3_planilhas_dag).
+FONTE_EIXO3 = "eixo3"
 
 # ---------------------------------------------------------------------------
 # senado (senado_legislacao_dag)
