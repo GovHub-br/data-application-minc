@@ -780,10 +780,17 @@ models:
       O município vem do primeiro candidato que existir: 'geo' (geoMunicipio_cod
       da API), 'endereco_cadastro' (endereço do banco do Mapas, que a API esconde
       quando a localização é privada), 'endereco_api' (endereço público da
-      silver) ou 'sem_municipio'. Nenhum ponto é descartado. Quando o nome
-      digitado não casa, o modelo tenta variantes do mesmo endereço (sem a UF no
-      fim, antes ou dentro do parêntese, Brasília para o DF) e um de-para de
-      grafias conhecidas, e marca nome_ajustado. O banco do Mapas é a cópia da
+      silver) ou 'sem_municipio'. Nenhum ponto é descartado. O modelo lê cada
+      endereço em variantes (a UF escrita no fim do nome vem antes do nome como
+      veio; depois, antes ou dentro do parêntese), casa primeiro o nome como
+      está e só então um de-para de grafias conhecidas, vale Brasília quando a
+      UF é o DF, e marca nome_ajustado.
+
+
+      DADO PESSOAL: o endereço do cadastro inclui pontos que marcaram a
+      localização como privada, e o id leva ao perfil público do agente. As
+      colunas de município levam a tag PII.Sensitive, como o value de
+      silver_agent_meta; o texto do endereço do cadastro não sai daqui. O banco do Mapas é a cópia da
       mapas_ingestion_trino: ponto certificado depois do último run não está
       nele. Quem conta e por qual município fica na Gold.
 
@@ -834,19 +841,14 @@ models:
       - name: en_estado
         description: Estado do endereço público, como em silver_pontos_de_cultura.
         data_type: text
-      - name: en_municipio_cadastro
-        description: >
-          En_Municipio do banco do Mapas, com espaços normalizados. Nulo se o
-          agente não tem o campo ou tem mais de um valor.
-        data_type: text
-      - name: en_estado_cadastro
-        description: En_Estado do banco do Mapas, pela mesma regra.
-        data_type: text
       - name: cod_municipio_cadastro
         description: >
           Código IBGE casado pelo endereço do cadastro, mesmo quando a origem
           escolhida é 'geo'. Serve para medir a divergência entre as duas fontes.
         data_type: bigint
+        meta:
+          openmetadata:
+            tags: ["PII.Sensitive"]
       - name: origem_municipio
         description: >
           De onde veio cod_municipio: 'geo', 'endereco_cadastro',
@@ -860,9 +862,9 @@ models:
       - name: nome_ajustado
         description: >
           true quando o município veio de uma variante do nome digitado (sem a UF
-          no fim, antes ou dentro do parêntese, Brasília para o DF) ou do de-para
-          de grafias do modelo; false quando o nome casou como veio, quando a
-          origem é 'geo' e quando é 'sem_municipio'.
+          no fim, antes ou dentro do parêntese), do de-para de grafias do modelo
+          ou da regra do DF (Brasília); false quando o nome casou como veio,
+          quando a origem é 'geo' e quando é 'sem_municipio'.
         data_type: boolean
         tests:
           - not_null
@@ -871,6 +873,9 @@ models:
           Código IBGE do município, 7 dígitos. Nulo só quando origem_municipio é
           'sem_municipio'.
         data_type: bigint
+        meta:
+          openmetadata:
+            tags: ["PII.Sensitive"]
         tests:
           - relationships:
               arguments:
@@ -879,9 +884,15 @@ models:
       - name: nome_municipio_ibge
         description: Nome oficial do município em silver_areas_territoriais_mun.
         data_type: text
+        meta:
+          openmetadata:
+            tags: ["PII.Sensitive"]
       - name: sigla_uf
         description: Sigla da UF do município escolhido.
         data_type: text
+        meta:
+          openmetadata:
+            tags: ["PII.Sensitive"]
       - name: dt_ingest
         description: Momento da carga pela cultura_viva_dag, como em silver_pontos_de_cultura.
         data_type: text

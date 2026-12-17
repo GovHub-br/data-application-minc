@@ -7,7 +7,8 @@
 -- • mapas: silver_agent_meta, só as chaves En_Municipio e En_Estado. É o endereço
 -- do cadastro, que a API esconde quando o ponto marca a localização como
 -- privada (#279). A tabela tem CPF, telefone e autodeclaração: nenhuma outra
--- chave sai daqui;
+-- chave sai daqui, e o texto do endereço também não. O município que vem dele é
+-- dado pessoal: as colunas de município levam a tag PII.Sensitive no schema.yml;
 -- • ibge: a lista de municípios da macro municipios_ibge, para casar o nome com
 -- o código.
 --
@@ -22,19 +23,22 @@
 -- do nome da macro chave_municipio, a regra única do projeto (#296). Agente com
 -- mais de um valor na mesma chave do agent_meta não usa o endereço do cadastro.
 --
--- Quando o nome digitado não casa, o modelo tenta, nesta ordem, variantes do
--- mesmo endereço, e marca nome_ajustado (medido em 15/12/2026 no banco de
--- produção, com a cópia do Mapas de 08/10/2026):
--- a. sem a UF no fim: "São Luís - MA", "Maceió/AL", "Embu (SP)", "Castro-Pr".
--- A sigla do fim vale como UF, mesmo que En_Estado diga outra;
--- b. sem a UF no fim separada só por espaço: "PLANALTINA DF";
--- c. o texto antes do parêntese ou da barra: "São Paulo (capital)";
--- d. o texto dentro do parêntese ou depois da barra, que costuma ser o
--- município de um distrito: "Glaura (Ouro Preto)", "Caldas do Jorro/Tucano";
--- e. no DF, Brasília, o único município da UF: "Ceilândia", "Samambaia".
--- Em todas, uma grafia conhecida que difere do IBGE passa antes pelo de-para
--- abaixo, de nome para nome oficial: se o nome oficial estiver errado, o ponto
--- só não casa. Distrito sem o município, UF errada e texto sem sentido ficam
+-- Cada endereço é lido em variantes, tentadas nesta ordem; o que não é o nome
+-- como veio marca nome_ajustado (medido em 15/12/2026 no banco de produção, com
+-- a cópia do Mapas de 08/10/2026):
+-- 0. sem a UF escrita no fim: "São Luís - MA", "Maceió/AL", "Embu (SP)",
+-- "Castro-Pr". A sigla do fim vale como UF, mesmo que En_Estado diga outra,
+-- e por isso vem antes do nome como veio: "Planaltina (DF)" com En_Estado GO
+-- é do DF;
+-- 1. sem a UF no fim separada só por espaço: "PLANALTINA DF";
+-- 2. o nome como veio;
+-- 3. o texto antes do parêntese ou da barra: "São Paulo (capital)";
+-- 4. o texto dentro do parêntese ou depois da barra, que costuma ser o
+-- município de um distrito: "Glaura (Ouro Preto)", "Caldas do Jorro/Tucano".
+-- Em cada variante, o nome casa primeiro como está; só se não casar, passa pelo
+-- de-para abaixo, de grafia conhecida para nome oficial. E se a UF da variante
+-- é o DF, vale Brasília, o único município da UF: "Ceilândia", "Samambaia".
+-- Distrito sem o município, UF errada e texto sem sentido ficam
 -- 'sem_municipio': adivinhar seria inventar dado.
 --
 -- O banco do Mapas é a cópia da mapas_ingestion_trino: ponto certificado depois
@@ -75,7 +79,6 @@ with
                     ('RJ', 'Parati', 'Paraty'),
                     ('RN', 'Açu', 'Assú'),
                     ('RR', 'São Luiz', 'São Luiz do Anauá'),
-                    ('RS', 'Santana do Livramento', 'Sant''Ana do Livramento'),
                     ('SE', 'Amparo de São Francisco', 'Amparo do São Francisco'),
                     ('SE', 'Canindé do São Francisco', 'Canindé de São Francisco'),
                     ('SP', 'Embu', 'Embu das Artes'),
@@ -120,16 +123,13 @@ with
         from ponto
     ),
 
-    -- Variante 0 é o nome como veio; 1 a 4 são as variantes a a d do topo.
+    -- As variantes 0 a 4 do topo.
     variante as (
-        select id, origem, prioridade, 0 as variante, municipio as nome, estado
-        from endereco
-        union all
         select
             id,
             origem,
             prioridade,
-            1 as variante,
+            0 as variante,
             substring(municipio from '^(.*\S)\s*[-/(]\s*[A-Za-z]{2}\)?$') as nome,
             substring(municipio from '[-/(]\s*([A-Za-z]{2})\)?$') as estado
         from endereco
@@ -139,11 +139,14 @@ with
             id,
             origem,
             prioridade,
-            2 as variante,
+            1 as variante,
             substring(municipio from '^(.*\S)\s+[A-Za-z]{2}$') as nome,
             substring(municipio from '\s([A-Za-z]{2})$') as estado
         from endereco
         where municipio ~ '^.*\S\s+[A-Za-z]{2}$'
+        union all
+        select id, origem, prioridade, 2 as variante, municipio as nome, estado
+        from endereco
         union all
         select
             id,
@@ -169,26 +172,41 @@ with
         where municipio ~ '[(/]'
     ),
 
-    variante_uf as (
+    variante_com_uf as (
         select
             variante.id,
             variante.origem,
             variante.prioridade,
             variante.variante,
             uf.uf_chave,
-            de_para.oficial_chave is not null as usou_de_para,
-            coalesce(
-                de_para.oficial_chave, {{ chave_municipio("variante.nome") }}
-            ) as nome_chave
+            {{ chave_municipio("variante.nome") }} as nome_chave
         from variante
         inner join
             uf
             on upper(variante.estado) = uf.uf_chave
             or {{ chave_municipio("variante.estado") }} = uf.nome_uf_chave
-        left join
+    ),
+
+    -- O nome como está e, quando a grafia está no de-para, o nome oficial. O
+    -- de-para perde para o nome como está na ordenação de escolhido.
+    variante_uf as (
+        select
+            id, origem, prioridade, variante, uf_chave, nome_chave, false as usou_de_para
+        from variante_com_uf
+        union all
+        select
+            v.id,
+            v.origem,
+            v.prioridade,
+            v.variante,
+            v.uf_chave,
+            de_para.oficial_chave as nome_chave,
+            true as usou_de_para
+        from variante_com_uf as v
+        inner join
             de_para_grafia as de_para
-            on uf.uf_chave = de_para.sigla_uf
-            and {{ chave_municipio("variante.nome") }} = de_para.grafia_chave
+            on v.uf_chave = de_para.sigla_uf
+            and v.nome_chave = de_para.grafia_chave
     ),
 
     endereco_casado as (
@@ -197,22 +215,24 @@ with
             variante_uf.origem,
             variante_uf.prioridade,
             variante_uf.variante,
-            m.cd_mun,
-            variante_uf.variante > 0 or variante_uf.usou_de_para as nome_ajustado
+            variante_uf.usou_de_para,
+            false as regra_df,
+            m.cd_mun
         from variante_uf
         inner join
             municipio as m
             on variante_uf.uf_chave = m.uf_chave
             and variante_uf.nome_chave = m.nome_chave
         union all
-        -- Variante e: o DF tem um município só.
+        -- O DF tem um município só: vale na própria variante, depois do nome.
         select
             variante_uf.id,
             variante_uf.origem,
             variante_uf.prioridade,
-            5 as variante,
-            m.cd_mun,
-            true as nome_ajustado
+            variante_uf.variante,
+            variante_uf.usou_de_para,
+            true as regra_df,
+            m.cd_mun
         from variante_uf
         inner join municipio as m on variante_uf.uf_chave = m.uf_chave
         where variante_uf.uf_chave = 'DF'
@@ -223,27 +243,33 @@ with
             ponto.id,
             'geo' as origem,
             1 as prioridade,
-            0 as variante,
-            municipio.cd_mun,
-            false as nome_ajustado
+            2 as variante,
+            false as usou_de_para,
+            false as regra_df,
+            municipio.cd_mun
         from ponto
         inner join municipio on ponto.cod_municipio_geo = municipio.cd_mun
         union all
-        select id, origem, prioridade, variante, cd_mun, nome_ajustado
+        select id, origem, prioridade, variante, usou_de_para, regra_df, cd_mun
         from endereco_casado
     ),
 
     escolhido as (
-        select distinct on (id) id, origem, cd_mun, nome_ajustado
+        select distinct
+            on (id)
+            id,
+            origem,
+            cd_mun,
+            variante <> 2 or usou_de_para or regra_df as nome_ajustado
         from candidato
-        order by id, prioridade, variante
+        order by id, prioridade, variante, usou_de_para, regra_df
     ),
 
     por_cadastro as (
         select distinct on (id) id, cd_mun
         from endereco_casado
         where origem = 'endereco_cadastro'
-        order by id, variante
+        order by id, variante, usou_de_para, regra_df
     )
 
 select
@@ -257,8 +283,6 @@ select
     ponto.cod_municipio_geo,
     ponto.en_municipio,
     ponto.en_estado,
-    cadastro.municipio as en_municipio_cadastro,
-    cadastro.estado as en_estado_cadastro,
     por_cadastro.cd_mun as cod_municipio_cadastro,
     escolhido.cd_mun as cod_municipio,
     municipio.nm_mun as nome_municipio_ibge,
@@ -269,5 +293,4 @@ select
 from ponto
 left join escolhido on ponto.id = escolhido.id
 left join municipio on escolhido.cd_mun = municipio.cd_mun
-left join cadastro on ponto.id = cadastro.id
 left join por_cadastro on ponto.id = por_cadastro.id
