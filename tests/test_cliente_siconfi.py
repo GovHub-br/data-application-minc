@@ -399,3 +399,44 @@ def test_limitador_espaca_as_requisicoes_sem_banco(
     # 1ª imediata; 2ª chega 0,2 s depois e espera 0,8 s; 3ª chega 1,05 s depois
     # da 1ª, mas a 2ª saiu às 101,0, então espera 0,95 s; 4ª já passou do prazo.
     assert esperas == pytest.approx([0.8, 0.95])
+
+
+# --- Limite de página por consulta -----------------------------------------
+
+
+def _cliente_que_anota(limites: list[str]) -> object:
+    """``SiconfiClient`` sem rede: responde uma página só e anota o ``limit``."""
+    import httpx
+
+    from cliente_siconfi import BASE_URL, SiconfiClient
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        limites.append(request.url.params["limit"])
+        return httpx.Response(
+            200, json={"items": [{"cod_ibge": 53}], "hasMore": False, "offset": 0}
+        )
+
+    cliente = SiconfiClient(page_limit=5000, rate_limit_interval_s=0)
+    cliente.client.close()
+    cliente.client = httpx.Client(
+        base_url=BASE_URL, transport=httpx.MockTransport(responder)
+    )
+    return cliente
+
+
+def test_page_limit_vale_so_para_a_consulta() -> None:
+    """Os entes vêm numa página só (``limit`` 6.000), sem mudar o limite das
+    outras consultas nem o ``request_hash`` da requisição."""
+    from cliente_siconfi import SiconfiClient, request_hash
+
+    limites: list[str] = []
+    cliente = _cliente_que_anota(limites)
+    assert isinstance(cliente, SiconfiClient)
+
+    (pagina,) = cliente.iter_pages("entes", {}, page_limit=6000)
+    list(cliente.iter_pages("rreo", {"id_ente": 53}))
+    cliente.close()
+
+    assert limites == ["6000", "5000"]
+    assert pagina.params == {}
+    assert request_hash("entes", pagina.params) == request_hash("entes", {})

@@ -100,6 +100,129 @@ def test_controle_e_preparado_uma_vez_antes_do_refresh(dags: dict[str, Any]) -> 
     assert "preparar_controle" in dag.get_task("refresh_reference_data").upstream_task_ids
 
 
+def test_referencia_recusada_vermelha_o_run_sem_travar_o_planejamento(
+    dags: dict[str, Any],
+) -> None:
+    """A conferência fica ao lado da cadeia: o planejamento segue com a
+    referência anterior, e só o run fica vermelho."""
+    dag = dags["siconfi_ingestion_dag"]
+    conferir = dag.get_task("conferir_referencias")
+    assert conferir.upstream_task_ids == {"refresh_reference_data"}
+    assert conferir.downstream_task_ids == {"falhar_se_algo_falhou"}
+    assert dag.get_task("plan_extrato").upstream_task_ids == {"refresh_reference_data"}
+
+
+class _ControleDeReferencia:
+    def __init__(self) -> None:
+        self.marcadas: list[tuple[str, str]] = []
+
+    def reference_due(self, endpoint: str, refresh_hours: int) -> bool:
+        return True
+
+    def mark_reference_refreshed(self, endpoint: str, prefixo: str, run_id: str) -> None:
+        self.marcadas.append((endpoint, prefixo))
+
+
+class _ClienteDeReferencia:
+    """Devolve as páginas dadas por endpoint e anota o ``page_limit`` pedido."""
+
+    def __init__(self, paginas: dict[str, list[list[dict[str, Any]]]]) -> None:
+        self.paginas = paginas
+        self.limites: dict[str, int | None] = {}
+
+    def iter_pages(
+        self, endpoint: str, params: dict[str, Any], page_limit: int | None = None
+    ) -> Iterator[Any]:
+        from cliente_siconfi import SiconfiPage
+
+        self.limites[endpoint] = page_limit
+        offset = 0
+        blocos = self.paginas[endpoint]
+        for i, items in enumerate(blocos):
+            yield SiconfiPage(
+                endpoint=endpoint,
+                params=params,
+                offset=offset,
+                items=items,
+                has_more=i < len(blocos) - 1,
+                headers={},
+                payload={"items": items, "hasMore": i < len(blocos) - 1},
+            )
+            offset += len(items)
+
+    def close(self) -> None:
+        pass
+
+
+@contextmanager
+def _raw_em_memoria() -> Iterator[dict[str, bytes]]:
+    import siconfi_storage
+
+    objetos: dict[str, bytes] = {}
+    lake = siconfi_storage.datalakehouse
+
+    def gravar(conteudo: bytes, key: str) -> str:
+        objetos[key] = conteudo
+        return key
+
+    with (
+        patch.object(lake, "gravar_bytes", gravar),
+        patch.object(lake, "ler_json", lambda key: json.loads(objetos[key])),
+        patch.object(
+            lake,
+            "listar_objetos",
+            lambda prefixo: [{"Key": k} for k in objetos if k.startswith(prefixo)],
+        ),
+        patch.object(lake, "apagar_objeto", lambda key: objetos.pop(key, None)),
+    ):
+        yield objetos
+
+
+def _refresh(paginas: dict[str, list[list[dict[str, Any]]]]) -> tuple[Any, ...]:
+    modulo = _modulo("siconfi_ingestion_dag")
+    controle = _ControleDeReferencia()
+    cliente = _ClienteDeReferencia(paginas)
+    config = {**modulo._DEFAULT_CONFIG, "reference_refresh_hours": 168}
+    with _raw_em_memoria(), patch.object(modulo, "_client", lambda config: cliente):
+        resultado = modulo._refresh_reference(
+            controle, config, "run-1", datetime(2026, 12, 9, tzinfo=timezone.utc)
+        )
+    return modulo, controle, cliente, resultado
+
+
+_ANEXOS = [[{"esfera": "M", "demonstrativo": "RREO", "anexo": "RREO-Anexo 03"}]]
+
+
+def test_refresh_conferido_marca_e_pede_os_entes_numa_pagina() -> None:
+    entes = [[{"cod_ibge": c} for c in (1, 53, 3550308)]]
+    modulo, controle, cliente, resultado = _refresh(
+        {"anexos-relatorios": _ANEXOS, "entes": entes}
+    )
+    assert resultado == {
+        "itens": {"anexos-relatorios": 1, "entes": 3},
+        "recusados": {},
+    }
+    assert [endpoint for endpoint, _ in controle.marcadas] == [
+        "anexos-relatorios",
+        "entes",
+    ]
+    assert cliente.limites == {"anexos-relatorios": None, "entes": 6000}
+    modulo._conferir_referencias(resultado)  # nada recusado: não falha
+
+
+def test_refresh_com_entes_repetidos_nao_marca_e_a_conferencia_falha() -> None:
+    """O refresh de 08/12/2026: a página 2 repetiu entes da página 1."""
+    entes = [[{"cod_ibge": c} for c in (1, 2, 3)], [{"cod_ibge": 2}]]
+    modulo, controle, _, resultado = _refresh(
+        {"anexos-relatorios": _ANEXOS, "entes": entes}
+    )
+    assert resultado["itens"]["entes"] == 4
+    assert set(resultado["recusados"]) == {"entes"}
+    assert [endpoint for endpoint, _ in controle.marcadas] == ["anexos-relatorios"]
+    with pytest.raises(AirflowFailException, match="entes: 1 cod_ibge repetidos"):
+        modulo._conferir_referencias(resultado)
+
+
 # ── conversão ────────────────────────────────────────────────────────────
 
 

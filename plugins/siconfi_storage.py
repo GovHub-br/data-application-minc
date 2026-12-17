@@ -282,6 +282,45 @@ def entity_ids_do_raw(prefixo: str | None) -> list[int]:
     return sorted(ids)
 
 
+def conferir_referencia(endpoint: str, prefixo: str) -> str | None:
+    """Motivo para recusar o refresh de ``endpoint`` gravado em ``prefixo``, ou
+    ``None`` quando ele pode valer como referência.
+
+    Lê o que foi gravado no raw, e não o que a API devolveu em memória: o raw
+    recebe toda resposta, e a conferência é na saída dele. Em 08/12/2026 a
+    página 2 de ``/entes`` repetiu 598 entes da página 1 (ordenação instável
+    da API ao paginar); o refresh valeu assim, a semana foi planejada com
+    5.000 entes e a ``silver_entes`` ficou com duplicados.
+
+    Toda referência é recusada sem item nenhum. Os entes, que o planejamento
+    lê e a ``silver_entes`` testa por ``cod_ibge``, também quando um item vem
+    sem ``cod_ibge`` ou um ``cod_ibge`` se repete. O ``/anexos-relatorios`` não
+    é conferido por repetição: a própria API manda itens idênticos (21 dos 168
+    em 09/12/2026, numa página só), ninguém o usa como chave, e recusá-lo
+    deixaria o refresh vencido para sempre.
+    """
+    itens = [item for key in raw_keys(endpoint, prefixo) for item in itens_do_raw(key)]
+    if not itens:
+        return f"nenhum item em {prefixo}"
+    if endpoint != "entes":
+        return None
+    codigos = [item.get("cod_ibge") for item in itens]
+    sem_codigo = sum(1 for codigo in codigos if codigo is None)
+    if sem_codigo:
+        return f"{sem_codigo} de {len(itens)} itens sem cod_ibge"
+    vezes: dict[Any, int] = {}
+    for codigo in codigos:
+        vezes[codigo] = vezes.get(codigo, 0) + 1
+    repetidos = sorted((c for c, n in vezes.items() if n > 1), key=str)
+    if repetidos:
+        exemplos = ", ".join(str(codigo) for codigo in repetidos[:5])
+        return (
+            f"{len(repetidos)} cod_ibge repetidos em {len(itens)} itens "
+            f"({len(vezes)} distintos); exemplos: {exemplos}"
+        )
+    return None
+
+
 # ── planejamento ─────────────────────────────────────────────────────────
 
 
