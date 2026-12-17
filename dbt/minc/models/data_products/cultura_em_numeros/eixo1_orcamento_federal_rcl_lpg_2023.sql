@@ -5,7 +5,8 @@
 --
 -- É eixo1_orcamento_federal_impacto_rcl com um ajuste: o empenho da Lei Paulo
 -- Gustavo de 2022 sai de 2022 e entra em 2023, o ano em que foi executado,
--- como na Figura 1.
+-- como na Figura 1. O numerador vem de lá já sem a Lei Aldir Blanc 1 (ver o
+-- cabeçalho daquele modelo), como na publicação.
 --
 -- DIFERENTE DO R: nas linhas 461 a 468 do gasto_federal.R, o valor da LPG de
 -- 2022 é calculado por linha com ifelse(ano == 2022, ..., 0). Na linha de 2023
@@ -14,7 +15,8 @@
 -- 1. Aqui ela entra em 2023. O de 2022 é igual ao do R.
 --
 -- Como em eixo1_orcamento_federal_impacto_rcl, o exercício sem RCL fica, com a
--- participação nula; hoje são os de 2018 em diante, 2022 e 2023 inclusive.
+-- participação nula; o teste eixo1_orcamento_federal_rcl_sem_lacuna acusa se
+-- algum ficar.
 --
 -- A LPG vem do rótulo categoria_origem da gold-base, onde a regra (UO 73117 a
 -- partir de 2022) mora. Se o rótulo mudar lá, lpg_2022 vira 0: o teste
