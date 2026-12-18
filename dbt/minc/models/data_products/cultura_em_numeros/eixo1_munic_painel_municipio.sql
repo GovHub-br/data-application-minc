@@ -14,6 +14,13 @@
 -- o município.
 with
 
+    -- UF e região vêm da dimensão de município. O nome continua o da edição de 2021,
+    -- que grafa alguns municípios diferente da lista do IBGE.
+    territorio as (
+        select cod_ibge::text as cod_municipio, cod_uf, sigla_uf, regiao
+        from {{ ref("int_ibge_ibge_sidra_siconfi") }}
+    ),
+
     munic_2021 as (
         select
             codmun::text as cod_municipio,
@@ -289,79 +296,6 @@ with
     final as (
         select
             *,
-            left(cod_municipio_oficial, 2) as cod_uf,
-            case
-                left(cod_municipio_oficial, 2)
-                when '11'
-                then 'RO'
-                when '12'
-                then 'AC'
-                when '13'
-                then 'AM'
-                when '14'
-                then 'RR'
-                when '15'
-                then 'PA'
-                when '16'
-                then 'AP'
-                when '17'
-                then 'TO'
-                when '21'
-                then 'MA'
-                when '22'
-                then 'PI'
-                when '23'
-                then 'CE'
-                when '24'
-                then 'RN'
-                when '25'
-                then 'PB'
-                when '26'
-                then 'PE'
-                when '27'
-                then 'AL'
-                when '28'
-                then 'SE'
-                when '29'
-                then 'BA'
-                when '31'
-                then 'MG'
-                when '32'
-                then 'ES'
-                when '33'
-                then 'RJ'
-                when '35'
-                then 'SP'
-                when '41'
-                then 'PR'
-                when '42'
-                then 'SC'
-                when '43'
-                then 'RS'
-                when '50'
-                then 'MS'
-                when '51'
-                then 'MT'
-                when '52'
-                then 'GO'
-                when '53'
-                then 'DF'
-                else 'Outro'
-            end as uf,
-            case
-                left(cod_municipio_oficial, 1)
-                when '1'
-                then 'Norte'
-                when '2'
-                then 'Nordeste'
-                when '3'
-                then 'Sudeste'
-                when '4'
-                then 'Sul'
-                when '5'
-                then 'Centro-Oeste'
-                else 'Sem Informação'
-            end as regiao,
             case
                 when gestor_idade_num < 30
                 then 'Até 29 anos'
@@ -403,9 +337,9 @@ with
 select
     cod_municipio_oficial as cod_municipio,
     municipio_oficial as municipio,
-    cod_uf,
-    uf,
-    regiao,
+    territorio.cod_uf,
+    territorio.sigla_uf as uf,
+    territorio.regiao,
     ano,
     populacao,
     tipo_orgao_gestor,
@@ -439,3 +373,4 @@ select
     cons_cap_nao_realiza,
     orcamento_perc_executado
 from final
+left join territorio on final.cod_municipio_oficial = territorio.cod_municipio
