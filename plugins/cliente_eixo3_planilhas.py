@@ -1,4 +1,6 @@
-"""Planilhas montadas pela equipe do Eixo 3 do Cultura em Números (issue #304).
+"""Planilhas montadas pela equipe do Eixo 3 do Cultura em Números.
+
+As premiações são da issue #304; a legislação, da #313.
 
 Duas bases do capítulo 3 só existem em planilha. O conteúdo é público, mas
 ninguém o publica pronto para baixar:
@@ -23,10 +25,12 @@ o servidor.
 traz todas as normas de 14 estados, e esta traz só as do tema, com as colunas de
 classificação da equipe. A ementa pode citar nome de pessoa: não vai para o log.
 
-**Premiações.** A aba ``premios`` tem uma linha por edital e só as colunas
-de ``PREMIACOES``. Coluna a mais faz a carga falhar antes de gravar qualquer coisa:
-a lista de premiados tem dado pessoal e não entra aqui. O valor tem de ser número
-na planilha, porque "10.000" em texto tanto pode ser dez mil como dez.
+**Premiações.** O arquivo tem só a aba ``premios``, com uma linha por edital e
+só as colunas de ``PREMIACOES``, todas preenchidas. Aba ou coluna a mais faz a
+carga falhar antes de gravar qualquer coisa, nem no raw: a lista de premiados tem
+dado pessoal e não entra aqui. O link do edital é o que permite conferir o valor
+depois. O valor tem de ser número na planilha, porque "10.000" em texto tanto pode
+ser dez mil como dez.
 """
 
 from __future__ import annotations
@@ -53,6 +57,8 @@ UFS = frozenset(
 _NA_ENTRADA = re.compile(r"versao=(\d{4}-\d{2}-\d{2})/[^/]+\.(xlsx|ods)", re.IGNORECASE)
 _ANO = re.compile(r"(19|20)\d{2}")
 _VALOR = re.compile(r"\d+(\.\d{1,2})?")
+_PREENCHIDO = re.compile(r".+", re.DOTALL)
+_LINK = re.compile(r"https?://\S+")
 
 Registro = dict[str, str | None]
 
@@ -75,14 +81,14 @@ class Arquivo:
 class Planilha:
     """O que se espera de cada planilha.
 
-    Com ``so_estas``, coluna fora de ``colunas`` e ``opcionais`` é recusada.
+    Com ``so_estas``, o arquivo só pode ter a aba ``aba``, e a aba só as
+    ``colunas``.
     """
 
     entidade: str
     aba: str
     colunas: tuple[str, ...]
     conferir: Callable[[list[Registro]], None]
-    opcionais: tuple[str, ...] = ()
     so_estas: bool = False
 
     @property
@@ -108,6 +114,12 @@ def _conferir_premiacoes(linhas: list[Registro]) -> None:
             f"valor_premio_individual que não é número nas linhas {fora}: use uma "
             "célula numérica, sem R$ nem ponto de milhar"
         )
+    if fora := _linhas_fora(linhas, "nome_premio", _PREENCHIDO):
+        raise PlanilhaInvalida(f"nome_premio vazio nas linhas {fora}")
+    if fora := _linhas_fora(linhas, "link_edital", _LINK):
+        raise PlanilhaInvalida(
+            f"link_edital vazio ou que não é endereço http(s) nas linhas {fora}"
+        )
     anos = [x["ano"] for x in linhas]
     if repetidos := sorted({str(a) for a in anos if anos.count(a) > 1}):
         raise PlanilhaInvalida(f"mais de um edital nos anos {repetidos}")
@@ -116,8 +128,9 @@ def _conferir_premiacoes(linhas: list[Registro]) -> None:
 LEGISLACAO = Planilha(
     "legislacao_planilha",
     "Normas",
-    # As colunas que os gráficos 3.24 a 3.28 e 3.34 do capítulo usam. As outras
-    # da aba também são carregadas.
+    # As colunas de classificação da equipe, sem as quais a planilha não serve
+    # para separar as normas por tema. As outras da aba também são carregadas. Se
+    # a legislação dos 13 estados vem desta planilha ou de coletores é a #313.
     (
         "esfera",
         "uf",
@@ -135,7 +148,6 @@ PREMIACOES = Planilha(
     "premios",
     ("ano", "nome_premio", "valor_premio_individual", "link_edital"),
     _conferir_premiacoes,
-    opcionais=("premiados",),
     so_estas=True,
 )
 PLANILHAS: dict[str, Planilha] = {p.entidade: p for p in (LEGISLACAO, PREMIACOES)}
@@ -187,7 +199,7 @@ def arquivo_da_entrada(
     return arquivos[0]
 
 
-def _linhas_da_aba(conteudo: bytes, aba: str) -> list[list[Any]]:
+def _linhas_da_aba(conteudo: bytes, aba: str, so_esta: bool) -> list[list[Any]]:
     from python_calamine import CalamineError, CalamineWorkbook
 
     try:
@@ -196,6 +208,12 @@ def _linhas_da_aba(conteudo: bytes, aba: str) -> list[list[Any]]:
         raise PlanilhaInvalida("o arquivo não abre como planilha") from erro
     if aba not in livro.sheet_names:
         raise PlanilhaInvalida(f"a planilha não tem a aba {aba}: {livro.sheet_names}")
+    if so_esta and (outras := [a for a in livro.sheet_names if a != aba]):
+        raise PlanilhaInvalida(
+            f"o arquivo só pode ter a aba {aba}; tem também {len(outras)} outra(s). "
+            "Dado de premiado não entra nesta carga, nem no raw: se for o caso, "
+            "apague o arquivo da pasta de entrada"
+        )
     linhas: list[list[Any]] = livro.get_sheet_by_name(aba).to_python(
         skip_empty_area=False
     )
@@ -215,7 +233,7 @@ def registros(conteudo: bytes, entidade: str, versao: str) -> tuple[list[Registr
     A contagem é feita nas células, antes da conversão, para a conferência da carga.
     """
     planilha = PLANILHAS[entidade]
-    linhas = _linhas_da_aba(conteudo, planilha.aba)
+    linhas = _linhas_da_aba(conteudo, planilha.aba, planilha.so_estas)
     if not linhas:
         raise PlanilhaInvalida(f"a aba {planilha.aba} está vazia")
     colunas = normalizar_colunas(linhas[0])
@@ -223,12 +241,13 @@ def registros(conteudo: bytes, entidade: str, versao: str) -> tuple[list[Registr
         raise PlanilhaInvalida(f"a aba {planilha.aba} não tem as colunas {faltam}")
     if reservadas := {COLUNA_VERSAO, COLUNA_LINHA} & set(colunas):
         raise PlanilhaInvalida(f"a planilha já tem as colunas {sorted(reservadas)}")
-    conhecidas = {*planilha.colunas, *planilha.opcionais}
-    if planilha.so_estas and (a_mais := [c for c in colunas if c not in conhecidas]):
+    if planilha.so_estas and (
+        a_mais := [c for c in colunas if c not in planilha.colunas]
+    ):
         raise PlanilhaInvalida(
-            f"a aba {planilha.aba} só pode ter as colunas {sorted(conhecidas)}; veio "
-            f"também {a_mais}. Dado de premiado não entra nesta carga: se for o caso, "
-            "apague o arquivo da pasta de entrada"
+            f"a aba {planilha.aba} só pode ter as colunas "
+            f"{sorted(planilha.colunas)}; veio também {a_mais}. Dado de premiado "
+            "não entra nesta carga: se for o caso, apague o arquivo da pasta de entrada"
         )
     preenchidas = sum(
         any(texto_da_celula(celula) is not None for celula in linha)

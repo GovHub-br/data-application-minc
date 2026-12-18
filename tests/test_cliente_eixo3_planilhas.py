@@ -18,11 +18,13 @@ _CABECALHO_PRE = ["ano", "nome_premio", "valor_premio_individual", "link_edital"
 _EDITAL = [2023, "Prêmio A", 30000, "https://exemplo.gov.br/edital"]
 
 
-def _xlsx(aba: str, *linhas: list[Any]) -> bytes:
+def _xlsx(aba: str, *linhas: list[Any], outra_aba: str | None = None) -> bytes:
     livro = openpyxl.Workbook()
     livro.active.title = aba
     for linha in linhas:
         livro.active.append(linha)
+    if outra_aba:
+        livro.create_sheet(outra_aba).append(["nome", "cpf"])
     saida = io.BytesIO()
     livro.save(saida)
     return saida.getvalue()
@@ -107,6 +109,47 @@ def test_premiacoes_aceita_so_as_colunas_do_edital() -> None:
     com_nome = _xlsx("premios", [*_CABECALHO_PRE, "CPF"], [*_EDITAL, "0"])
     with pytest.raises(eixo3.PlanilhaInvalida, match="cpf.*não entra nesta carga"):
         eixo3.registros(com_nome, _PRE, "v")
+
+
+def test_premiacoes_recusa_coluna_premiados_com_texto() -> None:
+    lista = _xlsx(
+        "premios", [*_CABECALHO_PRE, "premiados"], [*_EDITAL, "Fulana - 000.000.000-00"]
+    )
+    with pytest.raises(eixo3.PlanilhaInvalida, match="premiados") as erro:
+        eixo3.registros(lista, _PRE, "v")
+    assert "Fulana" not in str(erro.value)
+
+
+def test_premiacoes_recusa_arquivo_com_outra_aba() -> None:
+    outra = _xlsx("premios", _CABECALHO_PRE, _EDITAL, outra_aba="Premiados")
+    with pytest.raises(eixo3.PlanilhaInvalida, match="só pode ter a aba") as erro:
+        eixo3.registros(outra, _PRE, "v")
+    assert "Premiados" not in str(erro.value)
+    # A legislação não tem essa trava: a planilha da equipe tem outras abas.
+    linhas, _ = eixo3.registros(
+        _xlsx(
+            "Normas", list(eixo3.LEGISLACAO.colunas), [None, None, 2022], outra_aba="X"
+        ),
+        _LEG,
+        "v",
+    )
+    assert linhas[0]["ano"] == "2022"
+
+
+@pytest.mark.parametrize(
+    ("nome", "link", "erro"),
+    [
+        (None, "https://exemplo.gov.br", "nome_premio vazio nas linhas 2"),
+        ("Prêmio A", None, "link_edital vazio"),
+        ("Prêmio A", "exemplo.gov.br", "não é endereço"),
+    ],
+)
+def test_premiacoes_exige_nome_e_link(
+    nome: str | None, link: str | None, erro: str
+) -> None:
+    linha = [2023, nome, 30000, link]
+    with pytest.raises(eixo3.PlanilhaInvalida, match=erro):
+        eixo3.registros(_xlsx("premios", _CABECALHO_PRE, linha), _PRE, "v")
 
 
 def test_coluna_vazia_que_sobra_no_excel_nao_conta() -> None:

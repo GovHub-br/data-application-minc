@@ -1,4 +1,6 @@
-"""Planilhas da equipe do Eixo 3 do Cultura em Números para ``seeds`` (issue #304).
+"""Planilhas da equipe do Eixo 3 do Cultura em Números para ``seeds``.
+
+As premiações são da issue #304; a legislação, da #313.
 
 Legislação sobre patrimônio e memória e valor dos prêmios de culturas populares. O
 que cada planilha tem, e por que não há de onde baixá-las, está em
