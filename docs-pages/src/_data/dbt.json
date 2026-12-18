@@ -1964,15 +1964,15 @@
         },
         {
           "nome": "sigla_uf",
-          "descricao": "Sigla da UF."
+          "descricao": "Sigla da UF, da dimensão de município (int_ibge_ibge_sidra_siconfi)."
         },
         {
           "nome": "nome_uf",
-          "descricao": "Nome da UF."
+          "descricao": "Nome da UF, da dimensão de município."
         },
         {
           "nome": "regiao",
-          "descricao": "Grande região."
+          "descricao": "Grande região, da dimensão de município."
         },
         {
           "nome": "ano",
@@ -2056,7 +2056,7 @@
         }
       ],
       "colunas_descritas": 24,
-      "testes": 17,
+      "testes": 20,
       "tags": [
         "cultura_em_numeros",
         "eixo1",
@@ -2065,6 +2065,7 @@
       ],
       "materializacao": "",
       "depende_de": [
+        "int_ibge_ibge_sidra_siconfi",
         "silver_estadic_2012_conselhos_e_fundos",
         "silver_estadic_2018_cultura",
         "silver_estadic_2021_cultura",
@@ -2079,7 +2080,7 @@
         "silver_estadic_cultura_2014_recursos_humanos"
       ],
       "sources": [],
-      "linhas_sql": 476
+      "linhas_sql": 353
     },
     {
       "nome": "eixo1_estadic_paridade_conselho",
@@ -2633,15 +2634,15 @@
         },
         {
           "nome": "cod_uf",
-          "descricao": "Os 2 primeiros dígitos do código do município."
+          "descricao": "Código da UF, da dimensão de município (int_ibge_ibge_sidra_siconfi)."
         },
         {
           "nome": "uf",
-          "descricao": "Sigla da UF, pelo código."
+          "descricao": "Sigla da UF, da dimensão de município."
         },
         {
           "nome": "regiao",
-          "descricao": "Grande região, pelo primeiro dígito do código."
+          "descricao": "Grande região, da dimensão de município."
         },
         {
           "nome": "ano",
@@ -2773,7 +2774,7 @@
         }
       ],
       "colunas_descritas": 37,
-      "testes": 14,
+      "testes": 17,
       "tags": [
         "cultura_em_numeros",
         "eixo1",
@@ -2782,6 +2783,7 @@
       ],
       "materializacao": "",
       "depende_de": [
+        "int_ibge_ibge_sidra_siconfi",
         "silver_munic_2018_cultura",
         "silver_munic_2021_cultura",
         "silver_munic_cultura_2006_conselhos_municipais",
@@ -2800,7 +2802,7 @@
         "silver_munic_cultura_2014_recursos_humanos"
       ],
       "sources": [],
-      "linhas_sql": 442
+      "linhas_sql": 377
     },
     {
       "nome": "eixo1_munic_paridade_conselho",
@@ -4048,6 +4050,217 @@
       ],
       "sources": [],
       "linhas_sql": 63
+    },
+    {
+      "nome": "eixo1_recursos_proprios_ente_ano",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_recursos_proprios_ente_ano.sql",
+      "descricao": "Camada Gold / Eixo 1, frente recursos próprios. Por ente e exercício, a despesa em cultura por origem do recurso e o repasse federal da PNAB e da LPG, lado a lado. É insumo: o cálculo de recursos próprios, médias e indicadores ficam com quem analisa.\nGRÃO: uma linha por (cod_ibge, exercicio). UNIVERSO: todo município de int_ibge_sidra_siconfi (Brasília incluída) e todo estado e DF de silver_entes (esfera 'E' e 'D'), em todo exercício de eixo1_orcamento_empenho_cultura, com ou sem despesa e repasse (0 quando não há). O DF vem separado: DF estado (53), com o empenho da MSC e os planos dos programas estaduais; DF município (5300108), com a LAB 1 municipal do DF e os planos do DF nos programas municipais.\nDESPESA: eixo1_orcamento_empenho_cultura (função 13, e a LAB), uma coluna por origem, em reais correntes e do ano-base do IPCA. A origem 'proprio' é a fonte do recurso na MSC, o que não é repasse nem emenda; não é o cálculo de recursos próprios. Empenho sem cod_ibge na gold-base não entra (o teste eixo1_recursos_proprios_ente_ano_despesa_inteira confere que todo o resto entra).\nREPASSE: os planos com conta_como_adesao de eixo1_recursos_proprios_plano_acao, somados por ente no exercício atribuído. LPG em 2023, PNAB Ciclo 1 em 2024, Ciclo 2 em 2025.\nPOPULAÇÃO: Censo 2022; no estado, a soma dos municípios da UF (no DF, Brasília). Porte só no município, pelas faixas da PNAS.",
+      "colunas": [
+        {
+          "nome": "esfera_eixo1",
+          "descricao": "'estadual' (estados e DF estado) ou 'municipal' (municípios e Brasília)."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente; 2 dígitos no estado, 7 no município."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente no SICONFI."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Região por extenso."
+        },
+        {
+          "nome": "exercicio",
+          "descricao": "Ano do exercício."
+        },
+        {
+          "nome": "populacao_censo_2022",
+          "descricao": "População do Censo 2022; no estado, a soma dos municípios da UF."
+        },
+        {
+          "nome": "porte",
+          "descricao": "Porte do município pelas faixas da PNAS. Nulo no estado."
+        },
+        {
+          "nome": "despesa_proprio_nominal",
+          "descricao": "Empenho em cultura de fonte própria do ente (origem 'proprio'), em reais correntes."
+        },
+        {
+          "nome": "despesa_emenda_nominal",
+          "descricao": "Empenho em cultura de emendas parlamentares, em reais correntes."
+        },
+        {
+          "nome": "despesa_lab_nominal",
+          "descricao": "Empenho em cultura da Lei Aldir Blanc 1, em reais correntes."
+        },
+        {
+          "nome": "despesa_lpg_nominal",
+          "descricao": "Empenho em cultura da Lei Paulo Gustavo, em reais correntes."
+        },
+        {
+          "nome": "despesa_pnab_nominal",
+          "descricao": "Empenho em cultura da PNAB, em reais correntes."
+        },
+        {
+          "nome": "despesa_total_nominal",
+          "descricao": "Empenho em cultura, todas as origens, em reais correntes."
+        },
+        {
+          "nome": "despesa_proprio_real",
+          "descricao": "Como despesa_proprio_nominal, em reais do ano-base do IPCA (2024)."
+        },
+        {
+          "nome": "despesa_emenda_real",
+          "descricao": "Como despesa_emenda_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_lab_real",
+          "descricao": "Como despesa_lab_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_lpg_real",
+          "descricao": "Como despesa_lpg_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_pnab_real",
+          "descricao": "Como despesa_pnab_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "despesa_total_real",
+          "descricao": "Como despesa_total_nominal, em reais do ano-base do IPCA."
+        },
+        {
+          "nome": "repasse_pnab_bruto",
+          "descricao": "Soma dos planos aderidos da PNAB atribuídos ao exercício, valor bruto."
+        },
+        {
+          "nome": "repasse_pnab_anualizado",
+          "descricao": "Como repasse_pnab_bruto, com o Ciclo 2 anualizado."
+        },
+        {
+          "nome": "repasse_lpg",
+          "descricao": "Soma dos planos aderidos da LPG atribuídos ao exercício (2023)."
+        }
+      ],
+      "colunas_descritas": 23,
+      "testes": 4,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo1",
+        "gold",
+        "recursos_proprios"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "eixo1_orcamento_empenho_cultura",
+        "eixo1_recursos_proprios_plano_acao",
+        "int_ibge_sidra_siconfi",
+        "silver_entes"
+      ],
+      "sources": [],
+      "linhas_sql": 139
+    },
+    {
+      "nome": "eixo1_recursos_proprios_plano_acao",
+      "dominio": "cultura_em_numeros",
+      "camada": "gold",
+      "meta": null,
+      "caminho": "dbt/minc/models/data_products/cultura_em_numeros/eixo1_recursos_proprios_plano_acao.sql",
+      "descricao": "Camada Gold / Eixo 1, frente recursos próprios. Os planos de ação da PNAB (Ciclos 1 e 2) e da LPG no Fundo a Fundo do TransfereGov, um por linha, com todas as situações, para quem analisa poder testar outro critério de adesão.\nGRÃO: uma linha por plano de ação (id_plano_acao). UNIVERSO: os planos de int_siconfi_transferegov nos programas 30882120230008, 30882120230009 e 30882120230010 (PNAB Ciclo 1), 30882120250004 e 30882120250005 (PNAB Ciclo 2) e 30882120230006 e 30882120230007 (LPG).\nA REGRA: conta_como_adesao é toda situação exceto 'REJEITADO' e 'EM_ELABORACAO'. O exercício atribuído é 2024 no Ciclo 1, 2025 no Ciclo 2 e 2023 na LPG. O valor anualizado só muda no Ciclo 2, plurianual: cada plano é multiplicado pelo fator que leva a soma dos planos aderidos do ciclo à var eixo1_recursos_proprios_pnab_ciclo2_total (padrão R$ 3 bilhões). As regras são as da análise em Python (analise_proprios_pnab.py, repositório cultura-em-numeros-eixo-1, branch analises-recursos-proprios).\nO DF: a esfera vem do programa. O DF num programa estadual é o DF estado (53); num programa municipal, onde o TransfereGov o marca como 'ESTADO', é o DF município, Brasília (5300108). cod_ibge_transferegov e tipo_ente guardam o que veio da origem.\nCONFERÊNCIA (15/12/2026, no banco, contra a planilha de adesão da PNAB da análise): com conta_como_adesao, Ciclo 1 dá 27 estados e R$ 1,510 bi, e 5.398 municípios e R$ 1,490 bi; Ciclo 2 dá 27 estados e R$ 4,800 bi, e 5.568 municípios e R$ 5,999 bi. Iguais. Os R$ 0,113 bi a mais nos municípios do Ciclo 2, sem o filtro, são 182 planos rejeitados.\nvalor_recursos_proprios_plano_acao, que o plano de ação tem, não entra: vem zerado em todos os planos da PNAB.",
+      "colunas": [
+        {
+          "nome": "id_plano_acao",
+          "descricao": "Identificador do plano de ação no TransfereGov. Chave do modelo."
+        },
+        {
+          "nome": "politica",
+          "descricao": "'PNAB Ciclo 1', 'PNAB Ciclo 2' ou 'LPG', pelo programa."
+        },
+        {
+          "nome": "codigo_programa",
+          "descricao": "Código do programa no TransfereGov."
+        },
+        {
+          "nome": "nome_programa",
+          "descricao": "Nome do programa no TransfereGov."
+        },
+        {
+          "nome": "esfera_eixo1",
+          "descricao": "'estadual' ou 'municipal', pelo programa, não pelo ente."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do ente: 2 dígitos no estado, 7 no município. O DF num programa municipal vira Brasília (5300108)."
+        },
+        {
+          "nome": "ente",
+          "descricao": "Nome do ente no SICONFI; 'Brasília' no DF município."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Região por extenso."
+        },
+        {
+          "nome": "cod_ibge_transferegov",
+          "descricao": "Código IBGE do ente como veio do TransfereGov (53 no DF, nas duas esferas)."
+        },
+        {
+          "nome": "tipo_ente",
+          "descricao": "Tipo do ente como veio do TransfereGov ('ESTADO' ou 'MUNICIPIO')."
+        },
+        {
+          "nome": "exercicio_atribuido",
+          "descricao": "Exercício a que o plano é atribuído (Ciclo 1 2024, Ciclo 2 2025, LPG 2023)."
+        },
+        {
+          "nome": "situacao_plano_acao",
+          "descricao": "Situação do plano no TransfereGov."
+        },
+        {
+          "nome": "conta_como_adesao",
+          "descricao": "Verdadeiro em toda situação exceto 'REJEITADO' e 'EM_ELABORACAO'."
+        },
+        {
+          "nome": "valor_plano",
+          "descricao": "Valor total do plano de ação, em reais correntes (o bruto)."
+        },
+        {
+          "nome": "fator_anualizacao",
+          "descricao": "Fator do Ciclo 2: o total anual da var dividido pela soma dos planos aderidos do ciclo. 1 fora do Ciclo 2."
+        },
+        {
+          "nome": "valor_plano_anualizado",
+          "descricao": "valor_plano vezes fator_anualizacao."
+        }
+      ],
+      "colunas_descritas": 17,
+      "testes": 5,
+      "tags": [
+        "cultura_em_numeros",
+        "eixo1",
+        "gold",
+        "recursos_proprios"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "int_siconfi_transferegov"
+      ],
+      "sources": [],
+      "linhas_sql": 120
     },
     {
       "nome": "eixo1_snc_adesao_idh",
@@ -19435,6 +19648,61 @@
       "linhas_sql": 29
     },
     {
+      "nome": "int_ancine_ibge",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_ancine_ibge.sql",
+      "descricao": "Camada Intermediate — as salas de exibição da Ancine (silver_salas_exibicao) com o código IBGE do município do complexo (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio).\n\nCruza as duas fontes e não decide nada: sala fechada, NÃO ENCONTRADA e itinerante entram, e qual situação conta como em funcionamento fica na Gold. É ponte: a Gold junta com silver_salas_exibicao por linha para o resto das colunas. Sala sem par fica com cod_ibge nulo e casamento 'sem_par'.\n\nGRÃO: uma linha por sala de silver_salas_exibicao (linha).",
+      "colunas": [
+        {
+          "nome": "linha",
+          "descricao": "Número da linha da sala no arquivo, chave da sala na versão de silver_salas_exibicao (registro_sala vem vazio nas NÃO ENCONTRADA)."
+        },
+        {
+          "nome": "registro_sala",
+          "descricao": "Registro da sala na Ancine. Nulo nas salas NÃO ENCONTRADA."
+        },
+        {
+          "nome": "registro_complexo",
+          "descricao": "Registro do complexo na Ancine."
+        },
+        {
+          "nome": "uf_complexo",
+          "descricao": "UF do complexo como a Ancine escreve, para auditar o casamento."
+        },
+        {
+          "nome": "municipio_complexo",
+          "descricao": "Município do complexo como a Ancine escreve, em maiúsculas, para auditar o casamento."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun. Nulo quando casamento é 'sem_par'."
+        },
+        {
+          "nome": "nm_mun_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        },
+        {
+          "nome": "casamento",
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'correcao' (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio sem município)."
+        }
+      ],
+      "colunas_descritas": 8,
+      "testes": 6,
+      "tags": [
+        "ancine",
+        "ibge",
+        "intermediate"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_salas_exibicao"
+      ],
+      "sources": [],
+      "linhas_sql": 89
+    },
+    {
       "nome": "int_bacen_bbagil_siconfi",
       "dominio": "intermediate",
       "camada": "intermediate",
@@ -19547,7 +19815,7 @@
       "camada": "intermediate",
       "meta": null,
       "caminho": "dbt/minc/models/intermediate/int_dados_cultura_ibge.sql",
-      "descricao": "Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com o código IBGE do município (silver_areas_territoriais_mun), casado pelo nome sem acento e caixa e pela sigla da UF.\n\nCruza as duas fontes e não decide nada: qual versão do arquivo vale e a contagem por município ficam na Gold. Nome repetido na mesma UF no IBGE não casa, para não multiplicar linhas. As grafias do SNBP que não casam pelo nome estão num de-para no modelo (origem_municipio 'alias'); na versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município. Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null falha até ela entrar no de-para.\n\nGRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.",
+      "descricao": "Camada Intermediate — as bibliotecas do SNBP (silver_snbp_bibliotecas) com o código IBGE do município (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio, a regra única de casamento por nome, #296).\n\nCruza as duas fontes e não decide nada: qual versão do arquivo vale e a contagem por município ficam na Gold. A chave é única por UF no IBGE (teste singular ibge_territorial_chave_municipio_unica_por_uf), então o join não multiplica linhas. As grafias do SNBP que não casam pelo nome estão num de-para de chave para chave no modelo (origem_municipio 'alias'); na versão de 03/07/2026, 6 das 4.691 bibliotecas, e nenhuma sem município. Grafia nova sem casar fica com cod_municipio nulo, e o teste not_null falha até ela entrar no de-para.\n\nGRÃO: uma linha por biblioteca e versão de silver_snbp_bibliotecas.",
       "colunas": [
         {
           "nome": "regiao",
@@ -19587,7 +19855,7 @@
         },
         {
           "nome": "origem_municipio",
-          "descricao": "Como o município casou: 'nome' (nome sem acento e caixa e UF), 'alias' (de-para de grafia no modelo) ou 'sem_municipio'."
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'alias' (de-para de grafia no modelo) ou 'sem_municipio'."
         },
         {
           "nome": "cod_municipio",
@@ -19608,11 +19876,119 @@
       ],
       "materializacao": "",
       "depende_de": [
-        "silver_areas_territoriais_mun",
         "silver_snbp_bibliotecas"
       ],
       "sources": [],
-      "linhas_sql": 94
+      "linhas_sql": 98
+    },
+    {
+      "nome": "int_ibge_ibge_sidra_siconfi",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_ibge_ibge_sidra_siconfi.sql",
+      "descricao": "Camada Intermediate — a dimensão de município, para qualquer produto que precise de UF, região, capital ou população. É o único lugar que diz de que UF e região é um município (ADR 0010, regra 6; issue #164).\n\nUNIVERSO: os municípios da lista do IBGE (silver_areas_territoriais_mun), com Brasília e Fernando de Noronha, sem as duas áreas das lagoas do RS. São 5.571 em 16/12/2026.\n\nPARA LIGAR: pelo cod_ibge, de 7 dígitos. Fonte que só traz 6 liga pelo raiz_6_digitos. Fonte que só traz o nome casa antes pela macro chave_municipio.\n\nO QUE FICA NULO, porque a fonte não tem: a população de Boa Esperança do Norte (MT), instalado depois do Censo, e a capital de Fernando de Noronha (PE), distrito estadual que não está no SICONFI. A soma da população dá 203.080.756, o total do Censo 2022. O porte é regra e fica na Gold (macro eixo1_porte_pnas).\n\nDIFERE DA int_ibge_sidra_siconfi NA BASE: aquela parte dos 5.570 entes do SICONFI e traz a população que eles informam; esta parte da lista do IBGE.\n\nGRÃO: uma linha por município (cod_ibge).",
+      "colunas": [
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do município, 7 dígitos."
+        },
+        {
+          "nome": "municipio",
+          "descricao": "Nome oficial do município na lista do IBGE."
+        },
+        {
+          "nome": "sigla_uf",
+          "descricao": "Sigla da UF."
+        },
+        {
+          "nome": "nome_uf",
+          "descricao": "Nome da UF por extenso."
+        },
+        {
+          "nome": "capital",
+          "descricao": "Se o município é capital de UF, com Brasília, pelo cadastro do SICONFI. Nulo para o município que não está nele (Fernando de Noronha)."
+        },
+        {
+          "nome": "populacao_censo_2022",
+          "descricao": "População residente no Censo 2022 (SIDRA 4709, variável 93). Nula para município sem linha no Censo."
+        },
+        {
+          "nome": "cod_uf",
+          "descricao": "Código IBGE da UF, 2 dígitos."
+        },
+        {
+          "nome": "raiz_6_digitos",
+          "descricao": "O código sem o dígito verificador, para ligar a fonte que só traz 6 dígitos."
+        },
+        {
+          "nome": "regiao",
+          "descricao": "Grande região por extenso, pelo primeiro dígito do código."
+        }
+      ],
+      "colunas_descritas": 9,
+      "testes": 10,
+      "tags": [
+        "ibge",
+        "ibge_sidra",
+        "intermediate",
+        "siconfi"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_areas_territoriais_mun",
+        "silver_entes",
+        "silver_resultados"
+      ],
+      "sources": [],
+      "linhas_sql": 67
+    },
+    {
+      "nome": "int_ibge_ibram",
+      "dominio": "intermediate",
+      "camada": "intermediate",
+      "meta": null,
+      "caminho": "dbt/minc/models/intermediate/int_ibge_ibram.sql",
+      "descricao": "Camada Intermediate — os museus do Cadastro Nacional de Museus do Ibram (silver_cadastro_museus) com o código IBGE do município (silver_areas_territoriais_mun, sem as áreas das lagoas do RS), casado pela UF e pelo nome normalizado (macro chave_municipio).\n\nCruza as duas fontes e não decide nada: museu fechado entra, e qual situação conta fica na Gold. É ponte: a Gold junta com silver_cadastro_museus por item_id para o resto das colunas, e as de contato não passam por aqui. Museu sem par fica com cod_ibge nulo e casamento 'sem_par'; os de 10/12/2026 são erro na origem, listados no modelo.\n\nGRÃO: uma linha por museu de silver_cadastro_museus (item_id).",
+      "colunas": [
+        {
+          "nome": "item_id",
+          "descricao": "Id do item no Tainacan, chave de silver_cadastro_museus."
+        },
+        {
+          "nome": "uf",
+          "descricao": "Sigla da UF como o cadastro escreve, para auditar o casamento."
+        },
+        {
+          "nome": "municipio",
+          "descricao": "Município como o cadastro escreve, para auditar o casamento."
+        },
+        {
+          "nome": "cod_ibge",
+          "descricao": "Código IBGE do município, 7 dígitos, de silver_areas_territoriais_mun. Nulo quando casamento é 'sem_par'."
+        },
+        {
+          "nome": "nm_mun_ibge",
+          "descricao": "Nome oficial do município em silver_areas_territoriais_mun."
+        },
+        {
+          "nome": "casamento",
+          "descricao": "Como o município casou: 'nome' (UF e nome normalizado), 'correcao' (grafia corrigida à mão no modelo) ou 'sem_par' (não casou, ou veio sem município)."
+        }
+      ],
+      "colunas_descritas": 6,
+      "testes": 6,
+      "tags": [
+        "ibge",
+        "ibram",
+        "intermediate"
+      ],
+      "materializacao": "",
+      "depende_de": [
+        "silver_cadastro_museus"
+      ],
+      "sources": [],
+      "linhas_sql": 90
     },
     {
       "nome": "int_ibge_sidra_siconfi",
@@ -75389,6 +75765,369 @@
       "linhas_sql": 5
     },
     {
+      "nome": "silver_legislacao_detalhe",
+      "dominio": "senado",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/senado/silver_legislacao_detalhe.sql",
+      "descricao": "Camada Silver — o detalhe de cada norma federal (identificação, ementa, observação), tipado. Lida de bronze_legislacao_detalhe, só do detalhe registrado de buscado_em mais recente de cada norma (silver_senado_arquivos). Cada norma é baixada uma vez, então as alterações que ela sofrer depois não aparecem.\nGRÃO: uma linha por norma (id).\nPARA QUE SERVE: dá a URL da norma no normas.leg.br e a observação. As publicações, as alterações, a indexação e a classe temática de cada norma estão em silver_legislacao_detalhe_secoes, ligadas por id. Pode haver norma que não está mais na listagem mais recente; para ficar só com as listadas, ligue com silver_legislacao_lista pelo id.",
+      "colunas": [
+        {
+          "nome": "id",
+          "descricao": "Código da norma no Senado."
+        },
+        {
+          "nome": "tipo",
+          "descricao": "Sigla do tipo da norma (LEI-n, LCP, DEC-n, DEC-sn)."
+        },
+        {
+          "nome": "descricao",
+          "descricao": "Nome do tipo da norma."
+        },
+        {
+          "nome": "numero",
+          "descricao": "Número da norma, como o Senado escreve. Nulo nos decretos sem número."
+        },
+        {
+          "nome": "norma",
+          "descricao": "Identificador da norma (tipo-número-data)."
+        },
+        {
+          "nome": "norma_nome",
+          "descricao": "Nome da norma por extenso."
+        },
+        {
+          "nome": "data_assinatura",
+          "descricao": "Data de assinatura. dd/mm/aaaa na origem; data que não existe fica nula."
+        },
+        {
+          "nome": "apelido",
+          "descricao": "Apelidos da norma, separados por vírgula."
+        },
+        {
+          "nome": "url_documento",
+          "descricao": "Link da norma no normas.leg.br (LexML)."
+        },
+        {
+          "nome": "sequencia",
+          "descricao": "Sequencial da assinatura na data, nos decretos sem número."
+        },
+        {
+          "nome": "situacao",
+          "descricao": "Código de situação da norma (identificacao.situacao), sem documentação na API. Em 07/12/2026 só aparecia \"R\", em 12.634 das 40.199 normas. A coluna é criada pela carga; nula se não existir na origem."
+        },
+        {
+          "nome": "complemento",
+          "descricao": "Complemento da identificação, quando a API o manda (o mesmo campo da listagem). A coluna é criada pela carga; nula se não existir na origem."
+        },
+        {
+          "nome": "lista",
+          "descricao": "Campo lista do detalhe, sem documentação na API: um termo curto citado na norma (sigla, evento ou nome, como \"ECO-92\"), em 1.247 decretos de 1988 a 1998 em 07/12/2026. A coluna é criada pela carga; nula se não existir na origem."
+        },
+        {
+          "nome": "ementa",
+          "descricao": "Ementa da norma."
+        },
+        {
+          "nome": "observacao",
+          "descricao": "Observação do Senado (autoria, projeto de origem). Quase sempre vazia."
+        },
+        {
+          "nome": "data_atualizacao",
+          "descricao": "Quando o Senado atualizou o registro da norma (dataAtualizacao na API), se a API a manda. A coluna é criada pela carga; nula se não existir na origem."
+        },
+        {
+          "nome": "tipo_listagem",
+          "descricao": "Tipo da listagem de onde a norma veio (LEI, LCP ou DEC)."
+        },
+        {
+          "nome": "ano_listagem",
+          "descricao": "Ano da listagem de onde a norma veio."
+        },
+        {
+          "nome": "_arquivo",
+          "descricao": "Key no raw do detalhe que vale para a norma."
+        },
+        {
+          "nome": "buscado_em",
+          "descricao": "Quando o detalhe foi buscado na API."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da senado_legislacao_dag que buscou o detalhe."
+        }
+      ],
+      "colunas_descritas": 21,
+      "testes": 5,
+      "tags": [
+        "senado",
+        "silver"
+      ],
+      "materializacao": "table",
+      "depende_de": [
+        "bronze_legislacao_detalhe",
+        "silver_senado_arquivos"
+      ],
+      "sources": [],
+      "linhas_sql": 92
+    },
+    {
+      "nome": "silver_legislacao_detalhe_secoes",
+      "dominio": "senado",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/senado/silver_legislacao_detalhe_secoes.sql",
+      "descricao": "Camada Silver — os elementos das seções do detalhe de cada norma, tipados: publicacoes, vides (normas posteriores que alteram, regulamentam ou revogam a norma), edivs (normas anteriores relacionadas), disps (dispositivos), catalogo e indexacao (frases de indexação) e classes (classe temática do Senado). Lida de bronze_legislacao_detalhe_secoes, só do detalhe que vale em silver_legislacao_detalhe.\nGRÃO: uma linha por elemento de seção (id, secao, _item). Seção vazia não tem linha.\nPARA QUE SERVE: a indexação e a classe temática servem para triar as normas por tema; a publicação original (publicacao_tipo = 'PUB') dá a data e o diário; vides e edivs ligam a norma às que a alteram e às que ela altera. O texto das frases e da classe está em valor_texto; o elemento em JSON, em valor_json, e os campos que o Eixo 3 usa estão abertos em colunas, nulas fora das suas seções. Muitas normas vêm sem classe temática: a ausência da classe não quer dizer que a norma não trata de cultura.",
+      "colunas": [
+        {
+          "nome": "id",
+          "descricao": "Código da norma no Senado."
+        },
+        {
+          "nome": "secao",
+          "descricao": "publicacoes, vides, edivs, disps, catalogo, indexacao ou classes."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição do elemento na seção, a partir de 1."
+        },
+        {
+          "nome": "valor_texto",
+          "descricao": "O elemento quando é texto (as frases de catalogo e indexacao, a classe temática), aparado. Nulo quando o elemento é JSON."
+        },
+        {
+          "nome": "valor_json",
+          "descricao": "O elemento quando é objeto (publicacoes, vides, edivs, disps), como jsonb. Nulo quando o elemento é texto."
+        },
+        {
+          "nome": "publicacao_tipo",
+          "descricao": "Só em publicacoes: o tipo da publicação. PUB é a publicação original; RET retificação, REP republicação, ANX anexo, entre outros."
+        },
+        {
+          "nome": "publicacao_data",
+          "descricao": "Só em publicacoes: a data da publicação."
+        },
+        {
+          "nome": "publicacao_fonte",
+          "descricao": "Só em publicacoes: onde foi publicada (o diário e a data), como o Senado escreve."
+        },
+        {
+          "nome": "norma_relacionada_id",
+          "descricao": "Só em vides e edivs: o código da norma relacionada (a posterior, nas vides; a anterior, nas edivs). A chave muda de caixa entre as duas seções (codnormaposterior nas vides, codnormaAnterior nas edivs) e o ->> do jsonb diferencia maiúsculas: se a API mudar a chave, a coluna fica nula sem erro. O not_null abaixo, só nessas seções, avisa. Em 09/12/2026, preenchida em 100% das vides (47.050) e das edivs (147.486)."
+        },
+        {
+          "nome": "norma_relacionada_nome",
+          "descricao": "Só em vides e edivs: o nome da norma relacionada por extenso."
+        },
+        {
+          "nome": "norma_relacionada_data_assinatura",
+          "descricao": "Só em vides e edivs: a data de assinatura da norma relacionada."
+        },
+        {
+          "nome": "comentario",
+          "descricao": "Só em vides e edivs: a relação entre as normas, como o Senado a descreve (\"Declaração de Alteração Provisória\", \"Declaração de Regulamentação Permanente de Norma\"...)."
+        },
+        {
+          "nome": "_arquivo",
+          "descricao": "Key no raw do detalhe de onde o elemento veio."
+        }
+      ],
+      "colunas_descritas": 13,
+      "testes": 8,
+      "tags": [
+        "senado",
+        "silver"
+      ],
+      "materializacao": "table",
+      "depende_de": [
+        "bronze_legislacao_detalhe_secoes",
+        "silver_legislacao_detalhe"
+      ],
+      "sources": [],
+      "linhas_sql": 117
+    },
+    {
+      "nome": "silver_legislacao_lista",
+      "dominio": "senado",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/senado/silver_legislacao_lista.sql",
+      "descricao": "Camada Silver — as leis, leis complementares e decretos federais (com e sem número) que o Senado lista por tipo e ano de assinatura, com a ementa, tipados. Lida de bronze_legislacao_lista, só da listagem mais recente de cada tipo e ano (silver_senado_arquivos): a DAG lista de novo o ano corrente a cada run e guarda todas as listagens, e aqui a norma aparece uma vez. Norma que sai da listagem do Senado sai daqui. Se a mesma norma estiver em duas dessas listagens (o Senado corrigiu a data de assinatura e ela mudou de ano), fica a da listagem mais recente.\nGRÃO: uma linha por norma (id).\nPARA QUE SERVE: contar normas por tipo e ano e triar pela ementa (Eixo 3, Resultado 5). Os decretos sem número (tipo DEC-sn: nomeação, utilidade pública e afins) vêm junto com os numerados; separe pelo tipo. Todas as normas estão aqui, do tema ou não: a escolha do que é patrimônio, arquivo ou memória é da Gold.",
+      "colunas": [
+        {
+          "nome": "id",
+          "descricao": "Código da norma no Senado; é o id do detalhe (/legislacao/{id})."
+        },
+        {
+          "nome": "tipo",
+          "descricao": "Sigla do tipo da norma: LEI-n (lei ordinária), LCP (lei complementar), DEC-n (decreto numerado) ou DEC-sn (decreto sem número)."
+        },
+        {
+          "nome": "descricao",
+          "descricao": "Nome do tipo da norma, como o Senado escreve."
+        },
+        {
+          "nome": "numero",
+          "descricao": "Número da norma, como o Senado escreve (sem ponto). Nulo nos decretos sem número. Texto: é rótulo, não quantidade."
+        },
+        {
+          "nome": "norma",
+          "descricao": "Identificador da norma (tipo-número-data, como LEI-8313-1991-12-23)."
+        },
+        {
+          "nome": "norma_nome",
+          "descricao": "Nome da norma por extenso (normaNome na API), como \"Lei nº 8.313 de 23/12/1991\"."
+        },
+        {
+          "nome": "ementa",
+          "descricao": "Ementa da norma."
+        },
+        {
+          "nome": "data_assinatura",
+          "descricao": "Data de assinatura. dd/mm/aaaa na origem; data que não existe fica nula."
+        },
+        {
+          "nome": "ano_assinatura",
+          "descricao": "Ano de assinatura; é o ano da listagem."
+        },
+        {
+          "nome": "apelido",
+          "descricao": "Apelidos da norma, separados por vírgula; o primeiro é o próprio identificador (norma)."
+        },
+        {
+          "nome": "sequencia",
+          "descricao": "Sequencial da assinatura na data. Só nos decretos sem número, que se identificam pela data e por ele."
+        },
+        {
+          "nome": "complemento",
+          "descricao": "Complemento que a API manda em algumas normas. A coluna é criada pela carga quando a API a manda; nula se não existir na origem."
+        },
+        {
+          "nome": "tipo_listagem",
+          "descricao": "Tipo pedido à API na listagem (LEI, LCP ou DEC)."
+        },
+        {
+          "nome": "ano_listagem",
+          "descricao": "Ano pedido à API na listagem."
+        },
+        {
+          "nome": "_arquivo",
+          "descricao": "Key no raw da listagem de onde a linha veio (a mais recente do tipo e ano)."
+        },
+        {
+          "nome": "_item",
+          "descricao": "Posição da norma na resposta, a partir de 1."
+        },
+        {
+          "nome": "buscado_em",
+          "descricao": "Quando a listagem foi buscada na API."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da senado_legislacao_dag que buscou a listagem."
+        }
+      ],
+      "colunas_descritas": 18,
+      "testes": 12,
+      "tags": [
+        "senado",
+        "silver"
+      ],
+      "materializacao": "table",
+      "depende_de": [
+        "bronze_legislacao_lista",
+        "silver_senado_arquivos"
+      ],
+      "sources": [],
+      "linhas_sql": 121
+    },
+    {
+      "nome": "silver_senado_arquivos",
+      "dominio": "senado",
+      "camada": "silver",
+      "meta": null,
+      "caminho": "dbt/minc/models/senado/silver_senado_arquivos.sql",
+      "descricao": "Camada Silver — o registro do que a senado_legislacao_dag carregou na bronze, tipado: de que requisição veio cada arquivo do raw, quando foi buscado na API, quantos documentos a API devolveu e quantas linhas entraram. Lida de bronze_senado_arquivos.\nGRÃO: uma linha por arquivo do raw carregado (arquivo).\nPARA QUE SERVE: diz qual arquivo vale nas outras silvers do senado (a listagem mais recente de cada tipo e ano, o detalhe mais recente de cada norma) e permite conferir que nenhuma linha se perdeu.",
+      "colunas": [
+        {
+          "nome": "arquivo",
+          "descricao": "Key no raw do arquivo (a que ele teria inteiro, mesmo quando foi gravado em partes)."
+        },
+        {
+          "nome": "entidade",
+          "descricao": "legislacao_lista ou legislacao_detalhe."
+        },
+        {
+          "nome": "ano",
+          "descricao": "Ano da partição da key (ano=AAAA). Na listagem é o ano pedido; no detalhe, o ano da listagem de onde a norma veio."
+        },
+        {
+          "nome": "tipo_listagem",
+          "descricao": "Tipo pedido à API (LEI, LCP ou DEC): da partição tipo= na listagem, e da requisição no detalhe (o tipo da listagem de onde a norma veio)."
+        },
+        {
+          "nome": "norma_id",
+          "descricao": "Id da norma, da partição id= da key. Só no detalhe; nulo na listagem."
+        },
+        {
+          "nome": "partes",
+          "descricao": "Em quantos objetos do MinIO o arquivo estava (1, ou as partes)."
+        },
+        {
+          "nome": "itens_na_origem",
+          "descricao": "Quantos documentos a API devolveu, contados na ingestão."
+        },
+        {
+          "nome": "linhas",
+          "descricao": "Linhas que a carga pôs em legislacao_lista ou legislacao_detalhe."
+        },
+        {
+          "nome": "linhas_secoes",
+          "descricao": "Linhas que a carga pôs em legislacao_detalhe_secoes. Só no detalhe."
+        },
+        {
+          "nome": "requisicao",
+          "descricao": "Path e parâmetros da requisição à API."
+        },
+        {
+          "nome": "status_http",
+          "descricao": "Status HTTP da resposta (a DAG só grava 200)."
+        },
+        {
+          "nome": "buscado_em",
+          "descricao": "Quando a resposta foi buscada na API."
+        },
+        {
+          "nome": "run_id",
+          "descricao": "Run da senado_legislacao_dag que buscou a resposta."
+        },
+        {
+          "nome": "resposta_sem_documentos",
+          "descricao": "A resposta da API sem os documentos (cabeçalho e metadados)."
+        },
+        {
+          "nome": "carga_run_id",
+          "descricao": "Run que carregou o arquivo na bronze."
+        },
+        {
+          "nome": "carregado_em",
+          "descricao": "Quando o arquivo entrou na bronze."
+        }
+      ],
+      "colunas_descritas": 16,
+      "testes": 8,
+      "tags": [
+        "senado",
+        "silver"
+      ],
+      "materializacao": "table",
+      "depende_de": [
+        "bronze_senado_arquivos"
+      ],
+      "sources": [],
+      "linhas_sql": 79
+    },
+    {
       "nome": "bronze_dca",
       "dominio": "siconfi",
       "camada": "bronze",
@@ -78477,10 +79216,10 @@
       }
     },
     "cultura_em_numeros": {
-      "modelos": 74,
-      "testes": 392,
+      "modelos": 76,
+      "testes": 407,
       "camadas": {
-        "gold": 74
+        "gold": 76
       }
     },
     "ibge": {
@@ -78508,10 +79247,10 @@
       }
     },
     "intermediate": {
-      "modelos": 6,
-      "testes": 21,
+      "modelos": 9,
+      "testes": 43,
       "camadas": {
-        "intermediate": 6
+        "intermediate": 9
       }
     },
     "iphan": {
@@ -78559,10 +79298,11 @@
       }
     },
     "senado": {
-      "modelos": 4,
-      "testes": 0,
+      "modelos": 8,
+      "testes": 33,
       "camadas": {
-        "bronze": 4
+        "bronze": 4,
+        "silver": 4
       }
     },
     "siconfi": {
@@ -82079,9 +82819,9 @@
     }
   ],
   "totais": {
-    "modelos": 992,
-    "testes": 1629,
-    "com_descricao": 991,
+    "modelos": 1001,
+    "testes": 1699,
+    "com_descricao": 1000,
     "sources": 826
   }
 }
