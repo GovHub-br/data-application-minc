@@ -1,0 +1,149 @@
+version: 2
+
+# eixo3, na estrutura do ADR 0010: bronze_<entidade> é a cópia fiel do que a
+# eixo3_planilhas_dag grava em seeds.eixo3_<entidade> (ADR 0012), toda coluna
+# text, e silver_<entidade> tipa. Qual versão da planilha vale é regra da gold.
+models:
+  - name: bronze_premiacoes_valor
+    description: >
+      Camada Bronze — cópia fiel de seeds.eixo3_premiacoes_valor, sem cast,
+      filtro nem join (ADR 0010): todas as colunas e todas as versões da
+      planilha de valor das premiações de culturas populares (#304).
+    config:
+      tags:
+        - bronze
+        - eixo3
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+
+  - name: bronze_legislacao_planilha
+    description: >
+      Camada Bronze — cópia fiel de seeds.eixo3_legislacao_planilha, sem cast,
+      filtro nem join (ADR 0010): todas as colunas da aba Normas e todas as
+      versões da planilha de legislação que a equipe do Eixo 3 monta.
+    config:
+      tags:
+        - bronze
+        - eixo3
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier3
+        owner: minc-data-engineering
+
+  - name: silver_premiacoes_valor
+    description: >
+      Valor do prêmio individual de cada edital de culturas populares, tipado.
+      Uma linha por edital (`ano`) e versão da planilha. Sem dado de premiado:
+      a carga só aceita as colunas do edital. Lida de bronze_premiacoes_valor.
+    config:
+      tags:
+        - silver
+        - eixo3
+      meta:
+        status: Active
+        origem_dados: 'bronze_premiacoes_valor'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "ano || '|' || versao"
+    columns:
+      - name: ano
+        description: Ano do edital.
+        data_type: integer
+        tests:
+          - not_null
+      - name: nome_premio
+        description: Nome do prêmio, como a equipe escreve.
+        data_type: text
+        tests:
+          - not_null
+      - name: valor_premio_individual
+        description: Valor pago a cada premiado, em reais.
+        data_type: numeric
+        tests:
+          - not_null
+      - name: link_edital
+        description: Endereço http(s) do edital, para conferir o valor.
+        data_type: text
+        tests:
+          - not_null
+      - name: linha
+        description: Número da linha na aba da planilha.
+        data_type: integer
+      - name: versao
+        description: Data da versão da planilha (pasta versao=AAAA-MM-DD da entrada).
+        data_type: date
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: Quando a eixo3_planilhas_dag gravou a versão.
+        data_type: timestamp with time zone
+
+  - name: silver_legislacao_planilha
+    description: >
+      Normas da planilha de legislação de culturas populares, com as 8 colunas
+      de classificação que a carga exige. Uma linha por norma e versão da
+      planilha. As outras colunas da aba ficam na bronze até a planilha real
+      passar pela DAG; se a legislação vem desta planilha ou de coletores é a
+      #313. Lida de bronze_legislacao_planilha.
+    config:
+      tags:
+        - silver
+        - eixo3
+      meta:
+        status: Active
+        origem_dados: 'bronze_legislacao_planilha'
+        openmetadata:
+          domain: Cultura.Indicadores
+          tier: Tier.Tier2
+          owner: minc-data-engineering
+    tests:
+      - unique:
+          column_name: "linha || '|' || versao"
+    columns:
+      - name: esfera
+        description: Esfera da norma, como a equipe escreve.
+        data_type: text
+      - name: uf
+        description: Sigla da UF da norma estadual.
+        data_type: text
+      - name: ano
+        description: Ano da norma.
+        data_type: integer
+        tests:
+          - not_null
+      - name: tipo_norma
+        description: Tipo da norma (lei, decreto etc.), como a equipe escreve.
+        data_type: text
+      - name: situacao
+        description: Situação da norma (vigente, revogada etc.).
+        data_type: text
+      - name: ato_proprio_do_tema
+        description: Se a norma é própria do tema de culturas populares.
+        data_type: text
+      - name: categorias_ementa
+        description: Categorias da ementa, na classificação da equipe.
+        data_type: text
+      - name: comunidades_tradicionais
+        description: Comunidades tradicionais de que a norma trata.
+        data_type: text
+      - name: linha
+        description: Número da linha na aba Normas.
+        data_type: integer
+        tests:
+          - not_null
+      - name: versao
+        description: Data da versão da planilha (pasta versao=AAAA-MM-DD da entrada).
+        data_type: date
+        tests:
+          - not_null
+      - name: dt_ingest
+        description: Quando a eixo3_planilhas_dag gravou a versão.
+        data_type: timestamp with time zone
