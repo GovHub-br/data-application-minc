@@ -35,6 +35,12 @@
 -- como diz o dicionário do IBGE de cada edição.
 with
 
+    -- As 27 UFs, com sigla, nome e região, saem da dimensão de município.
+    territorio as (
+        select distinct cod_uf, sigla_uf, nome_uf, regiao
+        from {{ ref("int_ibge_ibge_sidra_siconfi") }}
+    ),
+
     cultura_2021_2018 as (
         select
             cod_uf::text as cod_uf,
@@ -251,78 +257,6 @@ with
         select
             *,
             case
-                cod_uf
-                when '11'
-                then 'RO'
-                when '12'
-                then 'AC'
-                when '13'
-                then 'AM'
-                when '14'
-                then 'RR'
-                when '15'
-                then 'PA'
-                when '16'
-                then 'AP'
-                when '17'
-                then 'TO'
-                when '21'
-                then 'MA'
-                when '22'
-                then 'PI'
-                when '23'
-                then 'CE'
-                when '24'
-                then 'RN'
-                when '25'
-                then 'PB'
-                when '26'
-                then 'PE'
-                when '27'
-                then 'AL'
-                when '28'
-                then 'SE'
-                when '29'
-                then 'BA'
-                when '31'
-                then 'MG'
-                when '32'
-                then 'ES'
-                when '33'
-                then 'RJ'
-                when '35'
-                then 'SP'
-                when '41'
-                then 'PR'
-                when '42'
-                then 'SC'
-                when '43'
-                then 'RS'
-                when '50'
-                then 'MS'
-                when '51'
-                then 'MT'
-                when '52'
-                then 'GO'
-                when '53'
-                then 'DF'
-                else 'Outro'
-            end as sigla_uf,
-            case
-                left(cod_uf, 1)
-                when '1'
-                then 'Norte'
-                when '2'
-                then 'Nordeste'
-                when '3'
-                then 'Sudeste'
-                when '4'
-                then 'Sul'
-                when '5'
-                then 'Centro-Oeste'
-                else 'Sem Informação'
-            end as regiao,
-            case
                 when tipo_orgao_gestor is null
                 then null
                 when tipo_orgao_gestor ~* 'exclusiva|fundação|indireta'
@@ -373,64 +307,6 @@ with
     final as (
         select
             *,
-            case
-                sigla_uf
-                when 'RO'
-                then 'Rondônia'
-                when 'AC'
-                then 'Acre'
-                when 'AM'
-                then 'Amazonas'
-                when 'RR'
-                then 'Roraima'
-                when 'PA'
-                then 'Pará'
-                when 'AP'
-                then 'Amapá'
-                when 'TO'
-                then 'Tocantins'
-                when 'MA'
-                then 'Maranhão'
-                when 'PI'
-                then 'Piauí'
-                when 'CE'
-                then 'Ceará'
-                when 'RN'
-                then 'Rio Grande do Norte'
-                when 'PB'
-                then 'Paraíba'
-                when 'PE'
-                then 'Pernambuco'
-                when 'AL'
-                then 'Alagoas'
-                when 'SE'
-                then 'Sergipe'
-                when 'BA'
-                then 'Bahia'
-                when 'MG'
-                then 'Minas Gerais'
-                when 'ES'
-                then 'Espírito Santo'
-                when 'RJ'
-                then 'Rio de Janeiro'
-                when 'SP'
-                then 'São Paulo'
-                when 'PR'
-                then 'Paraná'
-                when 'SC'
-                then 'Santa Catarina'
-                when 'RS'
-                then 'Rio Grande do Sul'
-                when 'MS'
-                then 'Mato Grosso do Sul'
-                when 'MT'
-                then 'Mato Grosso'
-                when 'GO'
-                then 'Goiás'
-                when 'DF'
-                then 'Distrito Federal'
-                else 'Outro'
-            end as nome_uf,
             -- A maturidade do mapa 8.1, a partir do tripé acima. Com algum vazio,
             -- só sai categoria quando o vazio não muda a resposta: 'Sim' e 'Não'
             -- nos outros dois é parcial de qualquer jeito.
@@ -448,10 +324,10 @@ with
     )
 
 select
-    cod_uf,
-    sigla_uf,
-    nome_uf,
-    regiao,
+    final.cod_uf,
+    territorio.sigla_uf,
+    territorio.nome_uf,
+    territorio.regiao,
     ano,
     tipo_orgao_gestor_agrupado as tipo_orgao_gestor,
     tem_plano,
@@ -473,3 +349,4 @@ select
     ir_gt_cultura,
     gestor_escolaridade_agrupada
 from final
+left join territorio on final.cod_uf = territorio.cod_uf

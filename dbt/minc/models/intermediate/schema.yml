@@ -454,6 +454,99 @@ models:
           População residente no Censo 2022 (SIDRA 4709, variável 93). Nula para
           município sem linha no Censo.
         data_type: numeric
+  - name: int_ibge_ibge_sidra_siconfi
+    description: >
+      Camada Intermediate — a dimensão de município, para qualquer produto que
+      precise de UF, região, capital ou população. É o único lugar que diz de que
+      UF e região é um município (ADR 0010, regra 6; issue #164).
+
+
+      UNIVERSO: os municípios da lista do IBGE (silver_areas_territoriais_mun),
+      com Brasília e Fernando de Noronha, sem as duas áreas das lagoas do RS. São
+      5.571 em 16/12/2026.
+
+
+      PARA LIGAR: pelo cod_ibge, de 7 dígitos. Fonte que só traz 6 liga pelo
+      raiz_6_digitos. Fonte que só traz o nome casa antes pela macro
+      chave_municipio.
+
+
+      O QUE FICA NULO, porque a fonte não tem: a população de Boa Esperança do
+      Norte (MT), instalado depois do Censo, e a capital de Fernando de Noronha
+      (PE), distrito estadual que não está no SICONFI. A soma da população dá
+      203.080.756, o total do Censo 2022. O porte é regra e fica na Gold (macro
+      eixo1_porte_pnas).
+
+
+      DIFERE DA int_ibge_sidra_siconfi NA BASE: aquela parte dos 5.570 entes do
+      SICONFI e traz a população que eles informam; esta parte da lista do IBGE.
+
+
+      GRÃO: uma linha por município (cod_ibge).
+    config:
+      tags:
+        - intermediate
+        - ibge
+        - ibge_sidra
+        - siconfi
+    meta:
+      openmetadata:
+        domain: Cultura.Indicadores
+        tier: Tier.Tier2
+        owner: minc-data-engineering
+    columns:
+      - name: cod_ibge
+        description: Código IBGE do município, 7 dígitos.
+        data_type: bigint
+        tests:
+          - not_null
+          - unique
+      - name: municipio
+        description: Nome oficial do município na lista do IBGE.
+        data_type: text
+        tests:
+          - not_null
+      - name: sigla_uf
+        description: Sigla da UF.
+        data_type: text
+        tests:
+          - not_null
+      - name: nome_uf
+        description: Nome da UF por extenso.
+        data_type: text
+        tests:
+          - not_null
+      - name: capital
+        description: >
+          Se o município é capital de UF, com Brasília, pelo cadastro do SICONFI.
+          Nulo para o município que não está nele (Fernando de Noronha).
+        data_type: boolean
+      - name: populacao_censo_2022
+        description: >
+          População residente no Censo 2022 (SIDRA 4709, variável 93). Nula para
+          município sem linha no Censo.
+        data_type: bigint
+      - name: cod_uf
+        description: Código IBGE da UF, 2 dígitos.
+        data_type: text
+        tests:
+          - not_null
+      - name: raiz_6_digitos
+        description: >
+          O código sem o dígito verificador, para ligar a fonte que só traz 6
+          dígitos.
+        data_type: text
+        tests:
+          - not_null
+          - unique
+      - name: regiao
+        description: Grande região por extenso, pelo primeiro dígito do código.
+        data_type: text
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Norte', 'Nordeste', 'Sudeste', 'Sul', 'Centro-Oeste']
   - name: int_siconfi_transferegov
     description: >
       Camada Intermediate — os planos de ação do Fundo a Fundo (TransfereGov,
